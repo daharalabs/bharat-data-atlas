@@ -23,12 +23,13 @@ Ties go to the smaller V, then alpha is the one with the best mean Indic parity 
 are unweighted means over the 12 languages. "Within 2% of o200k" is read as "at most 2% above"; ours is above o200k
 at every size and alpha, so reading it as two-sided changes nothing.
 
-**The "none" result depends on two readings.**
+**What the "none" result depends on.** Only one reading changes it: what clause 1 means at the largest size.
 
 - **The largest size has no next size**, so at 327,680 clause 1 can only be met by parity at most 1.25. It is not met
   by the knee: the last measured step, 262,144 to 327,680, still lowers the mean Indic fertility by about 3%. If "no
   next size" counted as meeting the knee clause, the rule would return 327,680 at alpha 0.3.
-- **"For some alpha"** is our reading: the rule says to pick alpha at the chosen V, not how V is tested across alphas.
+- **"For some alpha"** is our reading too (the rule says which alpha to pick at the chosen V, not how to test V across
+  alphas), and it is the most lenient one. No size passes even so, so a stricter reading also gives none.
 
 ## Sweep
 
@@ -178,8 +179,24 @@ mean Indic fertility 2.136, parity 1.391, code 1.761 tokens per lexeme (measured
 
 ## Training and memory
 
-Setup: `RAYON_NUM_THREADS`, `/usr/bin/time -l`, slices are the same share of every part of the alpha 0.5 corpus.
-GB is 10⁹ bytes. Tag: measured. On battery with other applications open, so times are rough.
+Setup: `RAYON_NUM_THREADS`, `/usr/bin/time -l` (macOS); slices are the same share of every part of the alpha 0.5
+corpus. GB is 10⁹ bytes. Tag: measured, by the commands below. On battery with other applications open, so times are
+rough.
+
+```bash
+# slices: F is 0.05, 0.1015, 0.203 and 0.406 (150 M to 1,218 M characters)
+.venv/bin/python -m bda.tokenizer.e4 slice --corpus data/E4/alpha0.5 --fraction $F --out data/E4/slices/alpha0.5_$F
+# 4 threads; drop RAYON_NUM_THREADS=4 for the default of 12. "peak memory footprint" and "maximum resident set size"
+# are printed in bytes
+RAYON_NUM_THREADS=4 caffeinate -ims /usr/bin/time -l .venv/bin/python -m bda.tokenizer.e4 train \
+  --corpus data/E4/slices/alpha0.5_$F --out data/E4/calib/f$F.json
+shasum -a 256 data/E4/calib/f$F.json  # the same file twice, or with another thread count
+# the full corpus: A is 0.3, 0.5 and 0.7
+RAYON_NUM_THREADS=4 caffeinate -ims /usr/bin/time -l .venv/bin/python -m bda.tokenizer.e4 train \
+  --corpus data/E4/alpha$A --out data/E4/tok/alpha$A/tokenizer_327680.json
+# the sweep (it rewrites results/sweep.csv; run e4 decide after it)
+caffeinate -ims /usr/bin/time -l .venv/bin/python -m bda.tokenizer.e4 sweep
+```
 
 | Characters | Threads | Peak footprint, GB | Max RSS, GB | Wall, s |
 |---:|---:|---:|---:|---:|

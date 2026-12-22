@@ -1,4 +1,5 @@
 import json
+import re
 from argparse import Namespace
 
 import numpy as np
@@ -137,6 +138,15 @@ def test_undertrained_weighs_the_parts_and_takes_every_other_document_for_the_ha
                    "held_out_tokens": 6}
 
 
+def test_undertrained_applies_the_parts_weights_and_the_budgets_threshold(monkeypatch):
+    monkeypatch.setattr(e4, "MIN_COUNT", 1e12)  # of a 10e12-token budget: a frequency under 0.1 is under-trained
+    documents = {"x": ["a", "a", "b", "c"], "y": ["a", "a"]}
+    out = undertrained(toy_tokenizer(), documents, chars={"x": 4, "y": 2}, shares={"x": 0.1, "y": 0.9})
+    # a is 0.95 of the mix, b and c are 0.025 each although seen. Unweighted they would be 0.125, and pass.
+    assert out["undertrained_share"] == 0.75 and out["undertrained_share_half_sample"] == 0.75
+    assert out["zero_share"] == 0.25
+
+
 def decide_args(tmp_path, trained, monkeypatch, rows):
     """An experiment folder with a sweep table and a small trained tokenizer in place of the 327,680 one."""
     monkeypatch.setattr(e4, "VOCABS", (1024, 2048))
@@ -148,12 +158,18 @@ def decide_args(tmp_path, trained, monkeypatch, rows):
     for alpha in rows["alpha"].unique():
         folder = tmp_path / "data" / "tok" / f"alpha{alpha}"
         folder.mkdir(parents=True)
-        (folder / "tokenizer_2048.json").write_bytes(trained(2048).read_bytes())
+        marked = trained(2048).read_text(encoding="utf-8").replace("<|reserved_0|>", f"<|alpha {alpha}|>")
+        (folder / "tokenizer_2048.json").write_text(marked, encoding="utf-8")  # so a proxy shows its alpha
     return Namespace(exp=tmp_path / "exp", data=tmp_path / "data", figures=tmp_path / "figures")
 
 
 def read_decision(args):
     return json.loads((args.exp / "results" / "decision.json").read_text(encoding="utf-8"))
+
+
+def assert_proxy_cut_from(args, alpha):
+    proxy = (args.exp / "results" / "proxy_64k_tokenizer.json").read_text(encoding="utf-8")
+    assert re.findall(r"<\|alpha [0-9.]+\|>", proxy) == [f"<|alpha {alpha}|>"]
 
 
 def test_decide_marks_the_chosen_row_and_cuts_the_proxy_from_its_alpha(tmp_path, trained, monkeypatch):
@@ -165,7 +181,7 @@ def test_decide_marks_the_chosen_row_and_cuts_the_proxy_from_its_alpha(tmp_path,
     assert (decision["vocab"], decision["alpha"]) == (2048, 0.5)
     assert decision["proxy"]["alpha"] == 0.5 and decision["proxy"]["alpha_is_fallback"] is False
     assert pd.read_csv(args.exp / "results" / "sweep.csv")["chosen"].tolist() == [0, 0, 1]
-    assert (args.exp / "results" / "proxy_64k_tokenizer.json").exists()
+    assert_proxy_cut_from(args, 0.5)
     assert (args.figures / "e4_knee_light.svg").exists()
 
 
@@ -178,6 +194,7 @@ def test_decide_marks_the_proxy_alpha_as_a_fallback_and_takes_the_rule_from_deci
     assert decision["vocab"] is None and decision["alpha"] is None
     assert decision["proxy"]["alpha"] == 0.5 and decision["proxy"]["alpha_is_fallback"] is True
     assert "best mean Indic parity at 2048" in decision["proxy"]["alpha_basis"]
+    assert_proxy_cut_from(args, 0.5)
     assert decision["rule"]["parity_max"] == 1.25 and decision["rule"]["code_slack"] == 0.02
 
     monkeypatch.setitem(decide_vocab.__kwdefaults__, "parity_max", 1.35)  # one place holds the rule's limits
