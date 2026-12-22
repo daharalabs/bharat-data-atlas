@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/pa.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "pan_Guru",
+  "lang": "pa",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 74164,
+  "chars": 19999921,
+  "sha256": "19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:37:40+00:00"
+}

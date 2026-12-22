@@ -1,0 +1,19 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/guj_Gujr/train/000_00000.parquet"
+  ],
+  "config": "guj_Gujr",
+  "split": "train",
+  "lang": "gu",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7033,
+  "chars": 19999778,
+  "sha256": "80e234c500b1862b15d2b734d674ee887e58706b628acec72bc0ddd948209c12",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:27:49+00:00"
+}

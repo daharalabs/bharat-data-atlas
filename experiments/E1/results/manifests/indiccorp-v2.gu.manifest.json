@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/gu.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "guj_Gujr",
+  "lang": "gu",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 80271,
+  "chars": 19999769,
+  "sha256": "7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:35:39+00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/tel_Telu/train/000_00000.parquet"
+  ],
+  "config": "tel_Telu",
+  "split": "train",
+  "lang": "te",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 5358,
+  "chars": 19999410,
+  "sha256": "9f9137c85960d49c1f057221ec5bdff3c469bb689f1e3dd2f54671ab893391b0",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:27:58+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/mar_Deva/train/000_00000.parquet",
+    "data/mar_Deva/train/001_00000.parquet"
+  ],
+  "config": "mar_Deva",
+  "split": "train",
+  "lang": "mr",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7412,
+  "chars": 19999354,
+  "sha256": "02e0f38dfa5a57e3c8540acf6bc41ebfb1d183aa89fb57c093109154302efa65",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:27:58+00:00"
+}

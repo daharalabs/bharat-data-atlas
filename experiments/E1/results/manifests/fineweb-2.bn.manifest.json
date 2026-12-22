@@ -1,0 +1,23 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/ben_Beng/train/000_00000.parquet",
+    "data/ben_Beng/train/001_00000.parquet",
+    "data/ben_Beng/train/002_00000.parquet",
+    "data/ben_Beng/train/003_00000.parquet",
+    "data/ben_Beng/train/004_00000.parquet"
+  ],
+  "config": "ben_Beng",
+  "split": "train",
+  "lang": "bn",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 8165,
+  "chars": 19999715,
+  "sha256": "74a5d226749442ca801d2b22f12b889c49fdfddb35f3d5258912e9a18ec1c444",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:27:58+00:00"
+}

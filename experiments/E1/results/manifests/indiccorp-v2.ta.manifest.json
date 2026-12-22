@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/ta.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "tam_Taml",
+  "lang": "ta",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 65683,
+  "chars": 19988516,
+  "sha256": "58231cef0d689ac9573ee1ea47c1bdd92273ec12909d978e80071e0871c605af",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:37:08+00:00"
+}

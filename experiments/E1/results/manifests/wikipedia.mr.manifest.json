@@ -1,0 +1,19 @@
+{
+  "source_id": "wikipedia",
+  "hf_id": "wikimedia/wikipedia",
+  "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+  "files": [
+    "20231101.mr/train-00000-of-00001.parquet"
+  ],
+  "config": "20231101.mr",
+  "split": "train",
+  "lang": "mr",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 17914,
+  "chars": 19996089,
+  "sha256": "d06054008682ee27f258622722f6d9307719f24f9c3904f216da1e35164e66e9",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:36:55+00:00"
+}

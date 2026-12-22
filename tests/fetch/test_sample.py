@@ -431,3 +431,14 @@ def test_shuffle_buffer_can_be_set_and_is_recorded(tmp_path, no_hub):
     path = sample_source(src, tmp_path / "out", shuffle_buffer=3)
     assert manifest_of(path)["shuffle_buffer"] == 3
     assert manifest_of(sample_source(src, tmp_path / "other"))["shuffle_buffer"] == sampler.SHUFFLE_BUFFER
+
+
+def test_text_files_with_bytes_that_are_not_utf8_are_still_read(tmp_path, monkeypatch, no_hub):
+    path = tmp_path / "lines.txt"
+    path.write_bytes(b"first line\nbad \xb9 byte\nlast line\n")
+    real = sampler.load_dataset_builder
+    monkeypatch.setattr(sampler, "load_dataset_builder",
+                        lambda *args, **kwargs: real("text", data_files={"train": [str(path)]}))
+    src = make({"config": None, "split": "train", "text_field": "text", "revision": REV})
+    texts = read_sample(sample_source(src, tmp_path / "out")).column("text").to_pylist()
+    assert sorted(texts) == ["bad \ufffd byte", "first line", "last line"]

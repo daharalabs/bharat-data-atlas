@@ -1,0 +1,20 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/mal_Mlym/train/000_00000.parquet",
+    "data/mal_Mlym/train/001_00000.parquet"
+  ],
+  "config": "mal_Mlym",
+  "split": "train",
+  "lang": "ml",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7037,
+  "chars": 19987314,
+  "sha256": "aaeb9afcf4af378365f0cd8511622bb1cc5cc3c7effeee82298c8ed99584d61f",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:29:06+00:00"
+}

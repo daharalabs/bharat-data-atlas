@@ -18,4 +18,34 @@ About 65% of Sangraha's tokens. It is translated English Wikimedia, so it carrie
 
 ## Audit
 
-_not yet measured_
+Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/sangraha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.
+
+| lang | docs | chars | mean_doc_chars | script_purity | exact_dup_rate | near_dup_rate | pii_per_1k_docs | pii_per_1m_chars | bench_hits_per_1m_docs | bench_docs_per_1m_docs | benchmarks_hit | ttr | unigram_entropy | ttr_words | clean_chars |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| hi | 6603 | 19981077 | 3026 | 0.998079 | 0 | 0.000908678 | aadhaar: 0, pan: 0, mobile: 0.151446, email: 0 | aadhaar: 0, pan: 0, mobile: 0.0500474, email: 0 | 2877.48 | 454.339 | Belebele hi/bn/ta/te | 0.12046 | 10.1548 | 100000 | 19929680 |
+| bn | 6631 | 19999041 | 3016 | 0.998535 | 0.000754034 | 0.00482582 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 4222.59 | 301.614 | MILU-1.5 test | 0.18504 | 11.7202 | 100000 | 19987395 |
+| mr | 6344 | 19998242 | 3152 | 0.99892 | 0.000472888 | 0.00457125 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 4413.62 | 315.259 | MILU-1.5 test | 0.23999 | 12.2152 | 100000 | 19989350 |
+| te | 6028 | 19982125 | 3315 | 0.99747 | 0.00066357 | 0.00348374 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 0 | 0 | none | 0.25913 | 12.6403 | 100000 | 19977335 |
+| ta | 4415 | 19982411 | 4526 | 0.996661 | 0.000226501 | 0.0011325 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 0 | 0 | none | 0.26958 | 12.68 | 100000 | 19981026 |
+| gu | 5608 | 19997897 | 3566 | 0.998387 | 0.000891583 | 0.00178317 | aadhaar: 0, pan: 0, mobile: 0.178317, email: 0 | aadhaar: 0, pan: 0, mobile: 0.0500053, email: 0 | 178.317 | 178.317 | MILU-1.5 test | 0.19945 | 11.6411 | 100000 | 19994683 |
+| ur | 5649 | 19769634 | 3500 | 0.997265 | 0.000354045 | 0.00407152 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 0 | 0 | none | 0.09395 | 9.8888 | 100000 | 19763693 |
+| or | 6126 | 19999559 | 3265 | 0.998618 | 0.000979432 | 0.00359125 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 18282.7 | 1305.91 | MILU-1.5 test | 0.176687 | 11.5746 | 98802 | 19988331 |
+| as | 6062 | 19993334 | 3298 | 0.998833 | 0.000329924 | 0.00395909 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 2309.47 | 164.962 | MILU-1.5 test | 0.19024 | 11.637 | 100000 | 19987106 |
+
+| lang | manifest_sha256 | revision | sample_date |
+|---|---|---|---|
+| hi | c8561214c8eb2954d2b4677b6aded7da20656bee480e5692f12f42a2c4897e08 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| bn | e60bb3266b4988fe671b64d6ba2ec4699b49464f98a5b27471f2e799aa3eee0d | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| mr | f423c4f4d477864218b38c757bf2454fc12741fe5892cd84ec4b01658aa2003c | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| te | 67d1e8dc00ca10903ee21012034be374562d12e88f278a1c4b0ccd52d69cd0a1 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| ta | 03f47c15c9e00e5fbff7360523f77c027de736c0b04f024d45b71740ede86deb | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| gu | cc613a0b79fb24ea14843a9e381de76ab03c07f8be75ec46a6105b834e9f6af6 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| ur | a545ca43bdb3308736fe717e643eef74ea9c2a6393548b557e64a01aafb4c8a7 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| or | 011f190da94c3006d856fdb38040000fe659a47361f6859127cf727e6697668c | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| as | 7b0b247049091a26506f1a7e8803269441569de858c55ca09cd4cc0c1216ed16 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+
+Not sampled, kn: pending: not reached in this run
+
+Not sampled, ml: pending: not reached in this run
+
+Not sampled, pa: pending: not reached in this run

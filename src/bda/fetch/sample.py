@@ -32,6 +32,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from datasets import IterableDataset, load_dataset_builder
 from datasets.packaged_modules.parquet.parquet import ParquetConfig
+from datasets.packaged_modules.text.text import TextConfig
 from huggingface_hub import HfApi
 
 from bda.atlas.registry import COMMIT, Source
@@ -77,6 +78,9 @@ def _open_stream(
     else:
         builder = load_dataset_builder(src.hf_id, config, revision=revision)
         files = [file.removeprefix(root) for file in builder.config.data_files[split]]
+    if isinstance(builder.config, TextConfig):
+        # a plain-text corpus can hold bytes that are not UTF-8; they become U+FFFD instead of ending the sample
+        builder.config.encoding_errors = "replace"
     if isinstance(builder.config, ParquetConfig):
         # the file list is what .shuffle() reorders; a tuple is passed through whole
         kwargs = {"paths": list(builder.config.data_files[split]), "columns": columns}

@@ -9,6 +9,7 @@ personal identifier is written to either.
 """
 
 import argparse
+import csv
 import json
 import platform
 import shutil
@@ -206,7 +207,31 @@ def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
         )
         audits[src.id] = {"setup": setup, "origin": src.origin, "status": src.status, "languages": languages}
     _write_json(args.results / "audits.json", audits)
+    _write_summary(args.results / "summary.csv", audits)
     return audits
+
+
+SUMMARY = (
+    "docs", "chars", "mean_doc_chars", "script_purity", "exact_dup_rate", "near_dup_rate", "bench_docs_per_1m_docs",
+    "bench_hits_per_1m_docs", "ttr", "ttr_words", "unigram_entropy", "clean_chars",
+)
+
+
+def _write_summary(path: Path, audits: dict) -> None:
+    """One row per audited (source, language), the same numbers as ``audits.json`` in a flat table."""
+    types = ("aadhaar", "pan", "mobile", "email")
+    header = ["source", "lang", "origin", "status", *SUMMARY, *(f"{t}_per_1k_docs" for t in types),
+              *(f"{t}_per_1m_chars" for t in types), "benchmarks_hit"]
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.writer(file, lineterminator="\n")
+        writer.writerow(header)
+        for source, entry in audits.items():
+            for lang, a in entry["languages"].items():
+                if "not sampled" in a:
+                    continue
+                writer.writerow([source, lang, entry["origin"], entry["status"], *(a.get(k, "") for k in SUMMARY),
+                                 *(a["pii_per_1k_docs"][t] for t in types),
+                                 *(a["pii_per_1m_chars"][t] for t in types), "; ".join(a["benchmarks_hit"])])
 
 
 def _cpu() -> str:

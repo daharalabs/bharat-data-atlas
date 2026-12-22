@@ -1,0 +1,19 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/pan_Guru/train/000_00000.parquet"
+  ],
+  "config": "pan_Guru",
+  "split": "train",
+  "lang": "pa",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 6438,
+  "chars": 19997512,
+  "sha256": "bb3ed1d848aeb52ab796e55166bb14ab9b329f3bb93b598a929c49192a7e4970",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:29:08+00:00"
+}

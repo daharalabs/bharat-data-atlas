@@ -1,0 +1,26 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/hin_Deva/train/000_00000.parquet",
+    "data/hin_Deva/train/001_00000.parquet",
+    "data/hin_Deva/train/002_00000.parquet",
+    "data/hin_Deva/train/003_00000.parquet",
+    "data/hin_Deva/train/004_00000.parquet",
+    "data/hin_Deva/train/005_00000.parquet",
+    "data/hin_Deva/train/006_00000.parquet",
+    "data/hin_Deva/train/007_00000.parquet"
+  ],
+  "config": "hin_Deva",
+  "split": "train",
+  "lang": "hi",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 8334,
+  "chars": 19999584,
+  "sha256": "f0d3625163eef5f3d32c738d992e0f554ff98c5da4b720b7e0dff4c8a8d2a69e",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:19:25+00:00"
+}

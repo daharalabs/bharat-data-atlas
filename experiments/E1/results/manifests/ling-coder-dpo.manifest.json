@@ -1,0 +1,19 @@
+{
+  "source_id": "ling-coder-dpo",
+  "hf_id": "inclusionAI/Ling-Coder-DPO",
+  "revision": "b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a",
+  "files": [
+    "data/train_00000_of_00001.parquet"
+  ],
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 14358,
+  "chars": 19998649,
+  "sha256": "bfebd532a1f7cb0e4b906fe8d36f3592e8c2dff01085bcd3df3df44f1b4709cc",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:51:30+00:00"
+}
