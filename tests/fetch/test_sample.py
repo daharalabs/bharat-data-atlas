@@ -1,0 +1,306 @@
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import unicodedata
+from dataclasses import replace
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+
+import datasets
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from bda.atlas.registry import Source
+from bda.fetch import sample as sampler
+from bda.fetch.sample import read_sample, sample_source
+
+COLUMNS = ["doc_id", "text", "source_id", "lang"]
+MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "rows", "chars", "sha256", "seed", "created_utc"}
+REV = "0123456789abcdef0123456789abcdef01234567"
+TEXTS = [f"document number {i:03d}" for i in range(200)]
+
+
+@pytest.fixture(autouse=True)
+def no_download_count(request, monkeypatch):
+    """Offline tests: no download-count ping to the Hub."""
+    if not request.node.get_closest_marker("net"):
+        monkeypatch.setattr(datasets.config, "HF_UPDATE_DOWNLOAD_COUNTS", False)
+
+
+def make(sample: dict, **changes) -> Source:
+    base = Source(
+        id="alpha",
+        name="Alpha Corpus",
+        url="https://example.org/alpha",
+        hf_id="org/alpha",
+        licence="CC-BY-4.0",
+        gated="no",
+        origin="human",
+        stages=("PT",),
+        status="green",
+        reason="Open Hindi web text.",
+        course_ref=None,
+        languages=("hi", "bn"),
+        sample=sample,
+    )
+    return replace(base, **changes)
+
+
+def local(tmp_path, texts=TEXTS, **columns) -> Source:
+    """A source whose ``data_files`` is a parquet file written here."""
+    path = tmp_path / "fixture.parquet"
+    pq.write_table(pa.table({"text": texts, **columns}), path)
+    sample = {"config": None, "split": "train", "text_field": "text", "data_files": str(path)}
+    if "language" in columns:
+        sample["lang_field"] = "language"
+    return make(sample)
+
+
+def manifest_of(parquet) -> dict:
+    return json.loads(parquet.with_name(parquet.name.removesuffix(".parquet") + ".manifest.json").read_text())
+
+
+@pytest.fixture
+def no_hub(monkeypatch):
+    """Fail if a test that should stay local asks the Hub for a revision."""
+
+    def refuse():
+        raise AssertionError("asked the Hub")
+
+    monkeypatch.setattr(sampler, "HfApi", refuse)
+
+
+@pytest.fixture
+def fake_hub(monkeypatch):
+    """Stand in for the Hub: one revision, and a stream of two rows per config. Return the recorded calls."""
+    calls = []
+
+    class Api:
+        def dataset_info(self, hf_id):
+            return SimpleNamespace(sha=REV)
+
+    def builder(hf_id, config, *, revision):
+        calls.append((hf_id, config, revision))
+        rows = [{"text": f"{config} one"}, {"text": f"{config} two"}]
+        files = [f"hf://datasets/{hf_id}@{revision}/data/{config}/train/000.parquet"]
+        return SimpleNamespace(
+            config=SimpleNamespace(data_files={"train": files}),  # not parquet: streamed by datasets
+            as_streaming_dataset=lambda split: datasets.IterableDataset.from_generator(lambda: iter(rows)),
+        )
+
+    monkeypatch.setattr(sampler, "HfApi", Api)
+    monkeypatch.setattr(sampler, "load_dataset_builder", builder)
+    return calls
+
+
+def test_sample_local_parquet_deterministic(tmp_path, no_hub):
+    src = local(tmp_path)
+    first = sample_source(src, tmp_path / "a")
+    second = sample_source(src, tmp_path / "b")
+    assert first == tmp_path / "a" / "alpha.parquet"
+    digest = hashlib.sha256(first.read_bytes()).hexdigest()
+    assert manifest_of(first)["sha256"] == digest == manifest_of(second)["sha256"]
+    texts = read_sample(first)["text"].to_pylist()
+    assert sorted(texts) == TEXTS
+    assert texts != TEXTS  # shuffled
+    other = sample_source(src, tmp_path / "c", seed=7)
+    assert read_sample(other)["text"].to_pylist() != texts
+
+
+def test_columns_and_manifest(tmp_path, no_hub):
+    path = sample_source(local(tmp_path), tmp_path / "out")
+    table = read_sample(path)
+    assert table.column_names == COLUMNS
+    assert table["source_id"].unique().to_pylist() == ["alpha"]
+    assert table["lang"].null_count == table.num_rows == 200
+    manifest = manifest_of(path)
+    assert set(manifest) == MANIFEST_KEYS
+    assert (manifest["source_id"], manifest["hf_id"], manifest["seed"]) == ("alpha", "org/alpha", 1234)
+    assert manifest["revision"] is None  # a local file has no commit
+    assert manifest["files"] == ["fixture.parquet"]  # no absolute paths: manifests are committed
+    assert manifest["rows"] == 200
+    assert manifest["chars"] == sum(map(len, TEXTS))
+    assert datetime.fromisoformat(manifest["created_utc"]).utcoffset().total_seconds() == 0
+    assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["alpha.manifest.json", "alpha.parquet"]
+
+
+def test_sample_respects_max_chars(tmp_path, no_hub):
+    size = len(TEXTS[0])
+    path = sample_source(local(tmp_path), tmp_path / "out", max_chars=10 * size + 5)
+    assert read_sample(path).num_rows == 10
+    assert manifest_of(path)["chars"] == 10 * size
+
+
+def test_sample_respects_max_docs(tmp_path, no_hub):
+    path = sample_source(local(tmp_path), tmp_path / "out", max_docs=7)
+    assert read_sample(path).num_rows == 7
+
+
+def test_more_rows_than_one_write_batch(tmp_path, no_hub):
+    texts = [f"row {i}" for i in range(2500)]
+    path = sample_source(local(tmp_path, texts), tmp_path / "out")
+    assert sorted(read_sample(path)["text"].to_pylist()) == sorted(texts)
+
+
+def test_every_data_file_is_read(tmp_path, no_hub):
+    for name in ("a", "b"):
+        pq.write_table(pa.table({"text": [f"{name}{i}" for i in range(3)]}), tmp_path / f"{name}.parquet")
+    src = make({"config": None, "split": "train", "text_field": "text", "data_files": str(tmp_path / "*.parquet")})
+    table = read_sample(sample_source(src, tmp_path / "out"))
+    assert sorted(table["text"].to_pylist()) == ["a0", "a1", "a2", "b0", "b1", "b2"]
+
+
+def test_doc_id_stable(tmp_path, no_hub):
+    table = read_sample(sample_source(local(tmp_path), tmp_path / "out", max_docs=5))
+    for doc_id, text in zip(table["doc_id"].to_pylist(), table["text"].to_pylist()):
+        assert doc_id == hashlib.sha256(("alpha\x00" + text).encode()).hexdigest()[:16]
+
+
+def test_text_is_nfc_and_empty_texts_are_dropped(tmp_path, no_hub):
+    decomposed = unicodedata.normalize("NFD", "caf\u00e9 \u09cb")
+    composed = unicodedata.normalize("NFC", decomposed)
+    assert composed != decomposed
+    path = sample_source(local(tmp_path, [decomposed, "", "  \n\t", None]), tmp_path / "out")
+    table = read_sample(path)
+    assert table["text"].to_pylist() == [composed]
+    assert table["doc_id"].to_pylist() == [hashlib.sha256(("alpha\x00" + composed).encode()).hexdigest()[:16]]
+
+
+def test_lang_field_filters_rows(tmp_path, no_hub):
+    src = local(tmp_path, ["a", "b", "c", "d"], language=["hi", "bn", "hi", "bn"])
+    path = sample_source(src, tmp_path / "out", lang="bn")
+    assert path.name == "alpha.bn.parquet"
+    table = read_sample(path)
+    assert sorted(table["text"].to_pylist()) == ["b", "d"]
+    assert table["lang"].to_pylist() == ["bn", "bn"]
+    assert manifest_of(path)["rows"] == 2
+
+
+def test_no_matching_rows_is_an_error(tmp_path, no_hub):
+    src = local(tmp_path, ["a"], language=["hi"])
+    with pytest.raises(RuntimeError, match="org/alpha"):
+        sample_source(src, tmp_path / "out", lang="ta")
+    assert list((tmp_path / "out").iterdir()) == []
+
+
+def test_lang_configs_pick_the_config(tmp_path, fake_hub):
+    src = make({"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": {"bn": "ben_Beng"}})
+    path = sample_source(src, tmp_path, lang="bn")
+    assert fake_hub == [("org/alpha", "ben_Beng", REV)]
+    assert sorted(read_sample(path)["text"].to_pylist()) == ["ben_Beng one", "ben_Beng two"]
+    manifest = manifest_of(path)
+    assert manifest["revision"] == REV
+    assert manifest["files"] == ["data/ben_Beng/train/000.parquet"]
+
+
+def test_without_lang_the_config_is_used_as_is(tmp_path, fake_hub):
+    src = make({"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": {"bn": "ben_Beng"}})
+    sample_source(src, tmp_path)
+    assert fake_hub == [("org/alpha", "hin_Deva", REV)]
+
+
+def test_lang_missing_from_lang_configs(tmp_path, fake_hub):
+    src = make({"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": {"bn": "ben_Beng"}})
+    with pytest.raises(ValueError, match=r"alpha.*'ta'"):
+        sample_source(src, tmp_path / "out", lang="ta")
+    assert fake_hub == []
+    assert not (tmp_path / "out").exists()
+
+
+def test_repo_data_files_are_pinned_to_the_revision(tmp_path, fake_hub, monkeypatch):
+    calls = []
+    stream = datasets.IterableDataset.from_generator(lambda: iter([{"text": "x"}]))
+
+    def builder(path, *, data_files):
+        calls.append((path, data_files))
+        return SimpleNamespace(config=None, as_streaming_dataset=lambda split: stream)
+
+    monkeypatch.setattr(sampler, "load_dataset_builder", builder)
+    src = make({"config": None, "split": "dev", "text_field": "text", "data_files": ["data/dev/*.parquet"]})
+    manifest = manifest_of(sample_source(src, tmp_path))
+    assert calls == [("parquet", {"dev": [f"hf://datasets/org/alpha@{REV}/data/dev/*.parquet"]})]
+    assert manifest["revision"] == REV
+    assert manifest["files"] == ["data/dev/*.parquet"]
+
+
+@pytest.mark.parametrize("changes", [{"sample": None}, {"hf_id": None}])
+def test_source_that_cannot_be_sampled(tmp_path, changes):
+    src = make({"config": None, "split": "train", "text_field": "text"})
+    with pytest.raises(ValueError, match="alpha"):
+        sample_source(replace(src, **changes), tmp_path)
+
+
+def failing_stream(monkeypatch):
+    def rows():
+        yield from ({"text": f"row {i}"} for i in range(1500))
+        raise ConnectionError("network dropped")
+
+    stream = datasets.IterableDataset.from_generator(rows)
+    monkeypatch.setattr(sampler, "_open_stream", lambda src, config, columns: (stream, REV, []))
+    monkeypatch.setattr(sampler, "SHUFFLE_BUFFER", 10)  # so that rows reach the file before the failure
+
+
+def test_sampler_atomic_write(tmp_path, monkeypatch):
+    failing_stream(monkeypatch)
+    src = make({"config": None, "split": "train", "text_field": "text"})
+    with pytest.raises(RuntimeError, match=r"org/alpha.*network dropped"):
+        sample_source(src, tmp_path / "out")
+    assert list((tmp_path / "out").iterdir()) == []
+
+
+def test_failed_rerun_keeps_the_previous_sample(tmp_path, monkeypatch):
+    src = local(tmp_path)
+    path = sample_source(src, tmp_path / "out")
+    before = {p.name: p.read_bytes() for p in (tmp_path / "out").iterdir()}
+    failing_stream(monkeypatch)
+    with pytest.raises(RuntimeError):
+        sample_source(src, tmp_path / "out")
+    assert {p.name: p.read_bytes() for p in (tmp_path / "out").iterdir()} == before
+    assert path.exists()
+
+
+def test_parquet_never_exists_without_its_manifest(tmp_path, monkeypatch, no_hub):
+    src = local(tmp_path)
+    path = sample_source(src, tmp_path / "out", max_docs=3)  # an older sample is there
+    real = os.replace
+
+    def replace_manifest_only(source, target):
+        if str(target).endswith(".parquet"):
+            raise OSError("killed between the two renames")
+        real(source, target)
+
+    monkeypatch.setattr(sampler.os, "replace", replace_manifest_only)
+    with pytest.raises(OSError, match="between"):
+        sample_source(src, tmp_path / "out")
+    assert not path.exists()  # the old parquet must not sit next to the new manifest
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["alpha.manifest.json"]
+
+
+# Its own process, because reading a Hub parquet file and stopping early once hung the interpreter at exit.
+SMOKE = """
+import sys
+from pathlib import Path
+from bda.atlas.registry import load_registry
+from bda.fetch import sample
+
+sample.SHUFFLE_BUFFER = 50  # fetch 50 documents, not the 10,000 of a full buffer
+(src,) = [s for s in load_registry(Path(sys.argv[1])) if s.id == "fineweb-2"]
+sample.sample_source(src, Path(sys.argv[2]), lang="bn", max_docs=50)
+"""
+
+
+@pytest.mark.net
+def test_sample_hf_smoke(tmp_path):
+    registry = Path(__file__).parents[2] / "atlas" / "sources.yaml"
+    subprocess.run([sys.executable, "-c", SMOKE, str(registry), str(tmp_path)], check=True, timeout=300)
+    path = tmp_path / "fineweb-2.bn.parquet"
+    manifest = manifest_of(path)
+    assert read_sample(path).num_rows == manifest["rows"] == 50
+    assert re.fullmatch(r"[0-9a-f]{40}", manifest["revision"])
+    assert manifest["files"] and all(f.startswith("data/ben_Beng/train/") for f in manifest["files"])
+    assert re.search("[\u0980-\u09ff]", read_sample(path)["text"][0].as_py())  # Bengali script
