@@ -1,9 +1,15 @@
 # E4 tokenizer training corpus. Revisions are pinned, so a later run draws the same documents.
-# share_l = size_l^alpha over 12 Indic languages, English, code and math, in the 99% the JSON share leaves.
+# The domain shares are fixed, the same at every alpha. Alpha applies only within Indic: share_l ∝ words_l^alpha.
 seed: 1234
 total_chars: 3000000000
 alphas: [0.3, 0.5, 0.7]
 margin: 1.03 # pools are drawn this much larger than the largest share, for the removed lines
+# Domain weights. They add up to 0.98, so each share is its weight over 0.98. Code is split equally over E3's 8 languages.
+shares: {indic: 0.40, en: 0.30, code: 0.18, math: 0.08, json: 0.02}
+indic_size_source: # the words of each FineWeb-2 config, as published
+  tag: published
+  what: FineWeb-2 per-language word counts, train split (fineweb2-language-distribution.csv, linked by the dataset card)
+  url: https://github.com/huggingface/fineweb-2/blob/d0defb24f193bb9a5a11b8b14524a03c4858e1b6/fineweb2-language-distribution.csv
 registry: atlas/sources.yaml
 flores: data/flores200
 e3: # the code and tool-call sources, and the documents E3 measured, which the corpus leaves out
@@ -11,26 +17,25 @@ e3: # the code and tool-call sources, and the documents E3 measured, which the c
   data: data/E3
   results: experiments/E3/results
 
-streamed: # drawn with bda.fetch.sample; folder is where the size estimate looks for the split's files
-  hi: {source: fineweb-2, lang: hi, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/hin_Deva/train}
-  bn: {source: fineweb-2, lang: bn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/ben_Beng/train}
-  mr: {source: fineweb-2, lang: mr, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/mar_Deva/train}
-  te: {source: fineweb-2, lang: te, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/tel_Telu/train}
-  ta: {source: fineweb-2, lang: ta, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/tam_Taml/train}
-  gu: {source: fineweb-2, lang: gu, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/guj_Gujr/train}
-  ur: {source: fineweb-2, lang: ur, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/urd_Arab/train}
-  kn: {source: fineweb-2, lang: kn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/kan_Knda/train}
-  or: {source: fineweb-2, lang: or, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/ory_Orya/train}
-  ml: {source: fineweb-2, lang: ml, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/mal_Mlym/train}
-  pa: {source: fineweb-2, lang: pa, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/pan_Guru/train}
-  as: {source: fineweb-2, lang: as, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/asm_Beng/train}
-  en: {source: fineweb-edu, revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, folder: data}
+streamed: # drawn with bda.fetch.sample
+  hi: {source: fineweb-2, lang: hi, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 11173681651}
+  bn: {source: fineweb-2, lang: bn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 6153579265}
+  mr: {source: fineweb-2, lang: mr, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 1541225070}
+  te: {source: fineweb-2, lang: te, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 891002487}
+  ta: {source: fineweb-2, lang: ta, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 1937150898}
+  gu: {source: fineweb-2, lang: gu, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 934124052}
+  ur: {source: fineweb-2, lang: ur, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 2733266493}
+  kn: {source: fineweb-2, lang: kn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 748850327}
+  or: {source: fineweb-2, lang: or, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 333760951}
+  ml: {source: fineweb-2, lang: ml, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 1054187581}
+  pa: {source: fineweb-2, lang: pa, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 522788467}
+  as: {source: fineweb-2, lang: as, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, words: 98018336}
+  en: {source: fineweb-edu, revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9}
   # seed 1234 would give the documents E3 measured first
-  math: {source: finemath, revision: e92b25a616738fe95dc186b64dfb19f9c8525594, folder: finemath-4plus, seed: 1235}
+  math: {source: finemath, revision: e92b25a616738fe95dc186b64dfb19f9c8525594, seed: 1235}
 
 code: # the E3 source and filters, from parquet files E3 did not read
   seed: 1235
 
 json: # tool-call JSON: the xLAM rows E3 did not draw
-  share: 0.01
   fields: [tools, answers]

@@ -5,19 +5,25 @@ one document per line, with the newlines inside a document written as U+2028. A 
 documents through ``read_corpus``, which turns them back into newlines; trained on the raw lines it would learn U+2028
 instead of the newline.
 
-Shares follow the course's temperature sampling, ``share_l ∝ size_l^alpha``, where ``size_l`` is the characters the
-source has for that part (an estimate from the sizes of its files), after any fixed share. Each part has one pool of
+The shares of the domains (Indic, English, code, math, JSON) are fixed, the same for every alpha; code is split
+equally over its languages, one part each (``code.python`` ...). Only the Indic share is divided by the course's
+temperature sampling, ``share_l ∝ size_l^alpha``, where ``size_l`` is FineWeb-2's published word count for the
+language. Each part has one pool of
 documents under the pool folder: the sample with FLORES lines and E3's documents left out, in a seeded order. Every
 alpha takes a prefix of the same pool. On macOS a prefix is an APFS clone, truncated, so the alphas take no extra disk.
 
 ``python -m bda.tokenizer.corpus`` draws the samples for ``experiments/E4/corpus.yaml`` and builds every alpha.
 The samples and the corpora stay under ``data/``; only the manifests are committed.
+
+The code files take about 19 GB of reading. ``--code-request`` writes what is wanted, so that
+``experiments/E4/gather_code_modal.py`` can read them near the Hub; a run then uses the candidates it brought back.
 """
 
 import argparse
 import collections
 import dataclasses
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -27,14 +33,15 @@ import shutil
 import subprocess
 import sys
 import unicodedata
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
-from huggingface_hub import HfApi, HfFileSystem, hf_hub_download
+from huggingface_hub import HfApi, hf_hub_download
 
 from bda.atlas.registry import load_registry
 from bda.fetch.sample import SCHEMA, sample_source
@@ -46,9 +53,7 @@ NEWLINE = "\u2028"  # stands for a newline inside a document
 MANIFEST = "corpus_manifest.json"
 TOTAL_CHARS = 3_000_000_000
 _LINE_BREAK = re.compile(r"\r\n?")
-_PROBE_FILES = 8  # parquet footers read to estimate the characters a source has
-_PROBE_ROWS = 2_000  # rows read to measure UTF-8 bytes per character
-_PROBE_GROUPS = 4  # code row groups read to measure the share of characters that passes the filters
+_WORKERS = 8  # code row groups read at once
 
 
 def temperature_shares(sizes: dict, alpha: float, fixed: dict | None = None) -> dict:
@@ -57,15 +62,6 @@ def temperature_shares(sizes: dict, alpha: float, fixed: dict | None = None) -> 
     weights = {name: size**alpha for name, size in sizes.items()}
     rest = (1 - sum(fixed.values())) / sum(weights.values())
     return {**{name: weight * rest for name, weight in weights.items()}, **fixed}
-
-
-def balanced_quotas(available: dict, total: int) -> dict:
-    """Equal quotas that add up to ``total``; a language with less than its quota gives all it has to the others."""
-    quotas, left = {}, total
-    for position, (name, size) in enumerate(sorted(available.items(), key=lambda item: (item[1], item[0]))):
-        quotas[name] = min(size, left // (len(available) - position))
-        left -= quotas[name]
-    return quotas
 
 
 def _take(texts: list[str], target: int) -> list[str]:
@@ -78,18 +74,60 @@ def _take(texts: list[str], target: int) -> list[str]:
     return texts
 
 
-def pick_code(pools: dict[str, list[dict]], target: int, seed: int, exclude: set) -> tuple[list[str], dict]:
-    """About ``target`` characters of code, balanced over the languages as far as the candidates allow, mixed."""
-    candidates = {}
-    for language, rows in pools.items():
-        texts = [t for t in (unicodedata.normalize("NFC", row["code"]) for row in rows) if t not in exclude]
-        random.Random(f"{seed}:{language}").shuffle(texts)
-        candidates[language] = texts
-    quotas = balanced_quotas({name: sum(map(len, texts)) for name, texts in candidates.items()}, target)
-    chosen = {name: _take(texts, quotas[name]) for name, texts in candidates.items()}
-    mixed = [text for texts in chosen.values() for text in texts]
-    random.Random(seed).shuffle(mixed)
-    return mixed, {name: sum(map(len, texts)) for name, texts in chosen.items()}
+def pick_code(rows: list[dict], target: int, seed: int, exclude: set) -> list[str]:
+    """About ``target`` characters of one language's files in a seeded order, leaving out the texts in ``exclude``."""
+    texts = [text for text in (unicodedata.normalize("NFC", row["code"]) for row in rows) if text not in exclude]
+    random.Random(seed).shuffle(texts)
+    return _take(texts, target)
+
+
+def gather_code(files: list[str], read: Callable[[str], list[dict]], names: list[str], licences: set[str], need: int,
+                exclude: set, workers: int = _WORKERS) -> tuple[dict, list[str], dict]:
+    """Read ``files`` in order until every language in ``names`` has ``need`` characters of files that pass E3's
+    licence and quality filters and are not in ``exclude``, or none are left. Return the files kept per language,
+    the files read and the drop counts. A language that has enough keeps no more.
+
+    ``workers`` files are read at once; they are taken in the order given, so the result does not depend on it.
+    """
+    pools = {name: [] for name in names}
+    dropped = {name: collections.Counter() for name in names}
+    chars = dict.fromkeys(names, 0)
+    seen, used, rest, pending = set(), [], iter(files), collections.deque()
+    with ThreadPoolExecutor(workers) as executor:
+        while short := [name for name in names if chars[name] < need]:
+            pending.extend((file, executor.submit(read, file))
+                           for file in itertools.islice(rest, workers - len(pending)))
+            if not pending:
+                break
+            file, future = pending.popleft()
+            rows = [row for row in future.result() if row["language"] in short and row["code"]
+                    and unicodedata.normalize("NFC", row["code"]) not in exclude]
+            before = {name: len(pools[name]) for name in short}
+            e3.add_code_candidates({name: pools[name] for name in short}, seen, rows, licences, dropped)
+            for name in short:
+                chars[name] += sum(len(row["code"]) for row in pools[name][before[name]:])
+            used.append(file)
+            if len(used) % 25 == 0:
+                print(f"code: {len(used)} row groups, " + ", ".join(f"{n} {c:,}" for n, c in chars.items()), flush=True)
+        executor.shutdown(cancel_futures=True)
+    return pools, used, dropped
+
+
+def part_plan(cfg: dict, code_languages: list[str]) -> dict[str, dict]:
+    """Every part of the corpus with its fixed ``share``, or for an Indic language its ``size_words``.
+
+    ``cfg["shares"]`` weighs the domains; each weight is divided by their sum.
+    """
+    total = sum(cfg["shares"].values())
+    shares = {domain: weight / total for domain, weight in cfg["shares"].items()}
+    plan = {name: {"domain": "indic", "size_words": spec["words"]}
+            for name, spec in cfg["streamed"].items() if "words" in spec}
+    plan["en"] = {"domain": "en", "share": shares["en"]}
+    plan["math"] = {"domain": "math", "share": shares["math"]}
+    for key in code_languages:
+        plan[f"code.{key}"] = {"domain": "code", "share": shares["code"] / len(code_languages)}
+    plan["json"] = {"domain": "json", "share": shares["json"]}
+    return plan
 
 
 def pick_json(rows: list[dict], fields: list[str], seed: int, exclude: set, target: int) -> list[str]:
@@ -210,13 +248,14 @@ def build_corpus(spec: dict, out: Path, *, alpha: float, total_chars: int = TOTA
     """Write the corpus for one ``alpha`` into ``out``, with ``corpus_manifest.json``, and return ``out``.
 
     ``spec`` has ``flores`` (the folder FLORES was fetched into), ``pool`` (where the pools are kept) and ``parts``:
-    ``{name: {"sample": parquet, "available_chars": int}}``, or with ``"share"`` instead for a fixed share, and
-    optionally ``"exclude"`` (see ``pool_part``). The same samples and ``seed`` give the same files. A part whose
+    ``{name: {"sample": parquet, "share": float}}`` for a fixed share, or with ``"size_words"`` instead, a published
+    size, for the parts that divide what the fixed shares leave; optionally ``"domain"`` and ``"exclude"`` (see
+    ``pool_part``). ``spec["size_source"]`` and ``spec["domain_weights"]``, if given, are copied into the manifest. The same samples and ``seed`` give the same files. A part whose
     pool has fewer characters than its share keeps them all and is marked ``pool_exhausted``.
     """
     parts, out = spec["parts"], Path(out)
     fixed = {name: part["share"] for name, part in parts.items() if "share" in part}
-    sizes = {name: part["available_chars"] for name, part in parts.items() if "share" not in part}
+    sizes = {name: part["size_words"] for name, part in parts.items() if "share" not in part}
     shares = temperature_shares(sizes, alpha, fixed)
     banned = flores_lines(spec["flores"])
     out.mkdir(parents=True, exist_ok=True)
@@ -227,7 +266,8 @@ def build_corpus(spec: dict, out: Path, *, alpha: float, total_chars: int = TOTA
         target = round(shares[name] * total_chars)
         records[name] = {
             "target_share": shares[name], "target_chars": target, **_prefix(pool, target, out / f"{name}.txt"),
-            "available_chars": part.get("available_chars"), "fixed_share": "share" in part,
+            "domain": part.get("domain"), "fixed_share": "share" in part, "size_words": sizes.get(name),
+            "size_tag": "published" if name in sizes else None,
             "flores_lines_dropped": pooled["flores_lines_dropped"],
             "docs_dropped_empty": pooled["docs_dropped_empty"], "docs_excluded": pooled["docs_excluded"],
             "pool_docs": pooled["docs"], "pool_chars": pooled["chars"], "source": _source_record(sample),
@@ -238,6 +278,7 @@ def build_corpus(spec: dict, out: Path, *, alpha: float, total_chars: int = TOTA
     manifest = {
         "alpha": alpha, "total_chars_wanted": total_chars, "chars": written,
         "bytes": sum(record["bytes"] for record in records.values()), "seed": seed,
+        "domain_weights": spec.get("domain_weights"), "size_source": spec.get("size_source"),
         "flores_sentences": len(banned),
         "flores_lines_dropped": sum(record["flores_lines_dropped"] for record in records.values()),
         "newline_in_document": "U+2028", "parts": records,
@@ -257,36 +298,6 @@ def read_corpus(out: Path) -> Iterator[str]:
 
 
 # The rest draws the samples for experiments/E4/corpus.yaml.
-
-
-def available_chars(hf_id: str, revision: str, folder: str, field: str) -> dict:
-    """An estimate of the characters in column ``field`` of the parquet files under ``folder``.
-
-    The bytes of every file, times the uncompressed bytes of the column per byte of file (from the footers of up to
-    ``_PROBE_FILES`` files spread over the folder), over the UTF-8 bytes per character of the first rows of one.
-    """
-    tree = HfApi().list_repo_tree(hf_id, path_in_repo=folder, repo_type="dataset", revision=revision, recursive=True)
-    files = sorted((f.path, f.size) for f in tree if f.path.endswith(".parquet"))
-    step = max(len(files) / _PROBE_FILES, 1)
-    probed = [files[int(i * step)] for i in range(min(len(files), _PROBE_FILES))]
-    text_bytes = file_bytes = 0
-    per_char = None
-    for path, size in probed:
-        with HfFileSystem().open(f"datasets/{hf_id}@{revision}/{path}", "rb") as handle:
-            parquet = pq.ParquetFile(handle, pre_buffer=False, buffer_size=1 << 20)
-            column = parquet.schema_arrow.names.index(field)
-            meta = parquet.metadata
-            text_bytes += sum(meta.row_group(g).column(column).total_uncompressed_size
-                              for g in range(meta.num_row_groups))
-            file_bytes += size
-            if per_char is None:
-                batch = next(parquet.iter_batches(_PROBE_ROWS, columns=[field], use_threads=False))
-                texts = [t for t in batch.column(0).to_pylist() if t]
-                per_char = sum(len(t.encode()) for t in texts) / sum(map(len, texts))
-    total = sum(size for _, size in files)
-    return {"chars": int(total * text_bytes / file_bytes / per_char), "files": len(files), "file_bytes": total,
-            "files_probed": len(probed), "text_bytes_per_file_byte": round(text_bytes / file_bytes, 4),
-            "utf8_bytes_per_char": round(per_char, 4), "tag": "estimate"}
 
 
 def _save_sample(parquet: Path, texts: list[str], record: dict) -> None:
@@ -318,54 +329,89 @@ def _require(path: Path) -> Path:
     return path
 
 
-class _Code:
-    """Code for the corpus, from parquet files of the E3 source that E3 did not read."""
+def _code_row_group(cfg: dict, file: str, seed: int) -> list[dict]:
+    def once() -> list[dict]:
+        return e3.with_retries(lambda: e3._row_group(cfg["hf_id"], cfg["revision"], file, seed, cfg["field"]), file)
 
-    def __init__(self, cfg: dict, e3_data: Path, e3_results: Path, seed: int):
-        self.cfg, self.seed = cfg, seed
-        records = [_read_json(_require(e3_results / f"manifests/code.{key}.manifest.json")) for key in cfg["languages"]]
-        e3_files = {file for record in records for file in record["files"]}
-        self.e3_texts = {t for key in cfg["languages"] for t in _texts(_require(e3_data / f"code.{key}.parquet"))}
-        files = e3.with_retries(lambda: HfApi().list_repo_files(cfg["hf_id"], repo_type="dataset",
-                                                                revision=cfg["revision"]), cfg["hf_id"])
-        files = sorted(f for f in files if f.startswith(f"data/{cfg['split']}-") and f.endswith(".parquet"))
-        files = [f for f in files if f not in e3_files]
-        random.Random(seed).shuffle(files)
-        self.files, self.e3_files = files, len(e3_files)
-        names = [lang["name"] for lang in cfg["languages"].values()]
-        self.pools = {name: [] for name in names}
-        self.dropped = {name: collections.Counter() for name in names}
-        self.seen, self.read, self.raw_chars, self.kept_chars = set(), [], 0, 0
+    return e3.with_retries(once, file)  # hundreds of reads: ride out a network that is away for some minutes
 
-    def read_group(self) -> None:
-        cfg, file = self.cfg, self.files[len(self.read)]
-        rows = e3.with_retries(
-            lambda: e3._row_group(cfg["hf_id"], cfg["revision"], file, self.seed, cfg["field"]), file)
-        before = {name: len(pool) for name, pool in self.pools.items()}
-        e3.add_code_candidates(self.pools, self.seen, rows, set(cfg["licences_kept"]), self.dropped)
-        self.raw_chars += sum(len(row["code"] or "") for row in rows)
-        self.kept_chars += sum(len(row["code"]) for name, pool in self.pools.items() for row in pool[before[name]:])
-        self.read.append(file)
-        print(f"code: {len(self.read)} row groups, {self.kept_chars:,} characters kept", flush=True)
 
-    def available(self) -> dict:
-        while len(self.read) < _PROBE_GROUPS:
-            self.read_group()
-        estimate = available_chars(self.cfg["hf_id"], self.cfg["revision"], "data", self.cfg["field"])
-        kept = self.kept_chars / self.raw_chars
-        return {**estimate, "raw_chars": estimate["chars"], "kept_fraction": round(kept, 4),
-                "chars": int(estimate["chars"] * kept)}
+def save_candidates(path: Path, pools: dict[str, list[dict]], record: dict) -> None:
+    """Write gathered code files to ``path`` and ``record``, what they were gathered with, beside it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = [(name, row["code"]) for name, pool in pools.items() for row in pool]
+    table = pa.table({"language": pa.array([r[0] for r in rows], pa.string()),
+                      "code": pa.array([r[1] for r in rows], pa.string())})
+    pq.write_table(table, path, compression="zstd", compression_level=12)
+    _write_json(path.with_suffix(".json"), record)
 
-    def sample(self, parquet: Path, target: int, expected: dict) -> None:
-        # 1.5 times the target, so that the languages with few files have something to choose from
-        while self.kept_chars < 1.5 * target:
-            self.read_group()
-        texts, by_language = pick_code(self.pools, target, self.seed, self.e3_texts)
-        record = {**expected, "source_id": self.cfg["id"], "max_chars": target, "row_groups_read": len(self.read),
-                  "e3_files_left_out": self.e3_files, "chars_by_language": by_language,
-                  "dropped": {name: dict(sorted(c.items())) for name, c in self.dropped.items()},
-                  "files": self.read, "filters": e3.FILTERS}
-        _save_sample(parquet, texts, record)
+
+def load_candidates(path: Path, settings: dict, need: int) -> tuple[dict, dict] | None:
+    """The gathered files per language and their record, or None if there are none made with ``settings`` for at
+    least ``need`` characters per language.
+    """
+    record = _read_json(path.with_suffix(".json"))
+    if not path.exists() or not record or record["need"] < need:
+        return None
+    if any(record.get(key) != value for key, value in settings.items()):
+        return None
+    pools = collections.defaultdict(list)
+    for row in pq.read_table(path).to_pylist():
+        pools[row["language"]].append({"code": row["code"]})
+    return dict(pools), record
+
+
+def code_request(cfg: dict, root: Path) -> dict:
+    """What to read for the code parts: the E3 source's files that E3 did not read, in a seeded order, and how many
+    characters each language needs.
+    """
+    code = yaml.safe_load((root / cfg["e3"]["sources"]).read_text(encoding="utf-8"))["code"]
+    seed, e3_results = cfg["code"]["seed"], root / cfg["e3"]["results"]
+    records = [_read_json(_require(e3_results / f"manifests/code.{key}.manifest.json")) for key in code["languages"]]
+    e3_files = {file for record in records for file in record["files"]}
+    files = e3.with_retries(lambda: HfApi().list_repo_files(code["hf_id"], repo_type="dataset",
+                                                            revision=code["revision"]), code["hf_id"])
+    files = sorted(f for f in files if f.startswith(f"data/{code['split']}-") and f.endswith(".parquet"))
+    files = [f for f in files if f not in e3_files]
+    random.Random(seed).shuffle(files)
+    share = part_plan(cfg, list(code["languages"]))[f"code.{next(iter(code['languages']))}"]["share"]
+    return {"code": code, "files": files, "e3_files_left_out": len(e3_files),
+            "names": [lang["name"] for lang in code["languages"].values()],
+            "need": math.ceil(share * cfg["total_chars"] * cfg["margin"]),
+            "settings": {"hf_id": code["hf_id"], "revision": code["revision"], "seed": seed,
+                         "licences_kept": sorted(code["licences_kept"]), "filters": e3.FILTERS}}
+
+
+def gather_request(request: dict, exclude: set, workers: int = _WORKERS) -> tuple[dict, dict]:
+    """Read what ``code_request`` asked for. Return the files per language and the record of the reading."""
+    code, seed = request["code"], request["settings"]["seed"]
+    pools, used, dropped = gather_code(request["files"], lambda file: _code_row_group(code, file, seed),
+                                       request["names"], set(code["licences_kept"]), request["need"], exclude, workers)
+    return pools, {**request["settings"], "need": request["need"], "files": used,
+                   "e3_files_left_out": request["e3_files_left_out"],
+                   "dropped_while_reading": {name: dict(sorted(c.items())) for name, c in dropped.items()}}
+
+
+def _draw_code(cfg: dict, data: Path, root: Path, parts: dict, targets: dict, expected: dict) -> None:
+    """A sample per code language, from the candidates in ``data`` if there are any, else read here."""
+    request = code_request(cfg, root)
+    code, seed = request["code"], request["settings"]["seed"]
+    e3_data = root / cfg["e3"]["data"]
+    e3_texts = {t for key in code["languages"] for t in _texts(_require(e3_data / f"code.{key}.parquet"))}
+    need = max(targets[f"code.{key}"] for key in code["languages"])
+    cached = load_candidates(data / "code_candidates.parquet", request["settings"], need)
+    pools, gathered = cached or gather_request({**request, "need": need}, e3_texts)
+    for key, lang in code["languages"].items():
+        part = f"code.{key}"
+        candidates = pools.get(lang["name"], [])
+        texts = pick_code(candidates, targets[part], seed, e3_texts)
+        record = {**expected[part], "source_id": code["id"], "max_chars": targets[part],
+                  "row_groups_read": len(gathered["files"]), "e3_files_left_out": gathered["e3_files_left_out"],
+                  "candidate_chars": sum(len(row["code"]) for row in candidates),
+                  "dropped_while_reading": gathered["dropped_while_reading"].get(lang["name"], {}),
+                  "read_on": gathered.get("read_on", "this machine"), "files": gathered["files"],
+                  "filters": e3.FILTERS}
+        _save_sample(Path(parts[part]["sample"]), texts, record)
 
 
 def _json_rows(cfg: dict) -> list[dict]:
@@ -374,56 +420,35 @@ def _json_rows(cfg: dict) -> list[dict]:
     return json.loads(Path(file).read_text(encoding="utf-8"))
 
 
-def fetch(cfg: dict, data: Path, root: Path) -> tuple[dict, dict]:
-    """Draw every sample and make its pool. Return the spec for ``build_corpus`` and the size estimates."""
+def fetch(cfg: dict, data: Path, root: Path) -> dict:
+    """Draw every sample and make its pool. Return the spec for ``build_corpus``."""
     seed, total = cfg["seed"], cfg["total_chars"]
     samples, pool = data / "samples", data / "pool"
-    e3_data, e3_results = root / cfg["e3"]["data"], root / cfg["e3"]["results"]
+    e3_data = root / cfg["e3"]["data"]
     e3_cfg = yaml.safe_load((root / cfg["e3"]["sources"]).read_text(encoding="utf-8"))
+    code_cfg, json_cfg = e3_cfg["code"], e3_cfg["agentic"]
     registry = {source.id: source for source in load_registry(root / cfg["registry"])}
     banned = flores_lines(root / cfg["flores"])
 
-    parts, expected = {}, {}
+    parts = part_plan(cfg, list(code_cfg["languages"]))
+    expected = {}
     for name, spec in cfg["streamed"].items():
         lang = spec.get("lang")
         stem = spec["source"] if lang is None else f"{spec['source']}.{lang}"
-        parts[name] = {"sample": str(samples / f"{stem}.parquet")}
+        parts[name]["sample"] = str(samples / f"{stem}.parquet")
         expected[name] = {"revision": spec["revision"], "seed": spec.get("seed", seed), "lang": lang}
     parts["math"]["exclude"] = str(_require(e3_data / "finemath.parquet"))
-    code_cfg, json_cfg = e3_cfg["code"], e3_cfg["agentic"]
-    code_seed = cfg["code"]["seed"]
-    parts["code"] = {"sample": str(samples / "code.parquet")}
-    expected["code"] = {"hf_id": code_cfg["hf_id"], "revision": code_cfg["revision"], "seed": code_seed,
-                        "filters": e3.FILTERS}
-    parts["json"] = {"sample": str(samples / "json.parquet"), "share": cfg["json"]["share"]}
+    for key, lang in code_cfg["languages"].items():
+        parts[f"code.{key}"]["sample"] = str(samples / f"code.{key}.parquet")
+        expected[f"code.{key}"] = {"hf_id": code_cfg["hf_id"], "revision": code_cfg["revision"],
+                                   "seed": cfg["code"]["seed"], "language": lang["name"], "filters": e3.FILTERS}
+    parts["json"]["sample"] = str(samples / "json.parquet")
     expected["json"] = {"hf_id": json_cfg["hf_id"], "revision": json_cfg["revision"], "seed": seed,
                         "fields": cfg["json"]["fields"]}
 
-    sizes_file = data / "available.json"
-    sizes = _read_json(sizes_file) or {}
-    code = None
-    for name in [*cfg["streamed"], "code"]:
-        revision = expected[name]["revision"]
-        if sizes.get(name, {}).get("revision") == revision:
-            continue
-        if name == "code":
-            code = _Code(code_cfg, e3_data, e3_results, code_seed)
-            estimate = code.available()
-        else:
-            spec = cfg["streamed"][name]
-            source = registry[spec["source"]]
-            estimate = e3.with_retries(
-                lambda source=source, spec=spec: available_chars(source.hf_id, spec["revision"], spec["folder"],
-                                                                 source.sample["text_field"]), name)
-        sizes[name] = {**estimate, "revision": revision}
-        _write_json(sizes_file, sizes)
-        print(f"{name}: about {estimate['chars']:,} characters available", flush=True)
-    for name, estimate in sizes.items():
-        parts[name]["available_chars"] = estimate["chars"]
-
-    fixed = {"json": cfg["json"]["share"]}
-    by_alpha = [temperature_shares({n: sizes[n]["chars"] for n in parts if n != "json"}, a, fixed)
-                for a in cfg["alphas"]]
+    sizes = {name: part["size_words"] for name, part in parts.items() if "size_words" in part}
+    fixed = {name: part["share"] for name, part in parts.items() if "share" in part}
+    by_alpha = [temperature_shares(sizes, a, fixed) for a in cfg["alphas"]]
     targets = {name: math.ceil(max(s[name] for s in by_alpha) * total * cfg["margin"]) for name in parts}
     print("pool targets: " + ", ".join(f"{n} {t:,}" for n, t in targets.items()), flush=True)
 
@@ -431,9 +456,8 @@ def fetch(cfg: dict, data: Path, root: Path) -> tuple[dict, dict]:
         parquet = Path(part["sample"])
         if not _usable(name, part, pool, expected[name], targets[name], seed, banned):
             print(f"{name}: drawing up to {targets[name]:,} characters", flush=True)
-            if name == "code":
-                code = code or _Code(code_cfg, e3_data, e3_results, code_seed)
-                code.sample(parquet, targets[name], expected[name])
+            if part["domain"] == "code":  # one pass over the files draws every code language
+                _draw_code(cfg, data, root, parts, targets, expected)
             elif name == "json":
                 rows = _json_rows(json_cfg)
                 used = set(_texts(_require(e3_data / f"{json_cfg['id']}.calls.parquet")))
@@ -455,27 +479,30 @@ def fetch(cfg: dict, data: Path, root: Path) -> tuple[dict, dict]:
         parquet.unlink(missing_ok=True)  # the pool holds the same text
         print(f"{name}: pool of {pooled['docs']:,} documents, {pooled['chars']:,} characters, "
               f"{pooled['flores_lines_dropped']} FLORES lines dropped", flush=True)
-    return {"flores": str(root / cfg["flores"]), "pool": str(pool), "parts": parts}, sizes
+    return {"flores": str(root / cfg["flores"]), "pool": str(pool), "parts": parts,
+            "size_source": cfg["indic_size_source"], "domain_weights": cfg["shares"]}
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exp", type=Path, default=Path("experiments/E4"), help="experiment folder")
     parser.add_argument("--data", type=Path, default=Path("data/E4"), help="where samples and corpora are kept")
+    parser.add_argument("--code-request", type=Path, help="only write what to read for the code parts, to this file")
     args = parser.parse_args(argv)
     cfg = yaml.safe_load((args.exp / "corpus.yaml").read_text(encoding="utf-8"))
-    spec, sizes = fetch(cfg, args.data, Path())
+    if args.code_request:
+        _write_json(args.code_request, code_request(cfg, Path()))
+        return 0
+    spec = fetch(cfg, args.data, Path())
     results = args.exp / "results"
-    _write_json(results / "available_chars.json", sizes)
     rows = []
     for alpha in cfg["alphas"]:
         out = build_corpus(spec, args.data / f"alpha{alpha}", alpha=alpha, total_chars=cfg["total_chars"],
                            seed=cfg["seed"])
         manifest = _read_json(out / MANIFEST)
         _write_json(results / f"manifests/alpha{alpha}.{MANIFEST}", manifest)
-        rows += [{"alpha": alpha, "part": name, "available_chars": record["available_chars"] or "",
-                  "target_share": round(record["target_share"], 6),
-                  "input_tag": "" if record["fixed_share"] else "estimate",  # of the two columns before
+        rows += [{"alpha": alpha, "part": name, "domain": record["domain"], "size_words": record["size_words"] or "",
+                  "size_tag": record["size_tag"] or "", "target_share": round(record["target_share"], 6),
                   "share": round(record["share"], 6), "chars": record["chars"], "docs": record["docs"],
                   "bytes": record["bytes"], "flores_lines_dropped_in_pool": record["flores_lines_dropped"],
                   "tag": "measured"}

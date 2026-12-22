@@ -1,42 +1,53 @@
 # E4: tokenizer training corpus
 
-**Setup.** 3·10⁹ characters per alpha; shares `size^alpha` over 12 Indic languages, English, code and math, after a
-fixed 1% of tool-call JSON. Data: FineWeb-2 `af9c1333`, FineWeb-Edu `87f09149`, FineMath-4plus `e92b25a6`,
-github-code-clean `c48d40f9`, xLAM-60k `26d14ebf`; FLORES-200 dev+devtest left out. No tokenizer. Apple M6, 32 GB.
-2026-12-22. Run: `experiments/E4/run.sh`.
+**Setup.** 3·10⁹ characters per alpha. Domain weights, the same at every alpha: Indic 40, English 30, code 18, math 8,
+JSON 2. They add up to 98, so each share is its weight over 98. Alpha divides only the Indic share, `words^alpha` over
+FineWeb-2's published word counts. Code is equal over E3's 8 languages. Data: FineWeb-2 `af9c1333`, FineWeb-Edu
+`87f09149`, FineMath-4plus `e92b25a6`, github-code-clean `c48d40f9`, xLAM-60k `26d14ebf`; FLORES-200 dev+devtest left
+out. No tokenizer. Apple M6, 32 GB; code files read on Modal (CPU). 2026-12-22. Run: `experiments/E4/run.sh`.
 
-Characters written in millions (share). `available` is in 10⁹ characters and is an **estimate**: the source's file
-bytes times a text ratio from parquet footers (`results/available_chars.json`). The other columns are **measured**.
+Characters written in millions (share), **measured**. The word counts are **published**
+([per-language list](https://github.com/huggingface/fineweb-2/blob/d0defb24f193bb9a5a11b8b14524a03c4858e1b6/fineweb2-language-distribution.csv),
+linked by the FineWeb-2 card).
 
-| part | available (estimate) | alpha 0.3 | alpha 0.5 | alpha 0.7 |
+| part | FineWeb-2 words, M (published) | alpha 0.3 | alpha 0.5 | alpha 0.7 |
 |---|---|---|---|---|
-| hi | 52.14 | 218.0 (7.27%) | 152.0 (5.07%) | 76.7 (2.56%) |
-| bn | 35.64 | 194.3 (6.48%) | 125.6 (4.19%) | 58.7 (1.96%) |
-| mr | 9.24 | 129.7 (4.32%) | 64.0 (2.13%) | 22.8 (0.76%) |
-| te | 5.90 | 113.3 (3.78%) | 51.1 (1.70%) | 16.7 (0.56%) |
-| ta | 14.86 | 149.6 (4.99%) | 81.2 (2.71%) | 31.8 (1.06%) |
-| gu | 4.93 | 107.4 (3.58%) | 46.7 (1.56%) | 14.7 (0.49%) |
-| ur | 12.12 | 140.7 (4.69%) | 73.3 (2.44%) | 27.6 (0.92%) |
-| kn | 5.20 | 109.1 (3.64%) | 48.0 (1.60%) | 15.3 (0.51%) |
-| or | 1.99 | 81.9 (2.73%) | 29.7 (0.99%) | 7.8 (0.26%) |
-| ml | 8.78 | 127.7 (4.26%) | 62.4 (2.08%) | 22.0 (0.73%) |
-| pa | 2.41 | 86.6 (2.89%) | 32.7 (1.09%) | 8.9 (0.30%) |
-| as | 0.57 | 56.2 (1.87%) | 15.9 (0.53%) | 3.2 (0.11%) |
-| en | 7,320.05 | 960.7 (32.03%) | 1,801.5 (60.05%) | 2,441.8 (81.39%) |
-| math | 33.93 | 191.6 (6.39%) | 122.6 (4.09%) | 56.7 (1.89%) |
-| code | 156.10 | 302.9 (10.10%) | 263.1 (8.77%) | 165.2 (5.51%) |
-| json | – | 30.0 (1.00%) | 30.0 (1.00%) | 30.0 (1.00%) |
-| all 12 Indic | – | 1,514.6 (50.49%) | 782.6 (26.09%) | 306.3 (10.21%) |
+| hi | 11,174 | 188.3 (6.28%) | 263.6 (8.79%) | 349.6 (11.65%) |
+| bn | 6,154 | 157.4 (5.25%) | 195.6 (6.52%) | 230.2 (7.68%) |
+| mr | 1,541 | 103.9 (3.46%) | 97.9 (3.26%) | 87.4 (2.91%) |
+| te | 891 | 88.2 (2.94%) | 74.4 (2.48%) | 59.5 (1.98%) |
+| ta | 1,937 | 111.3 (3.71%) | 109.8 (3.66%) | 102.5 (3.42%) |
+| gu | 934 | 89.4 (2.98%) | 76.2 (2.54%) | 61.5 (2.05%) |
+| ur | 2,733 | 123.4 (4.11%) | 130.4 (4.35%) | 130.5 (4.35%) |
+| kn | 749 | 83.7 (2.79%) | 68.2 (2.27%) | 52.7 (1.76%) |
+| or | 334 | 65.7 (2.19%) | 45.6 (1.52%) | 29.9 (1.00%) |
+| ml | 1,054 | 92.7 (3.09%) | 81.0 (2.70%) | 67.0 (2.23%) |
+| pa | 523 | 75.1 (2.50%) | 57.0 (1.90%) | 41.0 (1.37%) |
+| as | 98 | 45.5 (1.52%) | 24.7 (0.82%) | 12.7 (0.42%) |
+| **all Indic** | – | 1,224.4 (40.82%) | 1,224.4 (40.82%) | 1,224.5 (40.82%) |
+| en | – | 918.4 (30.61%) | 918.4 (30.61%) | 918.4 (30.61%) |
+| code (8 languages) | – | 550.9 (18.36%) | 550.9 (18.36%) | 550.9 (18.36%) |
+| code.python | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.javascript | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.typescript | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.java | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.go | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.rust | – | 68.9 (2.30%) | 68.9 (2.30%) | 68.9 (2.30%) |
+| code.cpp | – | 68.8 (2.29%) | 68.8 (2.29%) | 68.8 (2.29%) |
+| code.sql | – | 68.8 (2.29%) | 68.8 (2.29%) | 68.8 (2.29%) |
+| math (LaTeX) | – | 244.9 (8.16%) | 244.9 (8.16%) | 244.9 (8.16%) |
+| json (tool calls) | – | 61.2 (2.04%) | 61.2 (2.04%) | 61.2 (2.04%) |
 
-- **Alpha moves the Indic share a lot.** English has about 140 times the characters of Hindi, so a higher alpha gives
-  the Indic languages less. E4's sweep should be read with this range in mind.
+- **What alpha changes.** Only the split inside the Indic 40.8%: Hindi goes from 6.3% to 11.7% of the corpus and
+  Assamese from 1.5% to 0.42%.
+- **Words, not characters.** The sizes are word counts and the shares are character counts.
 - **FLORES:** 0 lines matched exactly. A FLORES sentence inside a longer line would not be caught.
-- **E3 overlap:** 780 FineMath documents that E3 measured were left out. Code comes from parquet files E3 did not
-  read, and JSON from the 57,806 xLAM rows E3 did not draw.
-- **Code mix** (characters): Java, Python, JavaScript and C++ 21% each, Go 7%, TypeScript 5%, Rust 2%, SQL 1%. The
-  quotas are equal, but Go, TypeScript, Rust and SQL have too few files in the 32 row groups read to fill theirs.
+- **E3 overlap:** 781 FineMath documents that E3 measured were left out. Code comes from parquet files E3 did not
+  read, and JSON from the xLAM rows E3 did not draw.
+- **Code reading.** Equal shares needed 678 row groups (about 19 GB), mostly for SQL and Rust. They were read on
+  Modal with `gather_code_modal.py`, the same code and filters; a run without its output reads them locally.
 - **Newlines.** A document is one line, with its newlines written as U+2028. Train through
   `bda.tokenizer.corpus.read_corpus`, which restores them.
-- **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 6.6 GB). On macOS the prefixes are APFS
+- **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 7.3 GB). On macOS the prefixes are APFS
   clones, so `du` counts them again but the three corpora add almost no disk. Elsewhere they are full copies
-  (about 13 GB more).
+  (about 15 GB more).
