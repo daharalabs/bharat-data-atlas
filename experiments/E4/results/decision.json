@@ -48,6 +48,8 @@
   },
   "proxy": {
     "alpha": 0.3,
+    "alpha_is_fallback": true,
+    "alpha_basis": "fallback, the rule chose none: best mean Indic parity at 327680",
     "vocab": 65536,
     "bytes": 6036403,
     "sha256": "ff8846215575595609d5554d597fe60dd5c2577c8469b728421f688e43fd52f6",

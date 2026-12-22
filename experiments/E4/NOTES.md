@@ -23,6 +23,13 @@ Ties go to the smaller V, then alpha is the one with the best mean Indic parity 
 are unweighted means over the 12 languages. "Within 2% of o200k" is read as "at most 2% above"; ours is above o200k
 at every size and alpha, so reading it as two-sided changes nothing.
 
+**The "none" result depends on two readings.**
+
+- **The largest size has no next size**, so at 327,680 clause 1 can only be met by parity at most 1.25. It is not met
+  by the knee: the last measured step, 262,144 to 327,680, still lowers the mean Indic fertility by about 3%. If "no
+  next size" counted as meeting the knee clause, the rule would return 327,680 at alpha 0.3.
+- **"For some alpha"** is our reading: the rule says to pick alpha at the chosen V, not how V is tested across alphas.
+
 ## Sweep
 
 Setup: data and tokenizers above, 2026-12-23. Tag: **measured**, except the embedding share, an **estimate**
@@ -69,15 +76,16 @@ o200k. "Under" is the under-trained share, "half" the same from half the sample,
 ### Why math is above o200k
 
 A digit is one token in our split, while o200k keeps up to three together. In E3's documents, splitting digits singly
-adds at most 162,552 tokens in math and 126,110 in code, 5.5% and 2.1% of o200k's totals: `observed (one-off count of
-digit runs, not in run.sh)`. That bound is above the math gap at 262,144 and 327,680 (+1.8% to +2.5%), so the
-single-digit rule alone could account for it there. It cannot account for all of the 8.6% at 65,536, where the
-vocabulary size matters too.
+adds at most 162,552 tokens in math and 126,110 in code, 5.5% and 2.1% of o200k's totals (measured: a count of the
+digit runs, `results/digit_bound.csv`, written by `e4 checks`). That bound is above the math gap at 262,144 and
+327,680 (+1.8% to +2.5%), so the single-digit rule alone could account for it there. It cannot account for all of the
+8.6% at 65,536, where the vocabulary size matters too.
 
 ## What would have to give
 
-Setup: `decide_vocab` run again on `results/sweep.csv` with one or two limits changed. **These are not the decision**;
-they show which limit binds. Tag: measured.
+Setup: `decide_vocab` run again on `results/sweep.csv` with one or two limits changed, by
+`python -m bda.tokenizer.e4 checks` (`results/rule_variants.csv`). **These are not the decision**; they show which
+limit binds. Tag: measured.
 
 | Change to the rule | Smallest passing V | alpha |
 |---|---:|---:|
@@ -88,24 +96,29 @@ they show which limit binds. Tag: measured.
 | code and math slack 2.5% | none | – |
 | parity 1.35 and slack 2.5% | 262,144 | 0.3 |
 | knee at 3.5% and slack 2.5% | 262,144 | 0.3 |
+| if "no next size" counted as meeting the knee clause, the rule would return | 327,680 | 0.3 |
 
 - **Closest to the frozen rule: 327,680 at alpha 0.3.** It meets every limit except parity for Urdu and Punjabi.
 - **Recommendation (a judgement, not the rule): 262,144 at alpha 0.3.** It is Gemma 4's size. Against 327,680 it
   gives up 3% of mean Indic fertility and half a point of math, and saves 2 points of a 40B's parameters. It needs
-  two exceptions: parity 1.30 (Urdu) and 1.33 (Punjabi), and math 2.5% above o200k instead of 2%.
+  exceptions to parity, Urdu 1.301 and Punjabi 1.332 (measured 1.3002 and 1.3312), or a single limit of 1.35, and to
+  math, 2.5% above o200k instead of 2%.
 - **Untested levers** for Urdu and Punjabi: a larger share of the corpus for them (Punjabi is 2.5% at alpha 0.3, and
   its parity improves as alpha falls), or a lower alpha than 0.3. Both need new trainings.
 
 ## Fertility targets (the assignment's Q4)
 
 Since the rule picks no size, these are the measured values of the recommended tokenizer (262,144, alpha 0.3) and of
-the closest one to the rule (327,680, alpha 0.3). They are what the 40B's tokenizer can reach today.
+the closest one to the rule (327,680, alpha 0.3). **Neither is rule-chosen.** They are what the 40B's tokenizer can
+reach today.
 
-Setup: tokens per whitespace word on FLORES-200 dev+devtest; ours 2026-12-23, the others from
+Setup: tokens per whitespace word on FLORES-200 dev+devtest; ours 2026-12-23 on an Apple M6, 32 GB, CPU only
+(`tokenizer.json` sha256: 262K `34008c4a53ebafc4eb5477849864d7ac4b5febed696e80ecbbb5f29e86f4420f`,
+327K `8761ca006eac86ef883b6d56b083d3cc0fc6852e26ece68861689012a1d3ffab`), the others from
 [E2](../E2/NOTES.md). "Best published" is the best of E2's eight tokenizers. Parity is tokens per sentence against
 the same tokenizer's English. Tag: measured. Lower is better.
 
-| Language | **ours 262K** | ours 327K | gemma-4 | sarvam-30b | o200k | brahmic-131k | Best published | ours parity, 262K / 327K |
+| Language | **ours 262K** (recommended, not rule-chosen) | ours 327K (not rule-chosen) | gemma-4 | sarvam-30b | o200k | brahmic-131k | Best published | ours parity, 262K / 327K |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
 | en | **1.243** | 1.233 | 1.237 | 1.237 | 1.223 | 1.235 | 1.223 o200k | – |
 | hi | **1.302** | 1.281 | 1.386 | 1.386 | 1.643 | 1.643 | 1.386 gemma-4 | 1.23 / 1.22 |
@@ -122,10 +135,12 @@ the same tokenizer's English. Tag: measured. Lower is better.
 | as | **1.688** | 1.638 | 2.816 | 2.816 | 2.762 | 2.754 | 2.754 brahmic-131k | 1.20 / 1.17 |
 | **Indic mean** | **1.655** | 1.605 | 2.601 | 2.090 | 2.976 | 3.213 | – | 1.19 / 1.17 |
 
-Setup: tokens per unit on E3's documents (units as in [E3](../E3/NOTES.md)); ours 2026-12-23. "Best published" is the
+Setup: tokens per unit on E3's documents (units as in [E3](../E3/NOTES.md)); ours 2026-12-23 on an Apple M6, 32 GB,
+CPU only (`tokenizer.json` sha256: 262K `34008c4a53ebafc4eb5477849864d7ac4b5febed696e80ecbbb5f29e86f4420f`,
+327K `8761ca006eac86ef883b6d56b083d3cc0fc6852e26ece68861689012a1d3ffab`). "Best published" is the
 best of E3's eight. Tag: measured. Compare along a row, not down a column.
 
-| Domain (unit) | **ours 262K** | ours 327K | gemma-4 | sarvam-30b | o200k | brahmic-131k | Best published |
+| Domain (unit) | **ours 262K** (recommended, not rule-chosen) | ours 327K (not rule-chosen) | gemma-4 | sarvam-30b | o200k | brahmic-131k | Best published |
 |---|---:|---:|---:|---:|---:|---:|---|
 | Code (lexeme) | **1.602** | 1.584 | 1.897 | 1.897 | 1.574 | 1.600 | 1.574 o200k |
 | Math (LaTeX lexeme) | **1.118** | 1.113 | 1.198 | 1.202 | 1.091 | 1.105 | 1.061 llama-4 |
@@ -133,11 +148,12 @@ best of E3's eight. Tag: measured. Compare along a row, not down a column.
 | Agent queries (word) | **1.629** | 1.621 | 1.644 | 1.644 | 1.492 | 1.502 | 1.492 llama-4 |
 | Tool calls (JSON lexeme) | **2.052** | 2.044 | 2.208 | 2.208 | 2.098 | 2.110 | 2.090 llama-4 |
 
-Code by language, tokens per lexeme, ours at 262,144 alpha 0.3 (measured): Python 1.58, JavaScript 1.59, TypeScript 1.53, Java 1.77, Go 1.60, Rust 1.44, C++ 1.58, SQL 1.81.
+Code by language, tokens per lexeme, ours at 262,144 alpha 0.3 (measured): Python 1.58, JavaScript 1.59, TypeScript
+1.53, Java 1.77, Go 1.60, Rust 1.44, C++ 1.58, SQL 1.81.
 
 ## Against Gemma 4 and the others
 
-Setup: the tables above; ours is 262,144 at alpha 0.3. Tag: measured.
+Setup: the tables above; ours is 262,144 at alpha 0.3, **recommended, not rule-chosen**. Tag: measured.
 
 - **Gemma 4 (262,144, the same size):** 36% fewer tokens on the mean of the 12 Indian languages (1.655 against
   2.601), parity 1.19 against 1.88, 16% fewer on code, 7% fewer on math, 7% fewer on tool calls, level on science
@@ -190,6 +206,14 @@ capped at 400 M characters), plus E3's code, math and tool-call documents, which
 269 M tokens. Each part's counts are weighted by its share of the training corpus, so the frequencies are those of
 the training mix. The threshold is a frequency of 10⁻⁸, about two or three occurrences here, so the share depends on
 the sample's size and would fall with a larger one (compare "half"). It assumes the 40B reads the same mix.
+
+Setup: characters of held-out text, millions; every part is in `results/held_out.csv` (`e4 checks`). Tag: measured.
+
+| alpha | smallest Indic part | code (8 languages) | math | JSON | English | all parts |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0.3 | 12.5 (as) | 39.1 | 13.4 | 4.4 | 400.0 | 964.8 |
+| 0.5 | 14.3 (ur) | 39.1 | 13.4 | 4.4 | 400.0 | 964.8 |
+| 0.7 | 6.9 (bn) | 39.1 | 13.4 | 4.4 | 400.0 | 964.8 |
 
 ## Not covered
 

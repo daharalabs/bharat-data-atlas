@@ -1,18 +1,24 @@
 import json
+from argparse import Namespace
 
 import numpy as np
 import pandas as pd
 import pytest
 from tokenizers import Tokenizer, models, pre_tokenizers
 
+from bda.tokenizer import e4
 from bda.tokenizer.corpus import MANIFEST, NEWLINE, read_corpus
 from bda.tokenizer.e4 import (
+    decide,
     decide_vocab,
+    digit_bound,
     embedding_share,
     held_out,
     mixture_frequencies,
+    rule_variants,
     slice_corpus,
     token_counts,
+    undertrained,
     undertrained_share,
 )
 
@@ -121,3 +127,72 @@ def test_held_out_is_what_follows_the_training_prefix(tmp_path):
     (pool / "hi.txt").write_text("one\ntwo\u2028lines\nthree\nfour\n", encoding="utf-8", newline="\n")
     assert list(held_out(pool / "hi.txt", skip=2)) == ["three", "four"]
     assert list(held_out(pool / "hi.txt", skip=1, max_chars=14)) == ["two\nlines", "three"]
+
+
+def test_undertrained_weighs_the_parts_and_takes_every_other_document_for_the_half_sample():
+    documents = {"x": ["a", "a", "b", "c"], "y": ["a", "a"]}
+    out = undertrained(toy_tokenizer(), documents, chars={"x": 4, "y": 2}, shares={"x": 0.5, "y": 0.5})
+    # [UNK] is never seen. The half sample is the documents 0, 2, ... of each part, so it misses c as well.
+    assert out == {"undertrained_share": 0.25, "undertrained_share_half_sample": 0.5, "zero_share": 0.25,
+                   "held_out_tokens": 6}
+
+
+def decide_args(tmp_path, trained, monkeypatch, rows):
+    """An experiment folder with a sweep table and a small trained tokenizer in place of the 327,680 one."""
+    monkeypatch.setattr(e4, "VOCABS", (1024, 2048))
+    monkeypatch.setattr(e4, "PROXY_VOCAB", 1024)
+    results = tmp_path / "exp" / "results"
+    results.mkdir(parents=True)
+    rows.assign(chosen=0).to_csv(results / "sweep.csv", index=False)
+    (results / "references.csv").write_text("tokenizer,vocab,mean_indic_fertility\no200k,2048,3.0\n", encoding="utf-8")
+    for alpha in rows["alpha"].unique():
+        folder = tmp_path / "data" / "tok" / f"alpha{alpha}"
+        folder.mkdir(parents=True)
+        (folder / "tokenizer_2048.json").write_bytes(trained(2048).read_bytes())
+    return Namespace(exp=tmp_path / "exp", data=tmp_path / "data", figures=tmp_path / "figures")
+
+
+def read_decision(args):
+    return json.loads((args.exp / "results" / "decision.json").read_text(encoding="utf-8"))
+
+
+def test_decide_marks_the_chosen_row_and_cuts_the_proxy_from_its_alpha(tmp_path, trained, monkeypatch):
+    rows = table((1024, 0.3, 2.5, 1.6, 1.9, 0.0, 1.5, 1.0), (2048, 0.3, 2.0, 1.2, 1.2, 0.0, 1.5, 1.0),
+                 (2048, 0.5, 2.0, 1.1, 1.1, 0.0, 1.5, 1.0))
+    args = decide_args(tmp_path, trained, monkeypatch, rows)
+    decide(args)
+    decision = read_decision(args)
+    assert (decision["vocab"], decision["alpha"]) == (2048, 0.5)
+    assert decision["proxy"]["alpha"] == 0.5 and decision["proxy"]["alpha_is_fallback"] is False
+    assert pd.read_csv(args.exp / "results" / "sweep.csv")["chosen"].tolist() == [0, 0, 1]
+    assert (args.exp / "results" / "proxy_64k_tokenizer.json").exists()
+    assert (args.figures / "e4_knee_light.svg").exists()
+
+
+def test_decide_marks_the_proxy_alpha_as_a_fallback_and_takes_the_rule_from_decide_vocab(tmp_path, trained,
+                                                                                        monkeypatch):
+    rows = table((2048, 0.3, 2.0, 1.4, 1.4, 0.0, 1.5, 1.0), (2048, 0.5, 2.0, 1.3, 1.3, 0.0, 1.5, 1.0))
+    args = decide_args(tmp_path, trained, monkeypatch, rows)
+    decide(args)
+    decision = read_decision(args)
+    assert decision["vocab"] is None and decision["alpha"] is None
+    assert decision["proxy"]["alpha"] == 0.5 and decision["proxy"]["alpha_is_fallback"] is True
+    assert "best mean Indic parity at 2048" in decision["proxy"]["alpha_basis"]
+    assert decision["rule"]["parity_max"] == 1.25 and decision["rule"]["code_slack"] == 0.02
+
+    monkeypatch.setitem(decide_vocab.__kwdefaults__, "parity_max", 1.35)  # one place holds the rule's limits
+    decide(args)
+    decision = read_decision(args)
+    assert decision["rule"]["parity_max"] == 1.35 and (decision["vocab"], decision["alpha"]) == (2048, 0.5)
+
+
+def test_rule_variants_include_no_next_size_counting_as_the_knee():
+    rows = table((65536, 0.5, 2.6, 1.6, 3.0, 0.0, 1.5, 1.0), (98304, 0.5, 2.2, 1.1, 1.3, 0.0, 1.5, 1.0))
+    found = {row["change"]: (row["vocab"], row["alpha"]) for row in rule_variants(rows)}
+    assert found["none (as frozen)"] == ("", "")
+    assert found["no next size counts as meeting the knee clause"] == (98304, 0.5)
+    assert found["parity limit 1.35"] == (98304, 0.5)
+
+
+def test_digit_bound_counts_what_three_digit_groups_save():
+    assert digit_bound(["a 12345 b 7", "99", "none"]) == (8, 4)

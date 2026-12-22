@@ -18,3 +18,4 @@ for alpha in 0.3 0.5 0.7; do
 done
 $AWAKE "$PYTHON" -m bda.tokenizer.e4 sweep
 "$PYTHON" -m bda.tokenizer.e4 decide
+"$PYTHON" -m bda.tokenizer.e4 checks

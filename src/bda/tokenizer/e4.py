@@ -1,13 +1,15 @@
 """E4: the vocab sweep over one BPE training per alpha, and the frozen rule that picks the vocabulary size.
 
 ``train`` learns ``VOCABS[-1]`` tokens once per alpha, ``sweep`` cuts that tokenizer to every size in ``VOCABS``
-and measures it, and ``decide`` applies ``decide_vocab`` to the table. Tokenizers are written under ``data/``;
+and measures it, ``decide`` applies ``decide_vocab`` to the table, and ``checks`` reproduces the side numbers of the
+notes: the rule with a limit changed, the digit-run bound and the held-out sizes. Tokenizers are written under ``data/``;
 only the tables, the decision and, if small enough, the 64K proxy tokenizer are committed.
 """
 import argparse
 import csv
 import hashlib
 import json
+import re
 import shutil
 import sys
 import unicodedata
@@ -39,6 +41,7 @@ PROXY_MAX_BYTES = 5_000_000  # a larger proxy tokenizer.json is not committed
 INDIC = [short for short in flores.LANGS.values() if short != "en"]
 REFERENCES = ("gemma-4", "sarvam-30b", "o200k", "brahmic-131k")
 HELD_OUT_CAP = 400_000_000  # characters of one part's held-out documents; only English has more
+BUDGET_TOKENS, MIN_COUNT = 10e12, 1e5  # an id is under-trained if the budget would show it fewer times than this
 
 
 def embedding_share(vocab: int, d_model: int = 6144, n_params: float = 40e9, tied: bool = False) -> float:
@@ -64,8 +67,8 @@ def _share_under(freq: np.ndarray, tokenizer: Tokenizer, budget_tokens: float, m
     return float((freq[plain] * budget_tokens < min_count).mean())
 
 
-def undertrained_share(tokenizer: Tokenizer, sample_texts: Iterable[str], budget_tokens: float = 10e12,
-                       min_count: float = 1e5) -> float:
+def undertrained_share(tokenizer: Tokenizer, sample_texts: Iterable[str], budget_tokens: float = BUDGET_TOKENS,
+                       min_count: float = MIN_COUNT) -> float:
     """The share of non-special ids that a training budget would show fewer than ``min_count`` times, going by their
     frequency in ``sample_texts``. An id the sample never has counts as under-trained, so the sample has to be far
     larger than ``budget_tokens / min_count`` tokens for the number not to depend on its size.
@@ -245,9 +248,9 @@ def undertrained(tokenizer: Tokenizer, documents: dict, chars: dict, shares: dic
     freq = mixture_frequencies(counts, chars, shares)
     sampled = sum(int(c.sum()) for c in counts.values())
     return {
-        "undertrained_share": _share_under(freq, tokenizer, 10e12, 1e5),
+        "undertrained_share": _share_under(freq, tokenizer, BUDGET_TOKENS, MIN_COUNT),
         "undertrained_share_half_sample": _share_under(
-            mixture_frequencies(halves[0], half_chars, shares), tokenizer, 10e12, 1e5),
+            mixture_frequencies(halves[0], half_chars, shares), tokenizer, BUDGET_TOKENS, MIN_COUNT),
         "zero_share": _share_under(freq, tokenizer, 1, np.finfo(float).tiny),
         "held_out_tokens": sampled,
     }
@@ -332,11 +335,74 @@ def sweep(args) -> None:
             write_csv(results / "fertility.csv", long)
 
 
+def rule_variants(rows: pd.DataFrame) -> list[dict]:
+    """``decide_vocab`` with one or two limits changed, to show which one binds. These are not the decision."""
+    limits = decide_vocab.__kwdefaults__
+    changes = [
+        ("none (as frozen)", rows, {}),
+        ("parity limit 1.30", rows, {"parity_max": 1.30}),
+        ("parity limit 1.35", rows, {"parity_max": 1.35}),
+        ("no parity clause", rows, {"parity_max": float("inf")}),
+        ("code and math slack 2.5%", rows, {"code_slack": 0.025}),
+        ("parity 1.35 and slack 2.5%", rows, {"parity_max": 1.35, "code_slack": 0.025}),
+        ("knee at 3.5% and slack 2.5%", rows, {"gain_min": 0.035, "code_slack": 0.025}),
+    ]
+    # the largest size has no next size; counting that as the knee is the same as waiving its parity limit
+    waived = rows.copy()
+    columns = [column for column in rows.columns if column.startswith("parity_")]
+    waived.loc[waived.vocab == waived.vocab.max(), columns] = 0.0
+    changes.append(("no next size counts as meeting the knee clause", waived, {}))
+    out = []
+    for change, table, changed in changes:
+        decision = decide_vocab(table, **{**limits, **changed})
+        out.append({"change": change, **{key: "" if decision[key] is None else decision[key]
+                                         for key in ("vocab", "alpha")}, "tag": "measured"})
+    return out
+
+
+def digit_bound(texts: Iterable[str]) -> tuple[int, int]:
+    """The digits in ``texts``, and the tokens their runs take in groups of up to three, as o200k splits them. The
+    difference is the most that one token per digit can cost over o200k.
+    """
+    digits = groups = 0
+    for text in texts:
+        for run in re.findall(r"\d+", text):
+            digits += len(run)
+            groups += (len(run) + 2) // 3
+    return digits, groups
+
+
+def checks(args) -> None:
+    """Write ``rule_variants.csv``, ``digit_bound.csv`` and ``held_out.csv``."""
+    results = args.exp / "results"
+    write_csv(results / "rule_variants.csv", rule_variants(pd.read_csv(results / "sweep.csv")))
+
+    e3 = pd.read_csv(args.e3_exp / "results/domain_fertility.csv")
+    cfg = yaml.safe_load((args.e3_exp / "sources.yaml").read_text(encoding="utf-8"))
+    rows = []
+    for domain, part, stems in (("math", "finemath", [cfg["math"]["id"]]),
+                                ("code", "all", [f"code.{key}" for key in cfg["code"]["languages"]])):
+        paths = [_require(args.e3_data, args.e3_exp / "results", stem)[0] for stem in stems]
+        digits, groups = digit_bound(text for path in paths for text in read_sample(path).column("text").to_pylist())
+        o200k = int(e3[(e3.tokenizer == "o200k") & (e3.domain == domain) & (e3.part == part)].tokens.iloc[0])
+        rows.append({"domain": domain, "digits": digits, "three_digit_groups": groups, "extra_tokens": digits - groups,
+                     "o200k_tokens": o200k, "extra_share": (digits - groups) / o200k, "tag": "measured"})
+    write_csv(results / "digit_bound.csv", rows)
+
+    sizes = []
+    for alpha in args.alphas:
+        documents, chars, shares = held_out_parts(args.corpus[alpha], args.data / "pool", args.e3_data)
+        sizes += [{"alpha": alpha, "part": part, "docs": len(documents[part]), "chars": chars[part],
+                   "training_share": shares[part], "tag": "measured"} for part in documents]
+    write_csv(results / "held_out.csv", sizes)
+
+
 def decide(args) -> None:
     """Apply the rule to ``sweep.csv``; write ``decision.json``, mark the row, draw the figure and keep the proxy."""
     results = args.exp / "results"
     rows = pd.read_csv(results / "sweep.csv")
     decision = decide_vocab(rows)
+    limits = decide_vocab.__kwdefaults__
     chosen = (rows.vocab == decision["vocab"]) & (rows.alpha == decision["alpha"])
     text = pd.read_csv(results / "sweep.csv", dtype=str)
     text["chosen"] = chosen.astype(int)
@@ -344,9 +410,11 @@ def decide(args) -> None:
 
     # the proxy is a cut of the chosen alpha; with no size chosen, of the alpha with the best parity at the largest one
     alpha = decision["alpha"]
-    if alpha is None:
+    fallback, basis = alpha is None, "the alpha the rule chose"
+    if fallback:
         largest = rows[rows.vocab == rows.vocab.max()]
         alpha = float(largest.loc[largest.mean_indic_parity.idxmin(), "alpha"])
+        basis = f"fallback, the rule chose none: best mean Indic parity at {int(rows.vocab.max())}"
     folder = args.data / "tok" / f"alpha{alpha}"
     proxy = truncate(folder / f"tokenizer_{VOCABS[-1]}.json", PROXY_VOCAB, folder / f"tokenizer_{PROXY_VOCAB}.json")
     size, digest = proxy.stat().st_size, hashlib.sha256(proxy.read_bytes()).hexdigest()
@@ -355,9 +423,9 @@ def decide(args) -> None:
     target.unlink(missing_ok=True)
     if committed:
         shutil.copyfile(proxy, target)
-    decision |= {"rule": {"vocabs": list(VOCABS), "parity_max": 1.25, "gain_min": 0.01, "undertrained_max": 0.05,
-                          "code_slack": 0.02, "budget_tokens": 10e12, "min_count": 1e5},
-                 "proxy": {"alpha": alpha, "vocab": PROXY_VOCAB, "bytes": size, "sha256": digest,
+    decision |= {"rule": {"vocabs": list(VOCABS), **limits, "budget_tokens": BUDGET_TOKENS, "min_count": MIN_COUNT},
+                 "proxy": {"alpha": alpha, "alpha_is_fallback": fallback, "alpha_basis": basis,
+                           "vocab": PROXY_VOCAB, "bytes": size, "sha256": digest,
                            "committed": committed,
                            "rebuild": f"python -m bda.tokenizer.e4 train --corpus data/E4/alpha{alpha} --out "
                                       f"data/E4/tok/alpha{alpha}/tokenizer_{VOCABS[-1]}.json && python -c \"from "
@@ -381,7 +449,8 @@ def main(argv: list[str] | None = None) -> int:
     train.add_argument("--corpus", type=Path, required=True)
     train.add_argument("--vocab", type=int, default=VOCABS[-1])
     train.add_argument("--out", type=Path, required=True)
-    for name, text in (("sweep", "measure every size of every alpha"), ("decide", "apply the rule")):
+    for name, text in (("sweep", "measure every size of every alpha"), ("decide", "apply the rule"),
+                       ("checks", "rule variants, digit-run bound and held-out sizes")):
         command = commands.add_parser(name, help=text)
         command.add_argument("--exp", type=Path, default=Path("experiments/E4"))
         command.add_argument("--data", type=Path, default=Path("data/E4"))
@@ -400,7 +469,7 @@ def main(argv: list[str] | None = None) -> int:
         train_bpe(args.corpus, args.vocab, args.out, specials=SPECIALS)
     else:
         args.corpus = {alpha: args.data / args.trained.format(alpha=alpha) for alpha in args.alphas}
-        sweep(args) if args.command == "sweep" else decide(args)
+        {"sweep": sweep, "decide": decide, "checks": checks}[args.command](args)
     return 0
 
 
