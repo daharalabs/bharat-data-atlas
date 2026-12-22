@@ -1,9 +1,12 @@
 """The tokenizer training corpus: 12 Indic languages, English, code, math and a small share of tool-call JSON.
 
-``build_corpus`` writes one text file per part (``hi.txt`` ... ``en.txt``, ``code.txt``, ``math.txt``, ``json.txt``),
-one document per line, with the newlines inside a document written as U+2028. A tokenizer trainer should read the
-documents through ``read_corpus``, which turns them back into newlines; trained on the raw lines it would learn U+2028
-instead of the newline.
+``build_corpus`` writes one text file per part (``hi.txt`` ... ``en.txt``, ``code.<lang>.txt``, ``math.txt``,
+``json.txt``), one document per line, with the newlines inside a document written as U+2028. A tokenizer trainer should
+read the documents through ``read_corpus``, which turns them back into newlines; trained on the raw lines it would
+learn U+2028 instead of the newline.
+
+As a normalisation, ``\r\n``, ``\r`` and the separators U+2028 and U+2029 in a source are line breaks too, so they
+come back from ``read_corpus`` as ``\n``, and a FLORES sentence between two of them is found.
 
 The shares of the domains (Indic, English, code, math, JSON) are fixed, the same for every alpha; code is split
 equally over its languages, one part each (``code.python`` ...). Only the Indic share is divided by the course's
@@ -17,6 +20,7 @@ The samples and the corpora stay under ``data/``; only the manifests are committ
 
 The code files take about 19 GB of reading. ``--code-request`` writes what is wanted, so that
 ``experiments/E4/gather_code_modal.py`` can read them near the Hub; a run then uses the candidates it brought back.
+Without them, a run reads the files itself only with ``--read-code-here``.
 """
 
 import argparse
@@ -52,7 +56,7 @@ from bda.tokenizer.flores import LANGS, load_flores
 NEWLINE = "\u2028"  # stands for a newline inside a document
 MANIFEST = "corpus_manifest.json"
 TOTAL_CHARS = 3_000_000_000
-_LINE_BREAK = re.compile(r"\r\n?")
+_LINE_BREAK = re.compile(r"\r\n?|[\u2028\u2029]")
 _WORKERS = 8  # code row groups read at once
 
 
@@ -165,9 +169,12 @@ def _texts(parquet: Path) -> Iterator[str]:
 
 def _pool_key(part: dict, sample: dict, banned: set[str], seed: int) -> dict:
     exclude = part.get("exclude")
-    return {"sample_sha256": sample["sha256"], "seed": seed,
-            "flores_sha256": hashlib.sha256("\n".join(sorted(banned)).encode()).hexdigest(),
-            "exclude_sha256": _sha256(Path(exclude)) if exclude else None}
+    key = {"sample_sha256": sample["sha256"], "seed": seed,
+           "flores_sha256": hashlib.sha256("\n".join(sorted(banned)).encode()).hexdigest(),
+           "exclude_sha256": _sha256(Path(exclude)) if exclude else None}
+    if "e3_sha256" in part:  # the E3 documents left out when the sample was drawn
+        key["e3_sha256"] = part["e3_sha256"]
+    return key
 
 
 def pool_part(name: str, part: dict, folder: Path, banned: set[str], seed: int) -> tuple[Path, dict, dict]:
@@ -323,10 +330,18 @@ def _usable(name: str, part: dict, pool: Path, expected: dict, target: int, seed
     return bool(record) and (pool / f"{name}.txt").exists() and record["key"] == _pool_key(part, sample, banned, seed)
 
 
-def _require(path: Path) -> Path:
-    if not path.exists():
+def _require(data: Path, results: Path, stem: str) -> tuple[Path, str]:
+    """The documents of one E3 sample and their sha256, checked against E3's committed manifest."""
+    path, manifest = data / f"{stem}.parquet", _read_json(results / f"manifests/{stem}.manifest.json")
+    if manifest is None or not path.exists():
         raise FileNotFoundError(f"{path}: run experiments/E3/run.sh first, its documents are left out of the corpus")
-    return path
+    if _sha256(path) != manifest["sha256"]:
+        raise ValueError(f"{path}: the sha256 is not the one in E3's manifest; run experiments/E3/run.sh again")
+    return path, manifest["sha256"]
+
+
+def _e3_code_sha256(code: dict, data: Path, results: Path) -> dict[str, str]:
+    return {key: _require(data, results, f"code.{key}")[1] for key in code["languages"]}
 
 
 def _code_row_group(cfg: dict, file: str, seed: int) -> list[dict]:
@@ -367,7 +382,8 @@ def code_request(cfg: dict, root: Path) -> dict:
     """
     code = yaml.safe_load((root / cfg["e3"]["sources"]).read_text(encoding="utf-8"))["code"]
     seed, e3_results = cfg["code"]["seed"], root / cfg["e3"]["results"]
-    records = [_read_json(_require(e3_results / f"manifests/code.{key}.manifest.json")) for key in code["languages"]]
+    e3_sha256 = _e3_code_sha256(code, root / cfg["e3"]["data"], e3_results)
+    records = [_read_json(e3_results / f"manifests/code.{key}.manifest.json") for key in code["languages"]]
     e3_files = {file for record in records for file in record["files"]}
     files = e3.with_retries(lambda: HfApi().list_repo_files(code["hf_id"], repo_type="dataset",
                                                             revision=code["revision"]), code["hf_id"])
@@ -379,7 +395,8 @@ def code_request(cfg: dict, root: Path) -> dict:
             "names": [lang["name"] for lang in code["languages"].values()],
             "need": math.ceil(share * cfg["total_chars"] * cfg["margin"]),
             "settings": {"hf_id": code["hf_id"], "revision": code["revision"], "seed": seed,
-                         "licences_kept": sorted(code["licences_kept"]), "filters": e3.FILTERS}}
+                         "licences_kept": sorted(code["licences_kept"]), "filters": e3.FILTERS,
+                         "e3_sha256": e3_sha256}}
 
 
 def gather_request(request: dict, exclude: set, workers: int = _WORKERS) -> tuple[dict, dict]:
@@ -392,14 +409,21 @@ def gather_request(request: dict, exclude: set, workers: int = _WORKERS) -> tupl
                    "dropped_while_reading": {name: dict(sorted(c.items())) for name, c in dropped.items()}}
 
 
-def _draw_code(cfg: dict, data: Path, root: Path, parts: dict, targets: dict, expected: dict) -> None:
-    """A sample per code language, from the candidates in ``data`` if there are any, else read here."""
-    request = code_request(cfg, root)
+def _draw_code(cfg: dict, data: Path, root: Path, parts: dict, targets: dict, expected: dict,
+               read_here: bool = False) -> None:
+    """A sample per code language, from the candidates in ``data`` if there are any, else, with ``read_here``, from
+    files read on this machine.
+    """
+    request = code_request(cfg, root)  # checks E3's documents against their manifests
     code, seed = request["code"], request["settings"]["seed"]
     e3_data = root / cfg["e3"]["data"]
-    e3_texts = {t for key in code["languages"] for t in _texts(_require(e3_data / f"code.{key}.parquet"))}
+    e3_texts = {t for key in code["languages"] for t in _texts(e3_data / f"code.{key}.parquet")}
     need = max(targets[f"code.{key}"] for key in code["languages"])
     cached = load_candidates(data / "code_candidates.parquet", request["settings"], need)
+    if not cached and not read_here:
+        raise SystemExit(
+            f"Drawing the code parts here downloads about 19 GB from {code['hf_id']}. Pass --read-code-here to do "
+            "that, or fetch the files with experiments/E4/gather_code_modal.py first.")
     pools, gathered = cached or gather_request({**request, "need": need}, e3_texts)
     for key, lang in code["languages"].items():
         part = f"code.{key}"
@@ -420,11 +444,11 @@ def _json_rows(cfg: dict) -> list[dict]:
     return json.loads(Path(file).read_text(encoding="utf-8"))
 
 
-def fetch(cfg: dict, data: Path, root: Path) -> dict:
+def fetch(cfg: dict, data: Path, root: Path, read_code_here: bool = False) -> dict:
     """Draw every sample and make its pool. Return the spec for ``build_corpus``."""
     seed, total = cfg["seed"], cfg["total_chars"]
     samples, pool = data / "samples", data / "pool"
-    e3_data = root / cfg["e3"]["data"]
+    e3_data, e3_results = root / cfg["e3"]["data"], root / cfg["e3"]["results"]
     e3_cfg = yaml.safe_load((root / cfg["e3"]["sources"]).read_text(encoding="utf-8"))
     code_cfg, json_cfg = e3_cfg["code"], e3_cfg["agentic"]
     registry = {source.id: source for source in load_registry(root / cfg["registry"])}
@@ -437,14 +461,18 @@ def fetch(cfg: dict, data: Path, root: Path) -> dict:
         stem = spec["source"] if lang is None else f"{spec['source']}.{lang}"
         parts[name]["sample"] = str(samples / f"{stem}.parquet")
         expected[name] = {"revision": spec["revision"], "seed": spec.get("seed", seed), "lang": lang}
-    parts["math"]["exclude"] = str(_require(e3_data / "finemath.parquet"))
+    parts["math"]["exclude"] = str(_require(e3_data, e3_results, "finemath")[0])
+    code_sha256 = _e3_code_sha256(code_cfg, e3_data, e3_results)
+    calls, calls_sha256 = _require(e3_data, e3_results, f"{json_cfg['id']}.calls")
+    # the code and json samples leave out what E3 measured, so a new E3 draw makes them stale
     for key, lang in code_cfg["languages"].items():
-        parts[f"code.{key}"]["sample"] = str(samples / f"code.{key}.parquet")
+        parts[f"code.{key}"] |= {"sample": str(samples / f"code.{key}.parquet"), "e3_sha256": code_sha256}
         expected[f"code.{key}"] = {"hf_id": code_cfg["hf_id"], "revision": code_cfg["revision"],
-                                   "seed": cfg["code"]["seed"], "language": lang["name"], "filters": e3.FILTERS}
-    parts["json"]["sample"] = str(samples / "json.parquet")
+                                   "seed": cfg["code"]["seed"], "language": lang["name"], "filters": e3.FILTERS,
+                                   "e3_sha256": code_sha256}
+    parts["json"] |= {"sample": str(samples / "json.parquet"), "e3_sha256": calls_sha256}
     expected["json"] = {"hf_id": json_cfg["hf_id"], "revision": json_cfg["revision"], "seed": seed,
-                        "fields": cfg["json"]["fields"]}
+                        "fields": cfg["json"]["fields"], "e3_sha256": calls_sha256}
 
     sizes = {name: part["size_words"] for name, part in parts.items() if "size_words" in part}
     fixed = {name: part["share"] for name, part in parts.items() if "share" in part}
@@ -457,10 +485,10 @@ def fetch(cfg: dict, data: Path, root: Path) -> dict:
         if not _usable(name, part, pool, expected[name], targets[name], seed, banned):
             print(f"{name}: drawing up to {targets[name]:,} characters", flush=True)
             if part["domain"] == "code":  # one pass over the files draws every code language
-                _draw_code(cfg, data, root, parts, targets, expected)
+                _draw_code(cfg, data, root, parts, targets, expected, read_code_here)
             elif name == "json":
                 rows = _json_rows(json_cfg)
-                used = set(_texts(_require(e3_data / f"{json_cfg['id']}.calls.parquet")))
+                used = set(_texts(calls))
                 texts = pick_json(rows, cfg["json"]["fields"], seed, used, targets[name])
                 every = pick_json(rows, cfg["json"]["fields"], seed, used, sys.maxsize)
                 record = {**expected[name], "source_id": json_cfg["id"], "files": [json_cfg["file"]],
@@ -488,12 +516,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--exp", type=Path, default=Path("experiments/E4"), help="experiment folder")
     parser.add_argument("--data", type=Path, default=Path("data/E4"), help="where samples and corpora are kept")
     parser.add_argument("--code-request", type=Path, help="only write what to read for the code parts, to this file")
+    parser.add_argument("--read-code-here", action="store_true",
+                        help="read the code files on this machine (about 19 GB) if they are not there yet")
     args = parser.parse_args(argv)
     cfg = yaml.safe_load((args.exp / "corpus.yaml").read_text(encoding="utf-8"))
     if args.code_request:
         _write_json(args.code_request, code_request(cfg, Path()))
         return 0
-    spec = fetch(cfg, args.data, Path())
+    spec = fetch(cfg, args.data, Path(), args.read_code_here)
     results = args.exp / "results"
     rows = []
     for alpha in cfg["alphas"]:

@@ -45,9 +45,16 @@ linked by the FineWeb-2 card).
 - **E3 overlap:** 781 FineMath documents that E3 measured were left out. Code comes from parquet files E3 did not
   read, and JSON from the xLAM rows E3 did not draw.
 - **Code reading.** Equal shares needed 678 row groups (about 19 GB), mostly for SQL and Rust. They were read on
-  Modal with `gather_code_modal.py`, the same code and filters; a run without its output reads them locally.
+  Modal with `gather_code_modal.py`, the same code and filters; a run without its output reads them locally only with
+  `--read-code-here`.
 - **Newlines.** A document is one line, with its newlines written as U+2028. Train through
   `bda.tokenizer.corpus.read_corpus`, which restores them.
+- **Line separators.** As a normalisation, a literal U+2028 or U+2029 in a source is a line break, like `\n`, and the
+  FLORES check splits on it. These corpora were built before that rule and were not redrawn:
+  - 2 code documents (Go and SQL) hold 7 literal U+2028 between them. In the pools they are stored the way the rule
+    stores them, so they read back as `\n`.
+  - 1 math document holds 299 literal U+2029. It reads back with U+2029 until that pool is next rebuilt.
+  - Splitting every pool on U+2028, U+2029 and `\n` finds 0 FLORES lines.
 - **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 7.3 GB). On macOS the prefixes are APFS
   clones, so `du` counts them again but the three corpora add almost no disk. Elsewhere they are full copies
   (about 15 GB more).

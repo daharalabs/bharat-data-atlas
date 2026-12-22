@@ -8,8 +8,13 @@ import pytest
 import yaml
 
 from bda.fetch.sample import SCHEMA
+from bda.tokenizer import corpus
+from bda.tokenizer.corpus import _draw_code as draw_code
+from bda.tokenizer.corpus import _usable as usable
 from bda.tokenizer.corpus import (
     build_corpus,
+    code_request,
+    flores_lines,
     gather_code,
     load_candidates,
     part_plan,
@@ -230,3 +235,111 @@ def test_code_candidates_are_reused_only_with_the_same_settings(tmp_path):
     assert load_candidates(path, settings, need=101) is None  # gathered for less than is wanted now
     assert load_candidates(path, {**settings, "seed": 2}, need=100) is None
     assert load_candidates(tmp_path / "none.parquet", settings, need=1) is None
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029"])
+def test_a_line_separator_in_a_source_is_a_line_break(tmp_path, separator):
+    texts = [f'x = "a{separator}b"\n', f"intro{separator}{FLORES_SENTENCE}{separator}outro"]
+    spec = make_spec(tmp_path, {"code.go": (texts, {"size_words": 1})})
+    out = build_corpus(spec, tmp_path / "out", alpha=0.5, total_chars=10_000)
+    assert sorted(read_corpus(out)) == ["intro\noutro", 'x = "a\nb"\n']
+    assert FLORES_SENTENCE not in (out / "code.go.txt").read_text(encoding="utf-8")
+    assert manifest_of(out)["parts"]["code.go"]["flores_lines_dropped"] == 1
+
+
+E3_LANGUAGES = {"python": {"name": "Python"}, "go": {"name": "GO"}}
+REPO_FILES = ["README.md", "data/test-0.parquet", *(f"data/train-{i}.parquet" for i in range(6))]
+
+
+def write_e3(root, stem, texts, files=()):
+    """An E3 sample under ``root/e3data`` and its committed manifest under ``root/e3results``."""
+    for folder in ("e3data", "e3results/manifests"):
+        (root / folder).mkdir(parents=True, exist_ok=True)
+    path = make_sample(root / "e3data", stem, texts)
+    record = {"sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "files": list(files)}
+    (root / f"e3results/manifests/{stem}.manifest.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+@pytest.fixture
+def code_setup(tmp_path, monkeypatch):
+    """A config whose E3 source has six train files, of which E3 read two, one per language."""
+    class Api:
+        def list_repo_files(self, repo, **_):
+            return REPO_FILES
+
+    monkeypatch.setattr(corpus, "HfApi", Api)
+    write_e3(tmp_path, "code.python", ["e3_python = 1\n"], files=["data/train-1.parquet"])
+    write_e3(tmp_path, "code.go", ["package e3\n"], files=["data/train-4.parquet"])
+    code = {"id": "code", "hf_id": "org/code", "revision": "a" * 40, "split": "train", "field": "code",
+            "licences_kept": ["mit"], "languages": E3_LANGUAGES}
+    (tmp_path / "e3.yaml").write_text(yaml.safe_dump({"code": code}), encoding="utf-8")
+    return {"e3": {"sources": "e3.yaml", "data": "e3data", "results": "e3results"}, "code": {"seed": 1},
+            "shares": {"indic": 0.5, "en": 0.1, "math": 0.1, "code": 0.2, "json": 0.1}, "streamed": {},
+            "total_chars": 1000, "margin": 1.0}
+
+
+def test_code_request_leaves_out_the_files_e3_read(tmp_path, code_setup):
+    request = code_request(code_setup, tmp_path)
+    assert sorted(request["files"]) == [f"data/train-{i}.parquet" for i in (0, 2, 3, 5)]
+    assert request["e3_files_left_out"] == 2
+
+
+def draw(tmp_path, cfg, **how):
+    names = [f"code.{key}" for key in E3_LANGUAGES]
+    parts = {name: {"sample": str(tmp_path / f"{name}.parquet")} for name in names}
+    draw_code(cfg, tmp_path / "data", tmp_path, parts, dict.fromkeys(names, 1000), {name: {} for name in names}, **how)
+    return {name: pq.read_table(parts[name]["sample"]).column("text").to_pylist() for name in names}
+
+
+def test_drawn_code_leaves_out_the_documents_e3_measured(tmp_path, code_setup):
+    pools = {"Python": [{"code": "e3_python = 1\n"}, {"code": "new = 2\n"}],
+             "GO": [{"code": "package e3\n"}, {"code": "package new\n"}]}
+    settings = code_request(code_setup, tmp_path)["settings"]
+    save_candidates(tmp_path / "data/code_candidates.parquet", pools,
+                    {**settings, "need": 10**6, "files": ["f"], "e3_files_left_out": 2, "dropped_while_reading": {}})
+    assert draw(tmp_path, code_setup) == {"code.python": ["new = 2\n"], "code.go": ["package new\n"]}
+
+
+def test_code_is_read_here_only_when_asked(tmp_path, code_setup, monkeypatch):
+    calls = []
+
+    def gather(request, exclude):
+        calls.append(request["need"])
+        return {"Python": [{"code": "new = 2\n"}], "GO": [{"code": "package new\n"}]}, {
+            "files": ["f"], "e3_files_left_out": 2, "dropped_while_reading": {}}
+
+    monkeypatch.setattr(corpus, "gather_request", gather)
+    with pytest.raises(SystemExit, match="--read-code-here"):
+        draw(tmp_path, code_setup)
+    assert not calls
+    assert draw(tmp_path, code_setup, read_here=True)["code.go"] == ["package new\n"]
+    assert calls == [1000]
+
+
+def test_an_e3_sample_that_does_not_match_its_manifest_is_refused(tmp_path, code_setup):
+    make_sample(tmp_path / "e3data", "code.go", ["something else\n"])
+    with pytest.raises(ValueError, match="sha256"):
+        code_request(code_setup, tmp_path)
+
+
+def test_a_new_e3_draw_invalidates_the_code_candidates(tmp_path, code_setup):
+    path = tmp_path / "code_candidates.parquet"
+    settings = code_request(code_setup, tmp_path)["settings"]
+    save_candidates(path, {"GO": [{"code": "package a\n"}]}, {**settings, "need": 5})
+    assert load_candidates(path, settings, need=5)
+    write_e3(tmp_path, "code.go", ["package drawn again\n"], files=["data/train-4.parquet"])
+    assert load_candidates(path, code_request(code_setup, tmp_path)["settings"], need=5) is None
+
+
+def test_a_new_e3_draw_invalidates_the_pool(tmp_path):
+    spec = make_spec(tmp_path, {"json": (["{}"], {"share": 0.5, "e3_sha256": "a"}), "hi": (["x"], {"size_words": 1})})
+    part, pool = spec["parts"]["json"], tmp_path / "pool"
+    sample_manifest = Path(part["sample"]).with_suffix(".manifest.json")
+    record = {**json.loads(sample_manifest.read_text(encoding="utf-8")), "max_chars": 10, "e3_sha256": "a"}
+    sample_manifest.write_text(json.dumps(record), encoding="utf-8")
+    build_corpus(spec, tmp_path / "out", alpha=0.5, total_chars=10)
+    Path(part["sample"]).unlink()  # only the pool is left, as after a run
+    banned = flores_lines(spec["flores"])
+    assert usable("json", part, pool, {"e3_sha256": "a"}, 10, 1234, banned)
+    assert not usable("json", part, pool, {"e3_sha256": "b"}, 10, 1234, banned)  # the sample left out other documents
+    assert not usable("json", {**part, "e3_sha256": "b"}, pool, {"e3_sha256": "a"}, 10, 1234, banned)
