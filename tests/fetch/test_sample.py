@@ -385,3 +385,32 @@ def test_revision_in_the_sample_pins_the_repo(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="stop here"):
         sample_source(src, tmp_path)
     assert seen == {"name": "json", "files": {"train": [f"hf://datasets/org/alpha@{REV}/v2/*.json.gz"]}}
+
+
+def test_json_lines_sampling_is_deterministic(tmp_path, no_hub):
+    for part in range(4):
+        with gzip.open(tmp_path / f"part-{part}.json.gz", "wt", encoding="utf-8") as handle:
+            handle.writelines(json.dumps({"text": text}) + "\n" for text in TEXTS[part * 50 : (part + 1) * 50])
+    sample = {"config": None, "split": "train", "text_field": "text", "data_files": str(tmp_path / "*.json.gz")}
+
+    def drawn(folder, seed):
+        path = sample_source(make(sample), tmp_path / folder, seed=seed, max_docs=40)
+        return read_sample(path)["text"].to_pylist()
+
+    assert drawn("a", 7) == drawn("b", 7)
+    assert drawn("c", 8) != drawn("a", 7)
+
+
+@pytest.mark.parametrize("revision", ["main", "v2", REV[:12]])
+def test_revision_must_be_a_commit_sha(tmp_path, revision, monkeypatch):
+    monkeypatch.setattr(sampler, "load_dataset_builder", lambda *a, **k: pytest.fail("nothing should be opened"))
+    src = make({"config": None, "split": "train", "text_field": "text", "revision": revision})
+    with pytest.raises(ValueError, match="40-hex"):
+        sample_source(src, tmp_path)
+
+
+def test_revision_is_not_recorded_when_no_file_comes_from_the_repo(tmp_path, no_hub):
+    src = local(tmp_path)
+    src = replace(src, sample={**src.sample, "revision": REV})
+    manifest = manifest_of(sample_source(src, tmp_path / "out", max_docs=3))
+    assert manifest["revision"] is None
