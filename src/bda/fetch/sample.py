@@ -17,6 +17,7 @@ background threads, and after an early stop on a Hub file Python hung at exit.
 import hashlib
 import json
 import os
+import re
 import unicodedata
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
@@ -37,6 +38,7 @@ SHUFFLE_BUFFER = 10_000
 SCHEMA = pa.schema([(name, pa.string()) for name in ("doc_id", "text", "source_id", "lang")])
 _BATCH_ROWS = 1_000  # rows read or written at a time
 _READ_BUFFER = 1 << 20  # bytes; without it a whole column chunk is fetched before its first row
+_JSON_FILE = re.compile(r"\.jsonl?(\.gz)?$")  # data_files of this kind are read by the json builder, others as parquet
 
 
 def _in_repo(entry: str) -> bool:
@@ -59,13 +61,14 @@ def _open_stream(
     """Return the stream, the repo commit it is pinned to (None if nothing comes from the repo) and its files."""
     data_files = src.sample.get("data_files")
     entries = [data_files] if isinstance(data_files, str) else list(data_files or [])
-    revision = None
-    if not entries or any(map(_in_repo, entries)):
+    revision = src.sample.get("revision")
+    if not revision and (not entries or any(map(_in_repo, entries))):
         revision = HfApi().dataset_info(src.hf_id).sha
     root = f"hf://datasets/{src.hf_id}@{revision}/"
     if entries:
         paths = [root + entry if _in_repo(entry) else entry for entry in entries]
-        builder = load_dataset_builder("parquet", data_files={split: paths})
+        kind = "json" if all(map(_JSON_FILE.search, entries)) else "parquet"
+        builder = load_dataset_builder(kind, data_files={split: paths})
         # manifests are committed, so a local file is recorded by name only
         files = [Path(e).name if Path(e).is_absolute() else e for e in entries]
     else:
@@ -141,6 +144,9 @@ def sample_source(
     With ``lang``, the source's ``lang_configs`` picks the config and its ``lang_splits`` the split; with neither, its
     ``lang_field`` filters the rows; with none of the three, this raises ``ValueError``. Without ``lang``, the sample's
     ``config`` and ``split`` are used.
+
+    ``data_files`` are parquet, or JSON lines (``.json``, ``.jsonl``, optionally gzipped). The sample's optional
+    ``revision`` pins the repo commit; without it the newest one is used and recorded.
 
     The same source revision and arguments give the same sample. It is not uniform over the split: the files are put in
     a shuffled order set by ``seed``, rows are taken in turn from up to 10 groups of them, each file read from its

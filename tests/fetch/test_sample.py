@@ -1,3 +1,4 @@
+import gzip
 import hashlib
 import io
 import json
@@ -356,3 +357,31 @@ def test_sample_hf_smoke(tmp_path):
     assert re.fullmatch(r"[0-9a-f]{40}", manifest["revision"])
     assert manifest["files"] and all(f.startswith("data/ben_Beng/train/") for f in manifest["files"])
     assert re.search("[\u0980-\u09ff]", read_sample(path)["text"][0].as_py())  # Bengali script
+
+
+def test_data_files_may_be_compressed_json_lines(tmp_path):
+    """peS2o ships .json.gz files, which the parquet reader cannot open."""
+    path = tmp_path / "part.json.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as handle:
+        handle.writelines(json.dumps({"text": text, "extra": 1}) + "\n" for text in TEXTS)
+    src = make({"config": None, "split": "train", "text_field": "text", "data_files": str(path)})
+    out = sample_source(src, tmp_path / "out", max_docs=50)
+    texts = read_sample(out).column("text").to_pylist()
+    assert len(texts) == 50 and set(texts) <= set(TEXTS)
+    manifest = json.loads(out.with_suffix(".manifest.json").read_text())
+    assert (manifest["files"], manifest["revision"]) == (["part.json.gz"], None)
+
+
+def test_revision_in_the_sample_pins_the_repo(tmp_path, monkeypatch):
+    seen = {}
+
+    def builder(name, data_files):
+        seen["name"], seen["files"] = name, data_files
+        raise OSError("stop here")
+
+    monkeypatch.setattr(sampler, "load_dataset_builder", builder)
+    monkeypatch.setattr(sampler, "HfApi", lambda: pytest.fail("a pinned revision needs no lookup"))
+    src = make({"config": None, "split": "train", "text_field": "text", "data_files": "v2/*.json.gz", "revision": REV})
+    with pytest.raises(RuntimeError, match="stop here"):
+        sample_source(src, tmp_path)
+    assert seen == {"name": "json", "files": {"train": [f"hf://datasets/org/alpha@{REV}/v2/*.json.gz"]}}

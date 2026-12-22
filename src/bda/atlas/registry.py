@@ -32,7 +32,7 @@ SPDX_IDS = frozenset(
     }
 )
 SAMPLE_REQUIRED = frozenset({"config", "split", "text_field"})
-SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits"})
+SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits", "revision"})
 
 _ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
 _LICENSE_REF = re.compile(r"LicenseRef-[A-Za-z0-9.-]+")
@@ -52,7 +52,7 @@ class Source:
     reason: str
     course_ref: str | None
     languages: tuple[str, ...]
-    sample: dict | None  # config, split, text_field; optional lang_field, data_files, lang_configs, lang_splits
+    sample: dict | None  # config, split, text_field; optional lang_field, data_files, lang_configs, lang_splits, revision
 
 
 def load_registry(path: Path) -> list[Source]:
@@ -92,7 +92,7 @@ def _sample_errors(source: Source) -> list[str]:
         if not isinstance(sample[key], str) or not sample[key]:
             errors.append(f"sample {key} must be a non-empty string")
     # config is null for a dataset without configs
-    for key in ("config", "lang_field"):
+    for key in ("config", "lang_field", "revision"):
         if sample.get(key) is not None and not isinstance(sample[key], str):
             errors.append(f"sample {key} must be a string or null")
     for key, noun in (("lang_configs", "config"), ("lang_splits", "split")):
