@@ -29,8 +29,9 @@ What differs from GPT-4's:
 
 * A word takes its combining marks and joiners (matras, virama, harakat, ZWJ, ZWNJ), which ``\p{L}`` leaves out.
 * A word has the letters, marks and symbols of one script, so "AIकी" is two pieces.
-* No punctuation is part of a word, also not one that belongs to a script (the Urdu full stop, the Devanagari
-  abbreviation sign): it goes with the punctuation around it, up to the punctuation of a second script.
+* No punctuation is part of a word, except a Common mark as its first character (as in GPT-4). Punctuation that
+  belongs to a script (the Urdu full stop, the Devanagari abbreviation sign) goes with the punctuation around it,
+  up to the punctuation of a second script.
 * The one character a word may start with (a space, a bracket) is of the Common script, so a symbol of one script
   (the Bengali taka sign) does not join another's word.
 * A digit is a piece by itself.

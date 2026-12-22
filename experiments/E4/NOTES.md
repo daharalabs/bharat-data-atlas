@@ -53,7 +53,8 @@ linked by the FineWeb-2 card).
   FLORES check splits on it. These corpora were built before that rule and were not redrawn:
   - 2 code documents (Go and SQL) hold 7 literal U+2028 between them. In the pools they are stored the way the rule
     stores them, so they read back as `\n`.
-  - 1 math document holds 299 literal U+2029. It reads back with U+2029 until that pool is next rebuilt.
+  - 1 math document holds 299 literal U+2029. It reads back with U+2029 until that pool is next rebuilt. So the
+    committed `math.txt` sha256 reflects the rule from before this normalisation for that one document.
   - Splitting every pool on U+2028, U+2029 and `\n` finds 0 FLORES lines.
 - **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 7.3 GB). On macOS the prefixes are APFS
   clones, so `du` counts them again but the three corpora add almost no disk. Elsewhere they are full copies
