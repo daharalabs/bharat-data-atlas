@@ -1,0 +1,131 @@
+"""Load and check the source registry, ``atlas/sources.yaml``.
+
+``python -m bda.atlas.registry --check atlas/sources.yaml``
+"""
+
+import argparse
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, fields
+from pathlib import Path
+from typing import Literal
+
+import yaml
+
+GATED = ("no", "auto", "manual")
+ORIGINS = ("human", "synthetic", "mixed", "ocr", "translated")
+STAGES = ("PT", "MID", "SFT", "PREF", "RL", "EVAL")
+STATUSES = ("green", "amber", "red", "hold")
+# SPDX ids the atlas uses; anything else must be a LicenseRef-<slug>. A short list catches typos such as "CC-BY".
+SPDX_IDS = frozenset(
+    {
+        "Apache-2.0",
+        "MIT",
+        "MPL-2.0",
+        "ODC-By-1.0",
+        "CC0-1.0",
+        "CC-BY-4.0",
+        "CC-BY-SA-3.0",
+        "CC-BY-SA-4.0",
+        "CC-BY-NC-4.0",
+        "CC-BY-NC-SA-4.0",
+    }
+)
+SAMPLE_REQUIRED = frozenset({"config", "split", "text_field"})
+SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files"})
+
+_ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
+_LICENSE_REF = re.compile(r"LicenseRef-[A-Za-z0-9.-]+")
+
+
+@dataclass(frozen=True)
+class Source:
+    id: str
+    name: str
+    url: str
+    hf_id: str | None
+    licence: str  # SPDX id or LicenseRef-<slug>
+    gated: Literal["no", "auto", "manual"]  # Hugging Face click-through gate
+    origin: Literal["human", "synthetic", "mixed", "ocr", "translated"]
+    stages: tuple[str, ...]
+    status: Literal["green", "amber", "red", "hold"]
+    reason: str
+    course_ref: str | None
+    languages: tuple[str, ...]
+    sample: dict | None  # config, split, text_field, and optionally lang_field, data_files
+
+
+def load_registry(path: Path) -> list[Source]:
+    """Read the registry. Raise ``ValueError`` if an entry does not have exactly the fields of ``Source``."""
+    entries = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(entries, list):
+        raise ValueError(f"{path}: expected a list of sources")  # noqa: TRY004 - bad file content
+    names = {f.name for f in fields(Source)}
+    sources = []
+    for number, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            raise ValueError(f"{path}: entry {number} is not a mapping")  # noqa: TRY004 - bad file content
+        label = entry.get("id", f"entry {number}")
+        if set(entry) != names:
+            missing, unknown = sorted(names - set(entry)), sorted(set(entry) - names)
+            raise ValueError(f"{label}: missing fields {missing}, unknown fields {unknown}")
+        for key in ("stages", "languages"):
+            if not isinstance(entry[key], list):
+                raise ValueError(f"{label}: {key} must be a list")  # noqa: TRY004 - bad file content
+        sources.append(Source(**{**entry, "stages": tuple(entry["stages"]), "languages": tuple(entry["languages"])}))
+    return sources
+
+
+def _errors(source: Source) -> list[str]:
+    errors = []
+    if not _ID.fullmatch(source.id):
+        errors.append("id must be a lower-case slug (it names the card file)")
+    for field, allowed in (("gated", GATED), ("origin", ORIGINS), ("status", STATUSES)):
+        value = getattr(source, field)
+        if value not in allowed:
+            errors.append(f"{field} {value!r} is not one of {allowed}")
+    bad_stages = [s for s in source.stages if s not in STAGES]
+    if bad_stages:
+        errors.append(f"unknown stages {bad_stages}")
+    if source.licence not in SPDX_IDS and not _LICENSE_REF.fullmatch(source.licence):
+        errors.append(f"licence {source.licence!r} is neither a known SPDX id nor LicenseRef-<slug>")
+    if source.licence == "LicenseRef-unknown" and source.status in ("green", "amber"):
+        errors.append(f"status {source.status} needs a known licence; use red or hold")
+    if source.status == "red" and any(s != "EVAL" for s in source.stages):
+        errors.append("a red source cannot have a training stage")
+    if not source.reason:
+        errors.append("reason is empty")
+    if source.sample is not None:
+        keys = set(source.sample)
+        if not (SAMPLE_REQUIRED <= keys <= SAMPLE_REQUIRED | SAMPLE_OPTIONAL):
+            errors.append(f"sample keys {sorted(keys)} must include {sorted(SAMPLE_REQUIRED)}")
+        elif not source.hf_id or source.status not in ("green", "amber"):
+            errors.append("sample is only for green or amber sources with an hf_id")
+    return errors
+
+
+def validate(sources: Sequence[Source]) -> list[str]:
+    """Return one message per problem, each starting with the source id."""
+    errors, seen = [], set()
+    for source in sources:
+        if source.id in seen:
+            errors.append(f"{source.id}: duplicate id")
+        seen.add(source.id)
+        errors.extend(f"{source.id}: {message}" for message in _errors(source))
+    return errors
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Check the source registry.")
+    parser.add_argument("--check", type=Path, required=True, metavar="SOURCES_YAML")
+    args = parser.parse_args(argv)
+    sources = load_registry(args.check)
+    errors = validate(sources)
+    for error in errors:
+        print(error)
+    print(f"{'FAIL' if errors else 'OK'} {len(sources)} sources, {len(errors)} errors")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
