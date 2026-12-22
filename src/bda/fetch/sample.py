@@ -18,6 +18,7 @@ background threads, and after an early stop on a Hub file Python hung at exit.
 """
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -59,6 +60,17 @@ def _parquet_rows(paths: list[str], columns: tuple[str, ...]) -> Iterator[dict]:
                 yield from batch.to_pylist()
 
 
+def _text_rows(paths: list[str]) -> Iterator[dict]:
+    """Yield the lines of plain-text files. A byte that is not UTF-8 becomes U+FFFD instead of ending the sample.
+
+    ``datasets``' text reader drops ``encoding_errors`` for files on the Hub, so the lines are decoded here.
+    """
+    for path in paths:
+        with fsspec.open(path, "rb") as file:
+            for line in io.TextIOWrapper(file, encoding="utf-8", errors="replace"):
+                yield {"text": line.rstrip("\n")}
+
+
 def _open_stream(
     src: Source, config: str | None, split: str, columns: tuple[str, ...]
 ) -> tuple[IterableDataset, str | None, list[str]]:
@@ -79,8 +91,8 @@ def _open_stream(
         builder = load_dataset_builder(src.hf_id, config, revision=revision)
         files = [file.removeprefix(root) for file in builder.config.data_files[split]]
     if isinstance(builder.config, TextConfig):
-        # a plain-text corpus can hold bytes that are not UTF-8; they become U+FFFD instead of ending the sample
-        builder.config.encoding_errors = "replace"
+        kwargs = {"paths": list(builder.config.data_files[split])}
+        return IterableDataset.from_generator(_text_rows, gen_kwargs=kwargs), revision, files
     if isinstance(builder.config, ParquetConfig):
         # the file list is what .shuffle() reorders; a tuple is passed through whole
         kwargs = {"paths": list(builder.config.data_files[split]), "columns": columns}

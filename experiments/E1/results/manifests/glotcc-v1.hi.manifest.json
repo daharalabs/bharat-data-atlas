@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/hin-Deva/hin-Deva_0.parquet"
+  ],
+  "config": "hin-Deva",
+  "split": "train",
+  "lang": "hi",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 4408,
+  "chars": 19998582,
+  "sha256": "afb85a7805938b4642328672e2c980ba55cfc5ef58cc09c4a078d1298dc5c11b",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:57:49+00:00"
+}

@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/tam-Taml/tam-Taml_0.parquet"
+  ],
+  "config": "tam-Taml",
+  "split": "train",
+  "lang": "ta",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 3497,
+  "chars": 19999749,
+  "sha256": "c83203aeb9e25630b2929c32d9be476c3e73a35f41ea3dcf8f03e039e4702c41",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:02:17+00:00"
+}

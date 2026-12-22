@@ -29,7 +29,10 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | ta | 4415 | 19982411 | 4526 | 0.996661 | 0.000226501 | 0.0011325 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 0 | 0 | none | 0.26958 | 12.68 | 100000 | 19981026 |
 | gu | 5608 | 19997897 | 3566 | 0.998387 | 0.000891583 | 0.00178317 | aadhaar: 0, pan: 0, mobile: 0.178317, email: 0 | aadhaar: 0, pan: 0, mobile: 0.0500053, email: 0 | 178.317 | 178.317 | MILU-1.5 test | 0.19945 | 11.6411 | 100000 | 19994683 |
 | ur | 5649 | 19769634 | 3500 | 0.997265 | 0.000354045 | 0.00407152 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 0 | 0 | none | 0.09395 | 9.8888 | 100000 | 19763693 |
+| kn | 5275 | 19998956 | 3791 | 0.997305 | 0.00056872 | 0.00379147 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 2654.03 | 189.573 | MILU-1.5 test | 0.29642 | 12.9044 | 100000 | 19993625 |
 | or | 6126 | 19999559 | 3265 | 0.998618 | 0.000979432 | 0.00359125 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 18282.7 | 1305.91 | MILU-1.5 test | 0.176687 | 11.5746 | 98802 | 19988331 |
+| ml | 6011 | 19983585 | 3325 | 0.99898 | 0.00182998 | 0.00682083 | aadhaar: 0, pan: 0, mobile: 0.166362, email: 0 | aadhaar: 0, pan: 0, mobile: 0.0500411, email: 0 | 0 | 0 | none | 0.33906 | 13.3559 | 100000 | 19975439 |
+| pa | 5918 | 19998566 | 3379 | 0.997904 | 0 | 0.00337952 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 23656.6 | 1689.76 | MILU-1.5 test | 0.11378 | 10.1913 | 100000 | 19982801 |
 | as | 6062 | 19993334 | 3298 | 0.998833 | 0.000329924 | 0.00395909 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 2309.47 | 164.962 | MILU-1.5 test | 0.19024 | 11.637 | 100000 | 19987106 |
 
 | lang | manifest_sha256 | revision | sample_date |
@@ -41,11 +44,8 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | ta | 03f47c15c9e00e5fbff7360523f77c027de736c0b04f024d45b71740ede86deb | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
 | gu | cc613a0b79fb24ea14843a9e381de76ab03c07f8be75ec46a6105b834e9f6af6 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
 | ur | a545ca43bdb3308736fe717e643eef74ea9c2a6393548b557e64a01aafb4c8a7 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| kn | 50e12fed3c2e6794bfc8892aa80c678de86bfd43345e8dca5ae863976fec8217 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
 | or | 011f190da94c3006d856fdb38040000fe659a47361f6859127cf727e6697668c | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| ml | 38d058a27fdd1cab27304c99251ae364dd6caa57b51f222289e2e30e99491e56 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
+| pa | a586998af93670c58924fde9f788c456ffdc6c43ddc69e480b0bc3e222db1260 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
 | as | 7b0b247049091a26506f1a7e8803269441569de858c55ca09cd4cc0c1216ed16 | 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8 | 2026-12-22 |
-
-Not sampled, kn: pending: not reached in this run
-
-Not sampled, ml: pending: not reached in this run
-
-Not sampled, pa: pending: not reached in this run

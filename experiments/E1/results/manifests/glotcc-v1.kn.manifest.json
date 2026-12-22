@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/kan-Knda/kan-Knda_0.parquet"
+  ],
+  "config": "kan-Knda",
+  "split": "train",
+  "lang": "kn",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 5603,
+  "chars": 19989051,
+  "sha256": "16a10a97271112c534996a67a8bafbf2527757ea75797f1c888ea094877128cb",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:06:24+00:00"
+}

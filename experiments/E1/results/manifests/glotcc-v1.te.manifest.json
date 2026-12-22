@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/tel-Telu/tel-Telu_0.parquet"
+  ],
+  "config": "tel-Telu",
+  "split": "train",
+  "lang": "te",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 4096,
+  "chars": 19999482,
+  "sha256": "531956b0a461498d145c16f1efbb4d7e80b933ffdcf46f6dbac87c5234a1683d",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:59:03+00:00"
+}

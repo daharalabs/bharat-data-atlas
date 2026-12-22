@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/mal-Mlym/mal-Mlym_0.parquet"
+  ],
+  "config": "mal-Mlym",
+  "split": "train",
+  "lang": "ml",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 3735,
+  "chars": 19997997,
+  "sha256": "83ca956f68a11aa4d6be0570ef8c62f8b36a092f250c64e4e8cff20e5227d96a",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:04:17+00:00"
+}

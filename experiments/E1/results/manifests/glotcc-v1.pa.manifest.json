@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/pan-Guru/pan-Guru_0.parquet"
+  ],
+  "config": "pan-Guru",
+  "split": "train",
+  "lang": "pa",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 3446,
+  "chars": 19983800,
+  "sha256": "9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:05:02+00:00"
+}

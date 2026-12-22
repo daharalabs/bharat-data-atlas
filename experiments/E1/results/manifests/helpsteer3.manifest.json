@@ -1,0 +1,19 @@
+{
+  "source_id": "helpsteer3",
+  "hf_id": "nvidia/HelpSteer3",
+  "revision": "f6d145777bcbde96137596340fab89793acd1031",
+  "files": [
+    "preference/train.jsonl.gz"
+  ],
+  "config": "preference",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 10291,
+  "chars": 19995190,
+  "sha256": "89e03b7b998c173654ccb3e810a128a28eaf2d803fcbce667168dfb49333fa99",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:04:33+00:00"
+}

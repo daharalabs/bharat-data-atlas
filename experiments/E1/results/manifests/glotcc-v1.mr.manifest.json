@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/mar-Deva/mar-Deva_0.parquet"
+  ],
+  "config": "mar-Deva",
+  "split": "train",
+  "lang": "mr",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 4092,
+  "chars": 19998011,
+  "sha256": "04888da0cbed23867dcc98875a06862c1c79f1ba3a227e6904b592cfbdcabed6",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:00:22+00:00"
+}

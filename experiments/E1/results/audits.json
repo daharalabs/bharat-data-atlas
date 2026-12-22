@@ -848,7 +848,36 @@
         "sample_date": "2026-12-22"
       },
       "kn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5275,
+        "chars": 19998956,
+        "mean_doc_chars": 3791,
+        "script_purity": 0.9973045182478645,
+        "exact_dup_rate": 0.0005687203791469195,
+        "near_dup_rate": 0.0037914691943127963,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 2654.0284360189576,
+        "bench_docs_per_1m_docs": 189.5734597156398,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.29642,
+        "unigram_entropy": 12.904405873931996,
+        "ttr_words": 100000,
+        "clean_chars": 19993625,
+        "manifest_sha256": "50e12fed3c2e6794bfc8892aa80c678de86bfd43345e8dca5ae863976fec8217",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22"
       },
       "or": {
         "docs": 6126,
@@ -883,10 +912,66 @@
         "sample_date": "2026-12-22"
       },
       "ml": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6011,
+        "chars": 19983585,
+        "mean_doc_chars": 3325,
+        "script_purity": 0.9989802124832204,
+        "exact_dup_rate": 0.0018299783729828648,
+        "near_dup_rate": 0.00682082848111795,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.16636167027116952,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.050041071209194946,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.33906,
+        "unigram_entropy": 13.355892288979954,
+        "ttr_words": 100000,
+        "clean_chars": 19975439,
+        "manifest_sha256": "38d058a27fdd1cab27304c99251ae364dd6caa57b51f222289e2e30e99491e56",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22"
       },
       "pa": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5918,
+        "chars": 19998566,
+        "mean_doc_chars": 3379,
+        "script_purity": 0.9979043922773896,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0033795201081446434,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 23656.640757012505,
+        "bench_docs_per_1m_docs": 1689.7600540723217,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.11378,
+        "unigram_entropy": 10.191277484561725,
+        "ttr_words": 100000,
+        "clean_chars": 19982801,
+        "manifest_sha256": "a586998af93670c58924fde9f788c456ffdc6c43ddc69e480b0bc3e222db1260",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22"
       },
       "as": {
         "docs": 6062,
@@ -2086,32 +2171,115 @@
     }
   },
   "dclm-baseline": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `mlfoundations/dclm-baseline-1.0`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `mlfoundations/dclm-baseline-1.0`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "sampling failed (ValueError)"
+        "docs": 3572,
+        "chars": 19997745,
+        "mean_doc_chars": 5598,
+        "script_purity": 0.9990865582979964,
+        "exact_dup_rate": 0.0011198208286674132,
+        "near_dup_rate": 0.0011198208286674132,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2799552071668533,
+          "pan": 0.0,
+          "mobile": 2.2396416573348263,
+          "email": 26.31578947368421
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0500056381356998,
+          "pan": 0.0,
+          "mobile": 0.4000451050855984,
+          "email": 4.700529984755781
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13332465920691794,
+        "unigram_entropy": 10.426159108249005,
+        "ttr_words": 99914,
+        "clean_chars": 19996569,
+        "manifest_sha256": "3cba5f4ebee61dc566d36f54ada554c6242e5806f430e7d9b24c1cb92e76cbbe",
+        "revision": "a3b142c183aebe5af344955ae20836eb34dcf69b",
+        "sample_date": "2026-12-22"
       }
     }
   },
   "fineweb-edu": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/fineweb-edu`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/fineweb-edu`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3943,
+        "chars": 19997878,
+        "mean_doc_chars": 5072,
+        "script_purity": 0.9997801162262347,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.53613999492772,
+          "email": 26.122241947755516
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5000530556292022,
+          "email": 5.150546472980783
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13832,
+        "unigram_entropy": 10.595019979991323,
+        "ttr_words": 100000,
+        "clean_chars": 19997878,
+        "manifest_sha256": "80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289",
+        "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+        "sample_date": "2026-12-22"
       }
     }
   },
   "open-web-math": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `open-web-math/open-web-math`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `open-web-math/open-web-math`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 2553,
+        "chars": 19999668,
+        "mean_doc_chars": 7834,
+        "script_purity": 0.9989602546707421,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 1.9584802193497846,
+          "pan": 0.0,
+          "mobile": 4.700352526439483,
+          "email": 58.75440658049354
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.25000415006889115,
+          "pan": 0.0,
+          "mobile": 0.6000099601653387,
+          "email": 7.500124502066734
+        },
+        "bench_hits_per_1m_docs": 17626.32197414806,
+        "bench_docs_per_1m_docs": 1175.0881316098707,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.11214,
+        "unigram_entropy": 10.303030825079043,
+        "ttr_words": 100000,
+        "clean_chars": 19955272,
+        "manifest_sha256": "daa8d0d265e39e26c64ce4d336e46bc2e311b29bb52c65da19c2cd2c69075041",
+        "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
+        "sample_date": "2026-12-22"
       }
     }
   },
@@ -2166,22 +2334,80 @@
     }
   },
   "finephrase": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/finephrase`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/finephrase`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4325,
+        "chars": 19985948,
+        "mean_doc_chars": 4621,
+        "script_purity": 0.9997226107919879,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1560693641618498,
+          "email": 43.69942196531792
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.25017577349846004,
+          "email": 9.456644238241788
+        },
+        "bench_hits_per_1m_docs": 9710.982658959538,
+        "bench_docs_per_1m_docs": 462.42774566473986,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13537454458101453,
+        "unigram_entropy": 10.458991099214861,
+        "ttr_words": 99908,
+        "clean_chars": 19981270,
+        "manifest_sha256": "5a14f0a0597558a20f5a50d42d835113bc3e5dd21a8bfb25e0dd3a470c03e95f",
+        "revision": "78cf4a5ed0099214979c094c963e699c19163838",
+        "sample_date": "2026-12-22"
       }
     }
   },
   "numinamath-cot": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `project-numina/NuminaMath-CoT`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `project-numina/NuminaMath-CoT`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "mixed",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 17183,
+        "chars": 19999693,
+        "mean_doc_chars": 1164,
+        "script_purity": 0.9988298863194774,
+        "exact_dup_rate": 0.0005237734970610487,
+        "near_dup_rate": 0.0005819705522900541,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.3491823313740325,
+          "pan": 0.0,
+          "mobile": 1.2221381598091137,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.3000046050706878,
+          "pan": 0.0,
+          "mobile": 1.0500161177474074,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 581.9705522900541,
+        "bench_docs_per_1m_docs": 116.39411045801083,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.047917732528394555,
+        "unigram_entropy": 8.816215669406759,
+        "ttr_words": 97730,
+        "clean_chars": 19981798,
+        "manifest_sha256": "41036a1f92a4ddd3886903240ef0696b57331d9942b76835c1ea4f2b29f71b3d",
+        "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
+        "sample_date": "2026-12-22"
       }
     }
   },
@@ -2225,22 +2451,78 @@
     }
   },
   "code-contests": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `deepmind/code_contests`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `deepmind/code_contests`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 11312,
+        "chars": 19999199,
+        "mean_doc_chars": 1768,
+        "script_purity": 0.9999372467309401,
+        "exact_dup_rate": 0.06736209335219236,
+        "near_dup_rate": 0.0724009900990099,
+        "pii_per_1k_docs": {
+          "aadhaar": 2.2984441301272986,
+          "pan": 0.0,
+          "mobile": 16.0007072135785,
+          "email": 2.828854314002829
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 1.3000520670852869,
+          "pan": 0.0,
+          "mobile": 9.050362467016804,
+          "email": 1.600064082566507
+        },
+        "bench_hits_per_1m_docs": 8928.57142857143,
+        "bench_docs_per_1m_docs": 530.4101838755304,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.059229317687334374,
+        "unigram_entropy": 8.910199959786812,
+        "ttr_words": 96979,
+        "clean_chars": 18288224,
+        "manifest_sha256": "bae934bb84741713e150759a86dbfa0aace5daebcbcd2902da5f3613fd780638",
+        "revision": "802411c3010cb00d1b05bad57ca77365a3c699d6",
+        "sample_date": "2026-12-22"
       }
     }
   },
   "opencodereasoning-2": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/OpenCodeReasoning-2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/OpenCodeReasoning-2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 569,
+        "chars": 19954433,
+        "mean_doc_chars": 35069,
+        "script_purity": 0.9999579711178705,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 5.272407732864675,
+          "pan": 0.0,
+          "mobile": 19.332161687170476,
+          "email": 149.38488576449913
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15034253290985516,
+          "pan": 0.0,
+          "mobile": 0.5512559540028023,
+          "email": 4.259705099112563
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.024,
+        "unigram_entropy": 8.236800386777155,
+        "ttr_words": 100000,
+        "clean_chars": 19954433,
+        "manifest_sha256": "13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c",
+        "revision": "eadf535931451525f3e5621d0f960c240bc62fd9",
+        "sample_date": "2026-12-22"
       }
     }
   },
@@ -2284,12 +2566,41 @@
     }
   },
   "magicoder-oss-instruct": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ise-uiuc/Magicoder-OSS-Instruct-75K`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ise-uiuc/Magicoder-OSS-Instruct-75K`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 19404,
+        "chars": 19999228,
+        "mean_doc_chars": 1031,
+        "script_purity": 0.999825018626092,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.00020614306328592042,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.15460729746444032,
+          "pan": 0.0,
+          "mobile": 0.25767882910740053,
+          "email": 9.74025974025974
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15000579022350263,
+          "pan": 0.0,
+          "mobile": 0.2500096503725044,
+          "email": 9.450364784080666
+        },
+        "bench_hits_per_1m_docs": 927.643784786642,
+        "bench_docs_per_1m_docs": 103.07153164296021,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12091212227906302,
+        "unigram_entropy": 10.338646884901834,
+        "ttr_words": 96566,
+        "clean_chars": 19995326,
+        "manifest_sha256": "819ebd43383efd407477b6a187e47f68e074fc4b7c106e2a08f5221c16589ddc",
+        "revision": "5f839b1f368a76b161028bb9edff055db34022b2",
+        "sample_date": "2026-12-22"
       }
     }
   },
@@ -2304,58 +2615,361 @@
     }
   },
   "helpsteer3": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/HelpSteer3`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/HelpSteer3`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "mixed",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 10291,
+        "chars": 19995190,
+        "mean_doc_chars": 1943,
+        "script_purity": 0.999514575320615,
+        "exact_dup_rate": 0.2152366145175396,
+        "near_dup_rate": 0.2162083373821786,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.194344572927801,
+          "pan": 0.0,
+          "mobile": 0.0971722864639005,
+          "email": 18.365562141677195
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.1000240557854164,
+          "pan": 0.0,
+          "mobile": 0.0500120278927082,
+          "email": 9.452273271721849
+        },
+        "bench_hits_per_1m_docs": 9522.884073462248,
+        "bench_docs_per_1m_docs": 583.033718783403,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12235436818354697,
+        "unigram_entropy": 10.528227507805083,
+        "ttr_words": 97283,
+        "clean_chars": 15576203,
+        "manifest_sha256": "89e03b7b998c173654ccb3e810a128a28eaf2d803fcbce667168dfb49333fa99",
+        "revision": "f6d145777bcbde96137596340fab89793acd1031",
+        "sample_date": "2026-12-22"
       }
     }
   },
   "glotcc-v1": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `cis-lmu/GlotCC-V1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `cis-lmu/GlotCC-V1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4408,
+        "chars": 19998582,
+        "mean_doc_chars": 4537,
+        "script_purity": 0.9724643810896261,
+        "exact_dup_rate": 0.006578947368421052,
+        "near_dup_rate": 0.014292196007259528,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.4537205081669691,
+          "pan": 0.0,
+          "mobile": 24.954627949183305,
+          "email": 36.29764065335753
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000709050271664,
+          "pan": 0.0,
+          "mobile": 5.500389977649415,
+          "email": 8.00056724021733
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13321234119782213,
+        "unigram_entropy": 10.52385863948236,
+        "ttr_words": 99180,
+        "clean_chars": 19804848,
+        "manifest_sha256": "afb85a7805938b4642328672e2c980ba55cfc5ef58cc09c4a078d1298dc5c11b",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "bn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4502,
+        "chars": 19997411,
+        "mean_doc_chars": 4442,
+        "script_purity": 0.9835893008205594,
+        "exact_dup_rate": 0.004220346512661039,
+        "near_dup_rate": 0.009773434029320302,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1106175033318526,
+          "email": 118.83607285650822
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.250032366689868,
+          "email": 26.753463235815875
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.21680433608672173,
+        "unigram_entropy": 12.51022936327519,
+        "ttr_words": 99998,
+        "clean_chars": 18852332,
+        "manifest_sha256": "7c0b0d1c227f69377fb53b80d40b68462de003f0a77425c686a7bdd5127a3880",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "mr": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4092,
+        "chars": 19998011,
+        "mean_doc_chars": 4887,
+        "script_purity": 0.9656898511921419,
+        "exact_dup_rate": 0.024926686217008796,
+        "near_dup_rate": 0.03274682306940371,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.7331378299120235,
+          "mobile": 28.347996089931573,
+          "email": 53.763440860215056
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.15001491898369293,
+          "mobile": 5.80057686736946,
+          "email": 11.001094058804147
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.25751,
+        "unigram_entropy": 12.702628506476763,
+        "ttr_words": 100000,
+        "clean_chars": 19283870,
+        "manifest_sha256": "04888da0cbed23867dcc98875a06862c1c79f1ba3a227e6904b592cfbdcabed6",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "te": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4096,
+        "chars": 19999482,
+        "mean_doc_chars": 4883,
+        "script_purity": 0.9697175774255035,
+        "exact_dup_rate": 0.009521484375,
+        "near_dup_rate": 0.01953125,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 17.578125,
+          "email": 58.59375
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.6000932424149785,
+          "email": 12.000310808049928
+        },
+        "bench_hits_per_1m_docs": 3417.96875,
+        "bench_docs_per_1m_docs": 244.140625,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.3209338302510372,
+        "unigram_entropy": 13.47390221549465,
+        "ttr_words": 99547,
+        "clean_chars": 19209930,
+        "manifest_sha256": "531956b0a461498d145c16f1efbb4d7e80b933ffdcf46f6dbac87c5234a1683d",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "ta": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3497,
+        "chars": 19999749,
+        "mean_doc_chars": 5719,
+        "script_purity": 0.9673386073379601,
+        "exact_dup_rate": 0.012868172719473835,
+        "near_dup_rate": 0.02459250786388333,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.5719187875321704,
+          "pan": 0.0,
+          "mobile": 16.58564483843294,
+          "email": 57.763797540749216
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000125501575045,
+          "pan": 0.0,
+          "mobile": 2.900036395456763,
+          "email": 10.100126756590795
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.33250403779982546,
+        "unigram_entropy": 13.383994921291315,
+        "ttr_words": 99683,
+        "clean_chars": 18631068,
+        "manifest_sha256": "c83203aeb9e25630b2929c32d9be476c3e73a35f41ea3dcf8f03e039e4702c41",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "gu": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4026,
+        "chars": 19994009,
+        "mean_doc_chars": 4966,
+        "script_purity": 0.9574422117981773,
+        "exact_dup_rate": 0.018877297565822158,
+        "near_dup_rate": 0.03700943864878291,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.24838549428713363,
+          "mobile": 52.409339294585195,
+          "email": 54.14803775459513
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.050014981987854465,
+          "mobile": 10.553161199437291,
+          "email": 10.903266073352272
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.21580685226136742,
+        "unigram_entropy": 12.010601880170784,
+        "ttr_words": 99033,
+        "clean_chars": 18567720,
+        "manifest_sha256": "99797a060dd28bf2ef4b1f38711d0d4ad13cecfdae6104e5ca9fe1f975015712",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "ur": {
         "not sampled": "pending: not reached in this run"
       },
       "kn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5603,
+        "chars": 19989051,
+        "mean_doc_chars": 3568,
+        "script_purity": 0.9718075688724227,
+        "exact_dup_rate": 0.0069605568445475635,
+        "near_dup_rate": 0.010173121542031054,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 119.57879707299661,
+          "email": 38.01534892022131
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 33.51834962049974,
+          "email": 10.655833536069322
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.32657,
+        "unigram_entropy": 13.411171703761129,
+        "ttr_words": 100000,
+        "clean_chars": 19693115,
+        "manifest_sha256": "16a10a97271112c534996a67a8bafbf2527757ea75797f1c888ea094877128cb",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "or": {
         "not sampled": "pending: not reached in this run"
       },
       "ml": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3735,
+        "chars": 19997997,
+        "mean_doc_chars": 5354,
+        "script_purity": 0.9736327667973286,
+        "exact_dup_rate": 0.078714859437751,
+        "near_dup_rate": 0.09772423025435073,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 21.954484605087014,
+          "email": 28.380187416331996
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.100410656127211,
+          "email": 5.300530848164444
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.36036,
+        "unigram_entropy": 13.769255441981228,
+        "ttr_words": 100000,
+        "clean_chars": 17260531,
+        "manifest_sha256": "83ca956f68a11aa4d6be0570ef8c62f8b36a092f250c64e4e8cff20e5227d96a",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "pa": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3446,
+        "chars": 19983800,
+        "mean_doc_chars": 5799,
+        "script_purity": 0.9722019709709169,
+        "exact_dup_rate": 0.01886244921648288,
+        "near_dup_rate": 0.05542658154381892,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2901915264074289,
+          "pan": 0.0,
+          "mobile": 33.66221706326175,
+          "email": 123.04120719674985
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05004053283159359,
+          "pan": 0.0,
+          "mobile": 5.8047018084648565,
+          "email": 21.217185920595682
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12875,
+        "unigram_entropy": 10.667111456367861,
+        "ttr_words": 100000,
+        "clean_chars": 17717073,
+        "manifest_sha256": "9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       },
       "as": {
         "not sampled": "pending: not reached in this run"
       },
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4402,
+        "chars": 19889133,
+        "mean_doc_chars": 4518,
+        "script_purity": 0.9996652778851484,
+        "exact_dup_rate": 0.012948659700136301,
+        "near_dup_rate": 0.017037710131758293,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.9086778736937755,
+          "pan": 0.0,
+          "mobile": 4.08905043162199,
+          "email": 94.95683780099955
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.2011148500037684,
+          "pan": 0.0,
+          "mobile": 0.9050168250169578,
+          "email": 21.016501825393796
+        },
+        "bench_hits_per_1m_docs": 6360.745115856429,
+        "bench_docs_per_1m_docs": 454.3389368468878,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12726,
+        "unigram_entropy": 10.569006134420807,
+        "ttr_words": 100000,
+        "clean_chars": 19004196,
+        "manifest_sha256": "77e119e6164e7b72edab5c4f9e788ae9c45aaaee315df54e005572bd06f95883",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22"
       }
     }
   },
@@ -2403,18 +3017,72 @@
     }
   },
   "pralekha": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/Pralekha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/Pralekha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
     "origin": "human",
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5623,
+        "chars": 19997559,
+        "mean_doc_chars": 3556,
+        "script_purity": 0.9768453255535028,
+        "exact_dup_rate": 0.04197047839231727,
+        "near_dup_rate": 0.047661390716699274,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.446025253423439,
+          "email": 5.335230304108127
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.250152581122526,
+          "email": 1.5001830973470311
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.10734859180329558,
+        "unigram_entropy": 10.188017175879772,
+        "ttr_words": 97039,
+        "clean_chars": 19009109,
+        "manifest_sha256": "f0707284a215ea87ed57314fded7d07c0f654a9e4c1f1bf5a9f1567aa8412ad4",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22"
       },
       "bn": {
         "not sampled": "pending: not reached in this run"
       },
       "mr": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6935,
+        "chars": 19999188,
+        "mean_doc_chars": 2884,
+        "script_purity": 0.9517264174719465,
+        "exact_dup_rate": 0.08190338860850757,
+        "near_dup_rate": 0.08608507570295602,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.18168709444845,
+          "email": 6.2004325883201155
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.450058872390219,
+          "email": 2.150087293544118
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.1980661069448973,
+        "unigram_entropy": 11.940218887647884,
+        "ttr_words": 98144,
+        "clean_chars": 18223443,
+        "manifest_sha256": "8cc21d4fe7cc3a25335c9124ef9b955aef50c86d10fcf7981b55a1bb81ac5d69",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22"
       },
       "te": {
         "not sampled": "pending: not reached in this run"
@@ -2423,7 +3091,34 @@
         "not sampled": "pending: not reached in this run"
       },
       "gu": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6109,
+        "chars": 19989918,
+        "mean_doc_chars": 3272,
+        "script_purity": 0.9522502896409913,
+        "exact_dup_rate": 0.14404976264527747,
+        "near_dup_rate": 0.1581273530856114,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.419708626616467,
+          "email": 5.401866099197905
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.350680878230716,
+          "email": 1.6508321845042087
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.17427010054044262,
+        "unigram_entropy": 11.53881162780317,
+        "ttr_words": 99363,
+        "clean_chars": 16986316,
+        "manifest_sha256": "3072f77a333be4c0a9efd3eec5d401d76081bf4a57827eb87627e0b823013b9f",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22"
       },
       "ur": {
         "not sampled": "pending: not reached in this run"
