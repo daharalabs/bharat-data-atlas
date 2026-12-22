@@ -6,11 +6,11 @@ Known limit: decorators, annotations and attributes are pygments tokens of their
 still depend on spacing. "@name" is one unit and "@ name" two (Python, Java), and a Rust "#[derive(Debug)]"
 is fewer units than "# [ derive ( Debug ) ]".
 """
+import functools
 import unicodedata
 
 import regex
 from pygments.lexers import get_lexer_by_name
-from pygments.lexers.data import JsonLexer
 from pygments.token import Punctuation
 
 UNIT_KINDS = ("word", "faithful", "code", "latex", "json")
@@ -26,11 +26,19 @@ _LATEX = regex.compile(r"\\[A-Za-z]+|\\.|[A-Za-z]+|\d+(?:\.\d+)?|[^\sA-Za-z\d]")
 
 
 def check_kind(kind: str, lexer: str | None) -> None:
-    """Raise ValueError for an unknown unit kind, or for code units with no lexer."""
+    """Raise ValueError for an unknown unit kind, or for code units with a missing or unknown lexer name."""
     if kind not in UNIT_KINDS:
         raise ValueError(f"unknown unit kind {kind!r}; expected one of UNIT_KINDS {UNIT_KINDS}")
     if kind == "code" and lexer is None:
         raise ValueError("code units need a pygments lexer name, e.g. lexer='python'")
+    if kind == "code":
+        _lexer(lexer)  # pygments' ClassNotFound is a ValueError, so a misspelled name fails here
+
+
+@functools.cache
+def _lexer(name: str):
+    """One lexer per name: E3 counts thousands of files, and looking a lexer up each time is slow."""
+    return get_lexer_by_name(name)
 
 
 def count_units(text: str, kind: str, *, lexer: str | None = None) -> int:
@@ -44,7 +52,7 @@ def count_units(text: str, kind: str, *, lexer: str | None = None) -> int:
         return sum(1 for run in _FAITHFUL.findall(text) if run.strip(_JOINERS))
     if kind == "latex":
         return len(_LATEX.findall(text))
-    return _count_lexemes(text, JsonLexer() if kind == "json" else get_lexer_by_name(lexer))
+    return _count_lexemes(text, _lexer("json") if kind == "json" else _lexer(lexer))
 
 
 def _count_lexemes(text: str, lexer) -> int:
