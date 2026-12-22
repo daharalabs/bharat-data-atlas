@@ -9,6 +9,9 @@ Sampling is deterministic but not uniform over the split. ``.shuffle`` of ``data
 passes them through a 10,000-row buffer (``SHUFFLE_BUFFER``). A sample much smaller than the split therefore comes from
 the starts of a few files. The groups are read on Python threads that ``datasets`` starts.
 
+``lang_values`` maps our language code to the value the dataset's ``lang_field`` uses (``hi`` to ``Hindi``), and
+``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it.
+
 ``datasets`` finds the files and shuffles the stream, but parquet rows are read here, with
 ``ParquetFile.iter_batches(use_threads=False, pre_buffer=False)``. The ``datasets`` parquet reader reads on pyarrow's
 background threads, and after an early stop on a Hub file Python hung at exit.
@@ -96,6 +99,8 @@ def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]
         return chosen.get("config", config), chosen.get("split", split), None
     if not src.sample.get("lang_field"):
         raise ValueError(f"{src.id}: cannot sample lang {lang!r}: no lang_configs, lang_splits or lang_field")
+    if "lang_values" in src.sample and lang not in src.sample["lang_values"]:
+        raise ValueError(f"{src.id}: no lang_field value for lang {lang!r} in lang_values")
     return config, split, src.sample["lang_field"]
 
 
@@ -138,6 +143,7 @@ def sample_source(
     max_chars: int = 200_000_000,
     seed: int = 1234,
     max_docs: int | None = None,
+    shuffle_buffer: int | None = None,
 ) -> Path:
     """Sample one source into ``out_dir`` and return the parquet path.
 
@@ -161,6 +167,7 @@ def sample_source(
     if pinned is not None and not COMMIT.fullmatch(pinned):
         raise ValueError(f"{src.id}: revision must be a 40-hex commit sha, not {pinned!r}")
     config, split, lang_field = _select(src, lang)
+    buffer_size = SHUFFLE_BUFFER if shuffle_buffer is None else shuffle_buffer
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -172,8 +179,9 @@ def sample_source(
             columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
             stream, revision, files = _open_stream(src, config, split, columns)
             if lang_field:
-                stream = stream.filter(lambda row: row[lang_field] == lang)
-            stream = stream.shuffle(seed=seed, buffer_size=SHUFFLE_BUFFER)
+                value = src.sample.get("lang_values", {}).get(lang, lang)
+                stream = stream.filter(lambda row: row[lang_field] == value)
+            stream = stream.shuffle(seed=seed, buffer_size=buffer_size)
             rows, chars = _write(parquet_tmp, _documents(stream, src, lang, max_chars, max_docs))
         except Exception as error:
             raise RuntimeError(f"{src.id}: sampling {src.hf_id} failed: {error!r}") from error
@@ -193,6 +201,7 @@ def sample_source(
             "lang": lang,
             "max_chars": max_chars,
             "max_docs": max_docs,
+            "shuffle_buffer": buffer_size,
             "rows": rows,
             "chars": chars,
             "sha256": digest,

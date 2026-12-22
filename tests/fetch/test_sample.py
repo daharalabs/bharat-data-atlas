@@ -23,7 +23,7 @@ from bda.fetch.sample import read_sample, sample_source
 
 COLUMNS = ["doc_id", "text", "source_id", "lang"]
 MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "config", "split", "lang", "max_chars", "max_docs"}
-MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc"}
+MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc", "shuffle_buffer"}
 REV = "0123456789abcdef0123456789abcdef01234567"
 TEXTS = [f"document number {i:03d}" for i in range(200)]
 
@@ -414,3 +414,20 @@ def test_revision_is_not_recorded_when_no_file_comes_from_the_repo(tmp_path, no_
     src = replace(src, sample={**src.sample, "revision": REV})
     manifest = manifest_of(sample_source(src, tmp_path / "out", max_docs=3))
     assert manifest["revision"] is None
+
+
+def test_lang_values_map_our_code_to_the_dataset_value(tmp_path, no_hub):
+    src = local(tmp_path, texts=["one", "two", "three"], language=["Hindi", "English", "Hindi"])
+    src = replace(src, sample={**src.sample, "lang_values": {"hi": "Hindi"}})
+    path = sample_source(src, tmp_path / "out", lang="hi")
+    assert sorted(read_sample(path).column("text").to_pylist()) == ["one", "three"]
+    assert read_sample(path).column("lang").to_pylist() == ["hi", "hi"]
+    with pytest.raises(ValueError, match="bn"):
+        sample_source(src, tmp_path / "out", lang="bn")
+
+
+def test_shuffle_buffer_can_be_set_and_is_recorded(tmp_path, no_hub):
+    src = local(tmp_path)
+    path = sample_source(src, tmp_path / "out", shuffle_buffer=3)
+    assert manifest_of(path)["shuffle_buffer"] == 3
+    assert manifest_of(sample_source(src, tmp_path / "other"))["shuffle_buffer"] == sampler.SHUFFLE_BUFFER

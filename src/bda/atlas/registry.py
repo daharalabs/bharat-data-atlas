@@ -32,7 +32,7 @@ SPDX_IDS = frozenset(
     }
 )
 SAMPLE_REQUIRED = frozenset({"config", "split", "text_field"})
-SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits", "revision"})
+SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits", "lang_values", "revision"})
 
 COMMIT = re.compile(r"[0-9a-f]{40}")  # a pinned revision; a branch or tag name can move
 _ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
@@ -53,7 +53,7 @@ class Source:
     reason: str
     course_ref: str | None
     languages: tuple[str, ...]
-    sample: dict | None  # config, split, text_field; optional lang_field, data_files, lang_configs, lang_splits, revision
+    sample: dict | None  # config, split, text_field; optional lang_field, data_files, lang_configs, lang_splits, lang_values, revision
 
 
 def load_registry(path: Path) -> list[Source]:
@@ -99,13 +99,15 @@ def _sample_errors(source: Source) -> list[str]:
     revision = sample.get("revision")
     if isinstance(revision, str) and not COMMIT.fullmatch(revision):
         errors.append(f"sample revision {revision!r} is not a 40-hex commit sha")
-    for key, noun in (("lang_configs", "config"), ("lang_splits", "split")):
+    if "lang_values" in sample and not sample.get("lang_field"):
+        errors.append("sample lang_values needs a lang_field")
+    for key, noun in (("lang_configs", "config"), ("lang_splits", "split"), ("lang_values", "field value")):
         if key not in sample:
             continue
         mapping = sample[key]
         if not isinstance(mapping, dict) or not all(isinstance(v, str) and v for pair in mapping.items() for v in pair):
             errors.append(f"sample {key} must map language codes to {noun} names")
-        if "data_files" in sample:
+        if "data_files" in sample and key != "lang_values":
             errors.append(f"sample cannot have both data_files and {key}")
     return errors
 

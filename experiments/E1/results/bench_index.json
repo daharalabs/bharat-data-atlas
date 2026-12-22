@@ -1,0 +1,64 @@
+{
+  "n": 13,
+  "code_n": 20,
+  "benchmarks": {
+    "MILU-1.5 test": {
+      "repo": "ai4bharat/MILU-1.5",
+      "revision": "d8a3cc2b4223989399adef5c2685915099e371a5",
+      "files": 11,
+      "items": 76575,
+      "texts": 76575,
+      "texts_too_short": 9455
+    },
+    "Belebele hi/bn/ta/te": {
+      "repo": "facebook/belebele",
+      "revision": "c8e56b6fb6e58e7000e648ffb8828375ac7c059b",
+      "files": 4,
+      "items": 3600,
+      "texts": 7200,
+      "texts_too_short": 239
+    },
+    "IndicQuest-v2": {
+      "repo": "l3cube-pune/IndicQuest-v2",
+      "revision": "bcaa9fbb1c1f531b0021554680dec36511f2cc07",
+      "files": 13,
+      "items": 45123,
+      "texts": 90246,
+      "texts_too_short": 60128
+    },
+    "GSM8K test": {
+      "repo": "openai/gsm8k",
+      "revision": "740312add88f781978c0658806c59bc2815b9866",
+      "files": 1,
+      "items": 1319,
+      "texts": 2638,
+      "texts_too_short": 1
+    },
+    "HumanEval": {
+      "repo": "openai/openai_humaneval",
+      "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+      "files": 1,
+      "items": 164,
+      "texts": 164,
+      "texts_too_short": 0
+    },
+    "MBPP": {
+      "repo": "google-research-datasets/mbpp",
+      "revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+      "files": 4,
+      "items": 974,
+      "texts": 1948,
+      "texts_too_short": 836
+    },
+    "FLORES-200 devtest": {
+      "languages": 13,
+      "items": 13156,
+      "texts": 13156,
+      "texts_too_short": 2089
+    }
+  },
+  "ngrams": {
+    "prose": 1714530,
+    "code": 20583
+  }
+}
