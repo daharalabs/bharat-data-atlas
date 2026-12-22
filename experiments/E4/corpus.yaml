@@ -1,0 +1,36 @@
+# E4 tokenizer training corpus. Revisions are pinned, so a later run draws the same documents.
+# share_l = size_l^alpha over 12 Indic languages, English, code and math, in the 99% the JSON share leaves.
+seed: 1234
+total_chars: 3000000000
+alphas: [0.3, 0.5, 0.7]
+margin: 1.03 # pools are drawn this much larger than the largest share, for the removed lines
+registry: atlas/sources.yaml
+flores: data/flores200
+e3: # the code and tool-call sources, and the documents E3 measured, which the corpus leaves out
+  sources: experiments/E3/sources.yaml
+  data: data/E3
+  results: experiments/E3/results
+
+streamed: # drawn with bda.fetch.sample; folder is where the size estimate looks for the split's files
+  hi: {source: fineweb-2, lang: hi, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/hin_Deva/train}
+  bn: {source: fineweb-2, lang: bn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/ben_Beng/train}
+  mr: {source: fineweb-2, lang: mr, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/mar_Deva/train}
+  te: {source: fineweb-2, lang: te, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/tel_Telu/train}
+  ta: {source: fineweb-2, lang: ta, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/tam_Taml/train}
+  gu: {source: fineweb-2, lang: gu, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/guj_Gujr/train}
+  ur: {source: fineweb-2, lang: ur, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/urd_Arab/train}
+  kn: {source: fineweb-2, lang: kn, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/kan_Knda/train}
+  or: {source: fineweb-2, lang: or, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/ory_Orya/train}
+  ml: {source: fineweb-2, lang: ml, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/mal_Mlym/train}
+  pa: {source: fineweb-2, lang: pa, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/pan_Guru/train}
+  as: {source: fineweb-2, lang: as, revision: af9c13333eb981300149d5ca60a8e9d659b276b9, folder: data/asm_Beng/train}
+  en: {source: fineweb-edu, revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9, folder: data}
+  # seed 1234 would give the documents E3 measured first
+  math: {source: finemath, revision: e92b25a616738fe95dc186b64dfb19f9c8525594, folder: finemath-4plus, seed: 1235}
+
+code: # the E3 source and filters, from parquet files E3 did not read
+  seed: 1235
+
+json: # tool-call JSON: the xLAM rows E3 did not draw
+  share: 0.01
+  fields: [tools, answers]
