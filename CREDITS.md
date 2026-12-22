@@ -1,0 +1,18 @@
+# Credits
+
+## Origins
+
+Bharat Data Atlas began as a design brief in the ERA V5 course by The School of AI (Session 3, 2026). The course is the
+project's primary reference and is cited where its ideas are used. Its lesson text, transcript and widgets belong to the
+instructor and are not redistributed here. We are grateful for the questions it asked and left open.
+
+## People and prior work
+
+- **D6 proxy code** by Sourav Dhar, co-work with Kunal Sinha and Vijay Patil. This project's proxy models build on it.
+- **Tokenizer harness** from the course lab's Team 3 (Soham Niyogi, Riya Agrahari and others). Cited and
+  re-implemented, not copied.
+- **Decontamination rule** from the course lab's Team 9. Cited and re-implemented, not copied.
+- **[BrahmicTokenizer-131K](https://huggingface.co/theschoolofai/BrahmicTokenizer-131K)** (Apache-2.0), used as a
+  reference tokenizer.
+
+Thank you to everyone whose work this builds on. If a credit is missing or wrong, please open an issue.

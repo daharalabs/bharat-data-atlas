@@ -1,0 +1,38 @@
+name: Experiment
+description: An experiment with its decision rule frozen before it runs
+title: "E<n>: "
+labels: ["experiment"]
+body:
+  - type: textarea
+    id: hypothesis
+    attributes:
+      label: Hypothesis
+    validations:
+      required: true
+  - type: textarea
+    id: method
+    attributes:
+      label: Method
+    validations:
+      required: true
+  - type: textarea
+    id: decision-rule
+    attributes:
+      label: Decision rule (frozen before running)
+      description: What result leads to which decision. Do not edit after the first run.
+    validations:
+      required: true
+  - type: textarea
+    id: compute-cost
+    attributes:
+      label: Compute & cost
+      description: Hardware, expected hours, money (the budget is $0 real money).
+    validations:
+      required: true
+  - type: textarea
+    id: outputs
+    attributes:
+      label: Outputs
+      description: Files, tables and figures this experiment will produce.
+    validations:
+      required: true

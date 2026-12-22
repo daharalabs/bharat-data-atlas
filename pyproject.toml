@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bharat-data-atlas"
+version = "0.1.0"
+description = "A measured data recipe for an India-first 40B model"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Sourav Dhar" }]
+dependencies = [
+    "torch",
+    "tokenizers",
+    "huggingface_hub",
+    "datasets",
+    "tiktoken",
+    "regex",
+    "pygments",
+    "pyarrow",
+    "datasketch",
+    "pyyaml",
+    "matplotlib",
+    "numpy",
+    "pandas",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+mac = ["mlx-lm"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bda"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "net: needs network access",
+    "slow: takes too long for CI",
+]
