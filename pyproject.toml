@@ -37,6 +37,10 @@ packages = ["src/bda"]
 [tool.ruff]
 line-length = 120
 
+[tool.ruff.lint.per-file-ignores]
+# vendored byte-for-byte from the lab repo, so not edited here
+"src/bda/proxy/model.py" = ["RUF007", "RUF059", "RUF100"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--strict-markers"
