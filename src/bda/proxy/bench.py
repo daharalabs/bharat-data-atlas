@@ -2,8 +2,8 @@
 
 python -m bda.proxy.bench --device mps --vocab 131072 --steps 60 --out rate.json
 
-Random tokens and plain causal attention, so the rate is that of the model on the device. It has no data loading,
-segment mask or evaluation in it.
+Random tokens and plain causal attention, so the rate is that of the model on the device: an upper bound, not a
+training rate. It has no data loader, no segment mask, no Muon (AdamW only) and no evaluation.
 """
 from __future__ import annotations
 
@@ -25,7 +25,8 @@ def _sync(device: str) -> None:
 
 
 def _memory_bytes(device: str) -> int:
-    """MPS: the driver's allocation now (the caller keeps the maximum). CUDA: the peak so far. CPU: not measured, 0."""
+    """MPS: the driver's allocation now (the caller keeps the maximum of the per-step samples). CUDA: the peak since the
+    last reset. CPU: not measured, 0."""
     if device == "mps":
         return torch.mps.driver_allocated_memory()
     if device == "cuda":
@@ -62,6 +63,9 @@ def measure_throughput(
     for _ in range(warmup):
         train_step()
     _sync(device)
+    if device == "cuda":  # the CUDA peak then covers the timed loop only
+        torch.cuda.reset_peak_memory_stats()
+        peak = 0
     start = time.perf_counter()
     for _ in range(steps):
         train_step()
