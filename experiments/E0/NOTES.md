@@ -14,7 +14,7 @@ data loader. Measured on battery; not compared with mains power; one run per voc
 | 65,536 | 58,466,816 | 16 × 1,024 | 8,841 | 10.1 | measured |
 | 131,072 | 92,021,248 | 16 × 1,024 | 6,145 | 15.5 | measured |
 
-The lab's earlier run at 131,072 on the same Mac did 4,244 tokens/s, `published (lab README, PR #1046)`
-([README at commit `4aa9d604`](https://github.com/theschoolofai/era-v5-lab/blob/4aa9d604/teams/01-data-a/mix/proxy/README.md),
-which names the hardware as "Apple M6"; [PR](https://github.com/theschoolofai/era-v5-lab/pull/1046)). It trained on real
-shards with segment masks and Muon plus AdamW on torch 2.15.0, so the two rates are not like for like.
+For comparison at 131,072: the lab's earlier MPS measurement of the full training step (4,244 tok/s; `published`, lab
+README, PR #1046; [README](https://github.com/theschoolofai/era-v5-lab/blob/ef53ff1e/teams/01-data-a/mix/proxy/README.md),
+[PR](https://github.com/theschoolofai/era-v5-lab/pull/1046)). It trained on real shards with segment masks and Muon plus
+AdamW on torch 2.15.0, so the two rates are not like for like.
