@@ -32,13 +32,13 @@ def check_kind(kind: str, lexer: str | None) -> None:
     if kind == "code" and lexer is None:
         raise ValueError("code units need a pygments lexer name, e.g. lexer='python'")
     if kind == "code":
-        _lexer(lexer)  # pygments' ClassNotFound is a ValueError, so a misspelled name fails here
+        cached_lexer(lexer)  # pygments' ClassNotFound is a ValueError, so a misspelled name fails here
 
 
 @functools.cache
-def _lexer(name: str):
-    """One lexer per name: E3 counts thousands of files, and looking a lexer up each time is slow."""
-    return get_lexer_by_name(name)
+def cached_lexer(name: str, **options):
+    """One lexer per name and options: E3 reads thousands of files, and looking a lexer up each time is slow."""
+    return get_lexer_by_name(name, **options)
 
 
 def count_units(text: str, kind: str, *, lexer: str | None = None) -> int:
@@ -52,7 +52,7 @@ def count_units(text: str, kind: str, *, lexer: str | None = None) -> int:
         return sum(1 for run in _FAITHFUL.findall(text) if run.strip(_JOINERS))
     if kind == "latex":
         return len(_LATEX.findall(text))
-    return _count_lexemes(text, _lexer("json") if kind == "json" else _lexer(lexer))
+    return _count_lexemes(text, cached_lexer("json") if kind == "json" else cached_lexer(lexer))
 
 
 def _count_lexemes(text: str, lexer) -> int:

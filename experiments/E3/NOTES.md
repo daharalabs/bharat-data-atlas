@@ -7,8 +7,8 @@ krutrim-2 `b2f44114`, brahmic-131k `93df154c`, o200k `tiktoken-0.14.0` (full ids
 tiktoken 0.14.0, pygments 2.21.0, datasets 5.2.0. Date: 2026-12-22.
 
 Run with `bash experiments/E3/run.sh` (needs `HF_TOKEN` with the xLAM terms accepted). It writes
-`results/domain_fertility.csv`, `results/manifests/` and `figures/e3_domain_{light,dark}.svg`, and fails without
-writing the CSV if a published lab value does not reproduce.
+`results/domain_fertility.csv`, `results/unit_examples.csv`, `results/manifests/` and
+`figures/e3_domain_{light,dark}.svg`, and fails without writing either CSV if a published lab value does not reproduce.
 
 ## How can one talk about fertility for code?
 
@@ -16,12 +16,15 @@ Fertility is `tokens / units`. It only needs a unit that (1) means something in 
 looking at any tokenizer. For prose the whitespace word does both. For code it does neither: how many "words" a line
 has depends on how it was formatted.
 
-Setup: two spellings of one Python line, o200k, Apple M6, 2026-12-22. Tag: `observed` (one-off check, not in run.sh).
+Setup: small inputs, o200k (`tiktoken-0.14.0`), Apple M6, 2026-12-22. From `results/unit_examples.csv`.
 
-| Text | Whitespace words | Code lexemes | o200k tokens |
-|---|---:|---:|---:|
-| `total=sum(prices[0:n])` | 1 | 11 | 8 |
-| `total = sum( prices[ 0 : n ] )` | 9 | 11 | 12 |
+| Text | Whitespace words | Lexemes | o200k tokens | Tag |
+|---|---:|---:|---:|---|
+| `total=sum(prices[0:n])` (Python) | 1 | 11 | 8 | measured |
+| `total = sum( prices[ 0 : n ] )` (Python) | 9 | 11 | 12 | measured |
+| `{"city":"Pune","days":3}` (JSON) | 1 | 9 | 10 | measured |
+| `#include <iostream>` (C++) | 2 | 3 | 4 | measured |
+| `# a long comment that says many things about the code` (Python) | 11 | 1 | 11 | measured |
 
 Per word, the first line has a fertility of 8 and the second 1.3. Per lexeme they are 0.73 and 1.09, and the
 difference is the real extra tokens the spaces cost. So each domain gets the unit its own grammar defines:
@@ -37,34 +40,42 @@ How to read the numbers:
 
 - **Within one set, the unit does not change the ranking.** Every tokenizer is divided by the same count, so the ratio
   between two tokenizers is the ratio of their tokens. The unit sets the scale and gives it a meaning: "gemma-4
-  spends 2.10 tokens per code lexeme, o200k 1.73".
+  spends 2.07 tokens per code lexeme, o200k 1.71".
 - **Across domains, fertilities cannot be compared**, because a JSON lexeme and a word are different things. To budget
   tokens for a mix of domains, use tokens per character (second table).
 - **Per lexeme is not per idea.** A whole comment, docstring or JSON description is one unit, so it raises fertility.
-  The sensitivity rows below show by how much.
+  The last example above and the sensitivity rows below show it.
 
 ## Samples
 
-Setup: what was sampled, seed 1234, revisions below. Counts are `measured`. Only manifests are committed
-(`results/manifests/`), never the text.
+Setup: what was sampled, seed 1234, revisions below, 2026-12-22. Only manifests are committed (`results/manifests/`),
+never the text.
 
-| Set | Dataset @ revision | Licence | Documents | Characters | Units |
-|---|---|---|---:|---:|---:|
-| code | `codeparrot/github-code-clean` @ `c48d40f9` | per file, permissive only | 4,000 (500 × 8) | 35,739,681 | 5,510,383 |
-| math | `HuggingFaceTB/finemath`, `finemath-4plus` @ `e92b25a6` | ODC-By-1.0 | 2,000 | 10,385,090 | 2,702,898 |
-| science | `allenai/peS2o`, v2 train @ `636a503e` | ODC-By-1.0 | 2,000 | 23,999,300 | 3,839,002 |
-| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0 | 2,000 | 222,918 | 39,003 |
-| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0 | 2,000 | 2,540,208 | 320,628 |
+| Set | Dataset @ revision | Licence | Documents | Characters | Units | Tag |
+|---|---|---|---:|---:|---:|---|
+| code | `codeparrot/github-code-clean` @ `c48d40f9` | GitHub repo-level, unverified per file | 4,000 (500 × 8) | 34,528,300 | 5,390,100 | measured |
+| math | `HuggingFaceTB/finemath`, `finemath-4plus` @ `e92b25a6` | ODC-By-1.0 | 2,000 | 10,385,090 | 2,702,898 | measured |
+| science | `allenai/peS2o`, v2 train @ `636a503e` | ODC-By-1.0 | 2,000 | 23,999,300 | 3,839,002 | measured |
+| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0 | 2,000 | 222,918 | 39,003 | measured |
+| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0 | 2,000 | 2,540,208 | 320,628 | measured |
 
 - **Code selection.** The Stack is gated and its terms are not accepted, so this is `github-code-clean`. One row group
-  from each of 21 files (picked by the seed) gave the candidates. Kept: MIT, Apache-2.0, BSD-2/3-Clause, ISC, CC0-1.0
-  and Unlicense, by the dataset's per-file `license` field. Then 500 files per language, drawn at random; all eight
-  languages reached 500. Rust had only 529 candidates and SQL 598, so those samples are most of the permissive files that were read.
-- **XML is left out.** GitHub files Qt translation XML (`*.ts`) under TypeScript. In a first run, 27 such files were
-  45% of the TypeScript characters and the lexer read them character by character (`observed`, one-off check).
-  Files that start with `<?xml`, `<!DOCTYPE` or `<TS ` are now skipped.
+  from each of 21 files (picked by the seed) gave the candidates. Kept: files whose `license` field is MIT, Apache-2.0,
+  BSD-2/3-Clause, ISC, CC0-1.0 or Unlicense. That field is **GitHub's repository-level licence, unverified per file**.
+  Then 500 files per language, drawn at random; all eight languages reached 500. Rust had only 526 candidates and SQL
+  595, so those samples are most of the files that passed.
+- **Quality filters**, StarCoder-style, applied before a file counts towards the 500: longest line over 1,000
+  characters; mean line over 100; under 25% alphanumeric; "generated by", "do not edit", "auto-generated",
+  "@generated" or "sourceMappingURL" in the first 5 lines; `.min.` in the path; XML (`<?xml`, `<!DOCTYPE`, `<TS `).
+  Files dropped are counted by reason in each manifest.
+  - The line-length and alphanumeric filters drop nothing, because `github-code-clean` already applies them.
+  - The marker filter drops between 3 (Rust, SQL) and 348 (Java) candidates per language.
+  - XML drops 268 TypeScript candidates: GitHub files Qt translation XML (`*.ts`) as TypeScript.
+  - **Unminified bundles, vendored libraries and embedded data pass all of these.** The 10 largest JavaScript files
+    still hold 68% of its characters.
 - **finemath and peS2o are not uniform samples**: the Task 5 sampler reads the starts of a few files through a
-  10,000-document shuffle buffer. In peS2o, 1,162 of the 2,000 documents are under 3,000 characters (`observed`).
+  10,000-document shuffle buffer. In peS2o, 1,162 of the 2,000 documents are under 3,000 characters (`measured`,
+  `docs_under_3000_chars` in its manifest).
   The xLAM and code rows are random draws from what was read.
 
 ## Fertility (tokens per unit, lower is better)
@@ -74,19 +85,23 @@ row, not down a column.
 
 | Set (unit) | gemma-4 | sarvam-30b | qwen3.8 | llama-4 | deepseek-v4 | krutrim-2 | brahmic-131k | o200k | Tag |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| **Code, all** (lexeme) | 2.10 | 2.10 | 1.94 | 1.74 | 1.85 | 1.90 | 1.76 | 1.73 | measured |
-| Python | 1.83 | 1.83 | 1.63 | 1.51 | 1.62 | 1.61 | 1.52 | 1.50 | measured |
-| JavaScript | 2.14 | 2.14 | 1.98 | 1.81 | 1.90 | 1.91 | 1.81 | 1.80 | measured |
-| TypeScript | 2.08 | 2.08 | 1.96 | 1.79 | 1.88 | 1.88 | 1.79 | 1.78 | measured |
-| Java | 2.10 | 2.10 | 1.91 | 1.76 | 1.89 | 1.90 | 1.76 | 1.74 | measured |
-| Go | 2.42 | 2.42 | 2.30 | 2.09 | 2.23 | 2.28 | 2.12 | 2.08 | measured |
-| Rust | 2.06 | 2.06 | 1.88 | 1.68 | 1.81 | 1.85 | 1.69 | 1.67 | measured |
-| C++ | 1.87 | 1.87 | 1.70 | 1.55 | 1.68 | 1.67 | 1.57 | 1.55 | measured |
-| SQL | 2.29 | 2.29 | 2.14 | 1.73 | 1.84 | 2.14 | 1.82 | 1.74 | measured |
+| **Code, all** (lexeme) | 2.07 | 2.07 | 1.91 | 1.72 | 1.83 | 1.89 | 1.74 | 1.71 | measured |
+| Python | 1.89 | 1.89 | 1.68 | 1.54 | 1.65 | 1.66 | 1.55 | 1.53 | measured |
+| JavaScript | 1.97 | 1.97 | 1.82 | 1.66 | 1.76 | 1.77 | 1.66 | 1.64 | measured |
+| TypeScript | 2.08 | 2.08 | 1.96 | 1.80 | 1.90 | 1.89 | 1.80 | 1.79 | measured |
+| Java | 2.08 | 2.07 | 1.90 | 1.75 | 1.87 | 1.90 | 1.75 | 1.73 | measured |
+| Go | 2.91 | 2.91 | 2.80 | 2.56 | 2.71 | 2.80 | 2.60 | 2.56 | measured |
+| Rust | 1.76 | 1.76 | 1.61 | 1.45 | 1.56 | 1.55 | 1.47 | 1.45 | measured |
+| C++ | 1.91 | 1.92 | 1.72 | 1.57 | 1.70 | 1.70 | 1.58 | 1.56 | measured |
+| SQL | 2.27 | 2.27 | 2.11 | 1.71 | 1.82 | 2.12 | 1.80 | 1.72 | measured |
 | **Math** (LaTeX lexeme) | 1.20 | 1.20 | 1.18 | 1.06 | 1.08 | 1.16 | 1.10 | 1.09 | measured |
 | **Science** (word) | 1.38 | 1.39 | 1.42 | 1.34 | 1.35 | 1.40 | 1.39 | 1.37 | measured |
 | **Agent queries** (word) | 1.64 | 1.64 | 1.64 | 1.49 | 1.52 | 1.68 | 1.50 | 1.49 | measured |
 | **Tool calls** (JSON lexeme) | 2.21 | 2.21 | 2.16 | 2.09 | 2.17 | 2.22 | 2.11 | 2.10 | measured |
+
+**Note.** The pooled code level depends on comments (o200k 1.71, 1.42 without them) and on a few large files (80 of
+4,000 hold 40% of the characters; 1.58 without them), all `measured`; the order of the tokenizers is the same in all
+three. finemath and peS2o are not uniform samples of their datasets.
 
 ![Tokens per unit by domain](../../figures/e3_domain_light.svg)
 
@@ -96,7 +111,7 @@ Setup: total tokens over total NFC characters, data above, tokenizer revisions a
 
 | Set | gemma-4 | sarvam-30b | qwen3.8 | llama-4 | deepseek-v4 | krutrim-2 | brahmic-131k | o200k | Tag |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Code, all | 0.3234 | 0.3234 | 0.2989 | 0.2676 | 0.2857 | 0.2936 | 0.2711 | 0.2670 | measured |
+| Code, all | 0.3237 | 0.3238 | 0.2988 | 0.2684 | 0.2863 | 0.2944 | 0.2716 | 0.2675 | measured |
 | Math | 0.3119 | 0.3130 | 0.3067 | 0.2761 | 0.2814 | 0.3032 | 0.2876 | 0.2841 | measured |
 | Science | 0.2207 | 0.2216 | 0.2277 | 0.2150 | 0.2153 | 0.2235 | 0.2230 | 0.2192 | measured |
 | Agent queries | 0.2877 | 0.2877 | 0.2874 | 0.2611 | 0.2658 | 0.2935 | 0.2628 | 0.2611 | measured |
@@ -116,31 +131,34 @@ Hugging Face cache, never written under `data/`, never committed and never used 
 
 ## Sensitivity of the code numbers
 
-Setup: the code files above, tokenizer revisions above, Apple M6, 2026-12-22.
+Setup: the code files above (and the same files with comments removed, or without the 10 longest of each language),
+tokenizer revisions above, Apple M6, 2026-12-22. Per-language rows are in the CSV.
 
 | Code, all (tokens per lexeme) | gemma-4 | sarvam-30b | qwen3.8 | llama-4 | deepseek-v4 | krutrim-2 | brahmic-131k | o200k | Tag |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| As sampled | 2.10 | 2.10 | 1.94 | 1.74 | 1.85 | 1.90 | 1.76 | 1.73 | measured |
-| Comments and docstrings removed | 1.75 | 1.75 | 1.59 | 1.41 | 1.51 | 1.57 | 1.43 | 1.41 | measured |
-| 10 largest files per language removed | 1.88 | 1.88 | 1.72 | 1.57 | 1.68 | 1.69 | 1.59 | 1.56 | observed (one-off) |
+| As sampled | 2.07 | 2.07 | 1.91 | 1.72 | 1.83 | 1.89 | 1.74 | 1.71 | measured |
+| Comments and docstrings removed | 1.75 | 1.75 | 1.59 | 1.42 | 1.51 | 1.57 | 1.44 | 1.42 | measured |
+| 10 largest files per language removed | 1.90 | 1.90 | 1.73 | 1.58 | 1.70 | 1.71 | 1.61 | 1.58 | measured |
 
-- Comments are 9% (SQL) to 36% (JavaScript) of non-space characters (`measured`, `comment_char_share` in the
-  manifests). They cost about as many tokens per character as code, but a whole comment is one lexeme.
-- A few large files carry much of the weight: the 10 largest of 500 hold 68% of the JavaScript characters
-  (`observed`, one-off check).
-- **The level moves by 10% to 19%; the order of the tokenizers on pooled code does not.**
-- C and C++ preprocessor lines are comment tokens to pygments, so `#include <iostream>` is only 3 lexemes. They are
+- Comments are 9% (SQL) to 30% (JavaScript, TypeScript) of non-space characters (`measured`, `comment_char_share`
+  in the manifests). A whole comment is one lexeme, so removing them lowers the level by 15% to 18%.
+- The 10 largest of each language's 500 files hold 23% (C++) to 68% (JavaScript) of its characters (`measured`,
+  `top10_char_share`). Removing them lowers the pooled level by 7% to 10%.
+- Per language the direction varies: Python and Java go up without their large files. Go moves most (gemma-4: 2.91 to
+  1.91). Two of its largest files carry base64 and certificate text in single string literals, and one literal is one lexeme.
+- C and C++ preprocessor lines are comment tokens to pygments, so an `#include` line is only a few lexemes. They are
   kept when comments are removed.
 
 ## Findings
 
-1. **o200k and llama-4 are the cheapest on code** (1.73 and 1.74 tokens per lexeme), then brahmic-131k (1.76).
-   gemma-4 and sarvam-30b need 21% more tokens than o200k (2.10). o200k is cheapest or tied in seven languages;
-   llama-4 is cheapest in SQL.
+1. **o200k and llama-4 are the cheapest on code** (1.71 and 1.72 tokens per lexeme), then brahmic-131k (1.74).
+   gemma-4 and sarvam-30b need 21% more tokens than o200k (2.07). o200k is cheapest in six languages; llama-4 in Go
+   and SQL.
 2. **llama-4 is the cheapest, or tied, on math, science, agent queries and tool calls.**
 3. **The spread depends on the domain.** Most to least expensive tokenizer: 1.21× on code, 1.13× on math, 1.12× on
    agent queries, 1.06× on science prose and on tool calls.
 4. **gemma-4 and sarvam-30b, the cheapest on Indic text in E2, are the most expensive on code and math.**
 5. **The lab's small code sets rank the tokenizers much as GitHub code does**: o200k, llama-4 and brahmic-131k first,
-   gemma-4 and sarvam-30b last. GitHub code is cheaper per character (o200k 0.267) than HumanEval (0.293) or MBPP
-   (0.317), so those two overstate the per-character token cost of GitHub code.
+   gemma-4 and sarvam-30b last. With comments, GitHub code is cheaper per character (o200k 0.267) than HumanEval
+   (0.293) or MBPP (0.317), so those two overstate the per-character token cost of GitHub code. With comments removed
+   the gap is smaller (0.276) but still there.

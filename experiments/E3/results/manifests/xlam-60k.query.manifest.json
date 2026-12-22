@@ -1,19 +1,24 @@
 {
   "hf_id": "Salesforce/xlam-function-calling-60k",
   "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+  "config": null,
+  "split": null,
+  "field": null,
+  "data_files": null,
+  "file": "xlam_function_calling_60k.json",
   "seed": 1234,
   "docs_wanted": 2000,
+  "fields": [
+    "query"
+  ],
   "source_id": "xlam-60k",
   "files": [
     "xlam_function_calling_60k.json"
   ],
   "part": "query",
-  "fields": [
-    "query"
-  ],
   "rows_in_source": 60000,
   "chars": 222918,
   "rows": 2000,
   "sha256": "e4331e677cfbcb6b4f1676f5ed505c2ebcd1df433e39c83b01e59ef26734421a",
-  "created_utc": "2026-12-22T11:10:26+00:00"
+  "created_utc": "2026-12-22T11:48:37+00:00"
 }

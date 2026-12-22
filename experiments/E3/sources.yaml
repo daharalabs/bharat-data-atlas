@@ -6,10 +6,12 @@ code:
   hf_id: codeparrot/github-code-clean
   revision: c48d40f9e70f0196f8236901ee35807f7d6c44c0
   split: train
+  field: code
   unit: code
   docs_per_language: 500
   max_row_groups: 120 # one from each file, about 27 MB each; stops as soon as every language has enough
-  # The licence field is per file, as GitHub reported it for the repository. Copyleft and weak copyleft are left out.
+  # The licence is GitHub's repository-level licence, repeated on each file and unverified per file.
+  # Copyleft and weak copyleft are left out. The StarCoder-style quality filters are FILTERS in bda/tokenizer/e3.py.
   licences_kept: [mit, apache-2.0, bsd-2-clause, bsd-3-clause, isc, cc0-1.0, unlicense]
   languages: # name is the dataset's `language` value, lexer the pygments name
     python: {name: Python, lexer: python}
