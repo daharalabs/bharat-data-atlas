@@ -34,7 +34,28 @@
       "@generated",
       "sourcemappingurl"
     ],
-    "path_marker": ".min."
+    "path_marker": ".min.",
+    "max_bytes": 100000,
+    "vendored_dirs": [
+      "dist",
+      "build",
+      "vendor",
+      "node_modules",
+      "third_party"
+    ],
+    "signature_bytes": 2048,
+    "bundle_signatures": [
+      "__webpack_require__",
+      "webpackBootstrap",
+      "require=(function",
+      "(function(f){if(typeof exports",
+      "typeof require==\"function\"&&require",
+      "map of requireuires"
+    ],
+    "minified_opening": "!function\\(e\\)\\{",
+    "module_map": "\\[function\\(|\\.exports\\b",
+    "banner": "/*!",
+    "max_top_level_calls": 5
   },
   "languages": {
     "python": {
@@ -72,24 +93,25 @@
   },
   "source_id": "github-code-clean",
   "language": "C++",
-  "candidates": 6966,
+  "candidates": 6443,
   "shortfall": 0,
   "dropped": {
-    "generated_or_minified": 79
+    "generated_or_minified": 79,
+    "too_large": 105,
+    "vendored_path": 418
   },
-  "repos": 417,
+  "repos": 452,
   "licence_counts": {
-    "apache-2.0": 109,
+    "apache-2.0": 121,
     "bsd-2-clause": 22,
-    "bsd-3-clause": 176,
-    "cc0-1.0": 1,
-    "isc": 3,
-    "mit": 179,
-    "unlicense": 10
+    "bsd-3-clause": 143,
+    "isc": 2,
+    "mit": 208,
+    "unlicense": 4
   },
-  "chars": 5650441,
-  "top10_char_share": 0.226,
-  "comment_char_share": 0.1979,
+  "chars": 4290421,
+  "top10_char_share": 0.1839,
+  "comment_char_share": 0.1938,
   "row_groups_read": 21,
   "files": [
     "data/train-00812-of-00880.parquet",
@@ -115,6 +137,6 @@
     "data/train-00849-of-00880.parquet"
   ],
   "rows": 500,
-  "sha256": "cbae82f15e3206f3fe1a795394db1674d06b045d4cdb1ff59761f9bae9de7ad0",
-  "created_utc": "2026-12-22T11:47:04+00:00"
+  "sha256": "023266b053a9d62d4638ecee629586275ad1c8df43d367dfa0934d5a3dbafae5",
+  "created_utc": "2026-12-22T12:13:21+00:00"
 }

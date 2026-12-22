@@ -201,7 +201,9 @@ def test_code_keeps_drawing_until_every_language_has_enough(tmp_path, monkeypatc
     texts, record = e3.fetch_code(code_cfg(docs_per_language=3), tmp_path, 1)["python"]
     assert len(read) == 3 and len(texts) == 3
     assert (record["shortfall"], record["dropped"], record["candidates"]) == (0, {}, 3)
-    assert record["filters"]["max_line_length"] == 1000
+    filters = record["filters"]
+    assert (filters["max_line_length"], filters["max_bytes"]) == (1000, 100_000)
+    assert "node_modules" in filters["vendored_dirs"] and "webpackBootstrap" in filters["bundle_signatures"]
     assert 0 < record["top10_char_share"] <= 1
 
 
@@ -275,3 +277,38 @@ def test_unit_examples_are_measured_rows():
     spellings = [r for r in rows if r["example"] == "spacing"]
     assert [r["words"] for r in spellings] == [1, 9]
     assert [r["lexemes"] for r in spellings] == [11, 11]
+
+
+WEBPACK = "/******/ (function(modules) { // webpackBootstrap\n"
+
+
+@pytest.mark.parametrize(
+    ("code", "path", "problem"),
+    [
+        ("x = 1  # pad pad pad\n" * 5000, "a.py", "too_large"),
+        ("é = 'abc'\n" * 9100, "a.py", "too_large"),  # bytes, not characters
+        (GOOD, "web/dist/app.js", "vendored_path"),
+        (GOOD, "build/x.py", "vendored_path"),
+        (GOOD, "a/Vendor/x.go", "vendored_path"),
+        (GOOD, "node_modules/p/index.js", "vendored_path"),
+        (GOOD, "third_party/x.cpp", "vendored_path"),
+        (GOOD, "src/builder/dist.py", None),  # whole directory names only
+        (WEBPACK + GOOD, "a.js", "bundle_signature"),
+        ("var x = __webpack_require__(1);\n", "a.js", "bundle_signature"),
+        ("require=(function e(t,n,r){return n})\n", "a.js", "bundle_signature"),
+        ("(function(f){if(typeof exports===\"object\"){}})\n", "a.js", "bundle_signature"),
+        ("(function e(t,n,r){var a=typeof require==\"function\"&&require;})\n", "a.js", "bundle_signature"),
+        ("// map of requireuires is short require name\n(function outer (modules) {})\n", "a.js",
+         "bundle_signature"),
+        ("!function(e){var t={};function n(r){return t[r].exports}}([function(e,t){}])\n", "a.js",
+         "bundle_signature"),
+        ("!function(e){e.answer = 42}(window)\n", "a.js", None),  # no module map follows
+        ("/*! lib v1 | MIT */\n" + "define(\"m\", [], f);\n" * 6, "lib.js", "bundle_signature"),
+        ("/*! lib v1 | MIT */\n" + "define(\"m\", [], f);\n" * 5, "lib.js", None),
+        ("/*! lib v1 | MIT */\n" + "  require(\"m\");\n" * 9, "lib.js", None),  # indented: not top level
+        ("/*! lib v1 | MIT */\n" + "require('m');\n" * 9, "lib.ts", None),  # .js only
+        (GOOD + "padding = 1\n" * 300 + "# webpackBootstrap\n", "a.py", None),  # only the first 2 KB
+    ],
+)
+def test_bundled_vendored_and_large_files_are_left_out(code, path, problem):
+    assert e3.quality_problem(code, path) == problem
