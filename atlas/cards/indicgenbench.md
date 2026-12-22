@@ -6,7 +6,7 @@
 | Gated | no |
 | Origin | mixed |
 | Stages | EVAL |
-| Status | green |
+| Status | hold |
 | Course reference | none |
 | Languages | none listed |
 | Hugging Face id | none |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Indic generation tasks in 29 languages. XorQA is MIT and FLORES CC-BY-SA-4.0; check other tasks before use.
+Indic generation tasks in 29 languages. Only XorQA (MIT) and FLORES (CC-BY-SA-4.0) have known licences; the other tasks' licences were not read.
 
 ## Audit
 

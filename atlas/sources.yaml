@@ -725,8 +725,9 @@
   gated: 'no'
   origin: human
   stages: [PT]
-  status: green
-  reason: Large human web corpus with more Indic text to draw on. CC0 covers only the packaging, not the text itself.
+  status: amber
+  reason: 'Large human web corpus with more Indic text to draw on. CC0 covers only the packaging: HPLT does not own the
+    text, so page copyright stays with authors.'
   course_ref: null
   languages: [hi, bn, mr, ml, pa, or]
   sample: null
@@ -747,13 +748,13 @@
   name: Indian-English slice (.in domains)
   url: n/a
   hf_id: null
-  licence: LicenseRef-per-item
+  licence: ODC-By-1.0
   gated: 'no'
   origin: human
   stages: [PT, MID]
   status: hold
-  reason: Keeps Indian English registers that quality filters drop. It has to be built from FineWeb or DCLM (inheriting
-    ODC-By or CC-BY), and a .in filter is only a proxy.
+  reason: Keeps Indian English registers that quality filters drop. It has to be built from FineWeb (ODC-By) or DCLM (CC-BY),
+    inheriting their licence, and a .in filter is only a proxy.
   course_ref: null
   languages: [en]
   sample: null
@@ -1199,41 +1200,44 @@
 
 # --- Added: code and agentic (India) ---
 - id: digit
-  name: DIGIT (egovernments)
-  url: https://github.com/egovernments
+  name: DIGIT (DIGIT-OSS and Digit-Core)
+  url: https://github.com/egovernments/DIGIT-OSS
   hf_id: null
   licence: MIT
   gated: 'no'
   origin: human
   stages: [PT]
   status: green
-  reason: Indian public-service code and a seed for agent tasks. Mostly Java and JavaScript.
+  reason: Indian public-service code and a seed for agent tasks, mostly Java and JavaScript. Only egovernments/DIGIT-OSS
+    and egovernments/Digit-Core were checked (MIT); other repos are not covered.
   course_ref: null
   languages: []
   sample: null
 - id: sunbird
-  name: Sunbird
-  url: https://github.com/Sunbird-Ed
+  name: Sunbird (SunbirdEd-portal and sunbird-rc-core)
+  url: https://github.com/Sunbird-Ed/SunbirdEd-portal
   hf_id: null
   licence: MIT
   gated: 'no'
   origin: human
   stages: [PT]
   status: green
-  reason: Indian education platform code. Mostly Java and JavaScript.
+  reason: Indian education platform code. Only Sunbird-Ed/SunbirdEd-portal and Sunbird-RC/sunbird-rc-core were checked
+    (MIT); other Sunbird repos are not covered.
   course_ref: null
   languages: []
   sample: null
 - id: mosip
-  name: MOSIP
-  url: https://github.com/mosip
+  name: MOSIP registration
+  url: https://github.com/mosip/registration
   hf_id: null
   licence: MPL-2.0
   gated: 'no'
   origin: human
   stages: [PT]
   status: amber
-  reason: Indian-built identity platform code. MPL-2.0 is file-level copyleft.
+  reason: Indian-built identity platform code under MPL-2.0, which is file-level copyleft. Only mosip/registration was
+    checked; other MOSIP repos are not covered.
   course_ref: null
   languages: []
   sample: null
@@ -1364,8 +1368,9 @@
   gated: 'no'
   origin: mixed
   stages: [SFT]
-  status: green
-  reason: Indic instruction and safety data, translated plus Llama 2 synthetic. Llama 2 output terms apply.
+  status: amber
+  reason: Indic instruction and safety data, translated plus Llama 2 synthetic. The Llama 2 licence restricts using its
+    outputs to improve other LLMs, so the synthetic parts carry that risk.
   course_ref: null
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
   sample: null
@@ -1564,8 +1569,9 @@
   gated: 'no'
   origin: mixed
   stages: [EVAL]
-  status: green
-  reason: Indic generation tasks in 29 languages. XorQA is MIT and FLORES CC-BY-SA-4.0; check other tasks before use.
+  status: hold
+  reason: Indic generation tasks in 29 languages. Only XorQA (MIT) and FLORES (CC-BY-SA-4.0) have known licences; the
+    other tasks' licences were not read.
   course_ref: null
   languages: []
   sample: null
@@ -1610,10 +1616,10 @@
   sample: null
 - id: indic-swe-bench
   name: Indic SWE-bench
-  url: https://huggingface.co/collections/ai4bharat/indic-llm-eval-suite
-  hf_id: null
+  url: https://huggingface.co/datasets/ai4bharat/indic-swe-bench
+  hf_id: ai4bharat/indic-swe-bench
   licence: Apache-2.0
-  gated: auto
+  gated: 'no'
   origin: translated
   stages: [EVAL]
   status: green

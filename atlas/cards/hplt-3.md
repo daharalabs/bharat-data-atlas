@@ -6,7 +6,7 @@
 | Gated | no |
 | Origin | human |
 | Stages | PT |
-| Status | green |
+| Status | amber |
 | Course reference | none |
 | Languages | hi, bn, mr, ml, pa, or |
 | Hugging Face id | none |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Large human web corpus with more Indic text to draw on. CC0 covers only the packaging, not the text itself.
+Large human web corpus with more Indic text to draw on. CC0 covers only the packaging: HPLT does not own the text, so page copyright stays with authors.
 
 ## Audit
 

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Licence | LicenseRef-per-item |
+| Licence | ODC-By-1.0 |
 | Gated | no |
 | Origin | human |
 | Stages | PT, MID |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Keeps Indian English registers that quality filters drop. It has to be built from FineWeb or DCLM (inheriting ODC-By or CC-BY), and a .in filter is only a proxy.
+Keeps Indian English registers that quality filters drop. It has to be built from FineWeb (ODC-By) or DCLM (CC-BY), inheriting their licence, and a .in filter is only a proxy.
 
 ## Audit
 

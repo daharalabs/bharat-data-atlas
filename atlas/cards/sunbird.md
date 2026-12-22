@@ -1,4 +1,4 @@
-# Sunbird
+# Sunbird (SunbirdEd-portal and sunbird-rc-core)
 
 | Field | Value |
 |---|---|
@@ -10,11 +10,11 @@
 | Course reference | none |
 | Languages | none listed |
 | Hugging Face id | none |
-| URL | https://github.com/Sunbird-Ed |
+| URL | https://github.com/Sunbird-Ed/SunbirdEd-portal |
 
 ## Why
 
-Indian education platform code. Mostly Java and JavaScript.
+Indian education platform code. Only Sunbird-Ed/SunbirdEd-portal and Sunbird-RC/sunbird-rc-core were checked (MIT); other Sunbird repos are not covered.
 
 ## Audit
 

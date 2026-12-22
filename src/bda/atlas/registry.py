@@ -76,9 +76,31 @@ def load_registry(path: Path) -> list[Source]:
     return sources
 
 
+def _sample_errors(source: Source) -> list[str]:
+    sample = source.sample
+    if sample is None:
+        return []
+    if not isinstance(sample, dict):
+        return ["sample must be null or a mapping"]
+    keys = set(sample)
+    if not (SAMPLE_REQUIRED <= keys <= SAMPLE_REQUIRED | SAMPLE_OPTIONAL):
+        return [f"sample keys {sorted(map(str, keys))} must include {sorted(SAMPLE_REQUIRED)}"]
+    if not source.hf_id or source.status not in ("green", "amber"):
+        return ["sample is only for green or amber sources with an hf_id"]
+    errors = []
+    for key in ("split", "text_field"):
+        if not isinstance(sample[key], str) or not sample[key]:
+            errors.append(f"sample {key} must be a non-empty string")
+    # config is null for a dataset without configs
+    for key in ("config", "lang_field"):
+        if sample.get(key) is not None and not isinstance(sample[key], str):
+            errors.append(f"sample {key} must be a string or null")
+    return errors
+
+
 def _errors(source: Source) -> list[str]:
     errors = []
-    if not _ID.fullmatch(source.id):
+    if not isinstance(source.id, str) or not _ID.fullmatch(source.id):
         errors.append("id must be a lower-case slug (it names the card file)")
     for field, allowed in (("gated", GATED), ("origin", ORIGINS), ("status", STATUSES)):
         value = getattr(source, field)
@@ -87,7 +109,8 @@ def _errors(source: Source) -> list[str]:
     bad_stages = [s for s in source.stages if s not in STAGES]
     if bad_stages:
         errors.append(f"unknown stages {bad_stages}")
-    if source.licence not in SPDX_IDS and not _LICENSE_REF.fullmatch(source.licence):
+    licence = source.licence
+    if not isinstance(licence, str) or (licence not in SPDX_IDS and not _LICENSE_REF.fullmatch(licence)):
         errors.append(f"licence {source.licence!r} is neither a known SPDX id nor LicenseRef-<slug>")
     if source.licence == "LicenseRef-unknown" and source.status in ("green", "amber"):
         errors.append(f"status {source.status} needs a known licence; use red or hold")
@@ -95,22 +118,16 @@ def _errors(source: Source) -> list[str]:
         errors.append("a red source cannot have a training stage")
     if not source.reason:
         errors.append("reason is empty")
-    if source.sample is not None:
-        keys = set(source.sample)
-        if not (SAMPLE_REQUIRED <= keys <= SAMPLE_REQUIRED | SAMPLE_OPTIONAL):
-            errors.append(f"sample keys {sorted(keys)} must include {sorted(SAMPLE_REQUIRED)}")
-        elif not source.hf_id or source.status not in ("green", "amber"):
-            errors.append("sample is only for green or amber sources with an hf_id")
-    return errors
+    return errors + _sample_errors(source)
 
 
 def validate(sources: Sequence[Source]) -> list[str]:
     """Return one message per problem, each starting with the source id."""
     errors, seen = [], set()
     for source in sources:
-        if source.id in seen:
+        if str(source.id) in seen:
             errors.append(f"{source.id}: duplicate id")
-        seen.add(source.id)
+        seen.add(str(source.id))
         errors.extend(f"{source.id}: {message}" for message in _errors(source))
     return errors
 

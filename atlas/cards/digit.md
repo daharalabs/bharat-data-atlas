@@ -1,4 +1,4 @@
-# DIGIT (egovernments)
+# DIGIT (DIGIT-OSS and Digit-Core)
 
 | Field | Value |
 |---|---|
@@ -10,11 +10,11 @@
 | Course reference | none |
 | Languages | none listed |
 | Hugging Face id | none |
-| URL | https://github.com/egovernments |
+| URL | https://github.com/egovernments/DIGIT-OSS |
 
 ## Why
 
-Indian public-service code and a seed for agent tasks. Mostly Java and JavaScript.
+Indian public-service code and a seed for agent tasks, mostly Java and JavaScript. Only egovernments/DIGIT-OSS and egovernments/Digit-Core were checked (MIT); other repos are not covered.
 
 ## Audit
 

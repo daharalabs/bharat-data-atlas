@@ -129,6 +129,50 @@ def test_validate_rejects(changes):
     assert len(validate([make(**changes)])) == 1
 
 
+SAMPLE = {"config": "c", "split": "train", "text_field": "t"}
+
+
+def assert_one_error(source: Source, about: str) -> None:
+    errors = validate([source])
+    assert len(errors) == 1, errors
+    assert about in errors[0]
+
+
+def test_validate_reports_null_licence():
+    assert_one_error(make(licence=None), "licence")
+
+
+def test_validate_rejects_numeric_id():
+    assert_one_error(make(id=123), "123: id")
+
+
+def test_validate_rejects_sample_list():
+    assert_one_error(make(sample=["config", "split", "text_field"]), "mapping")
+
+
+def test_validate_rejects_sample_null_split():
+    assert_one_error(make(sample={**SAMPLE, "split": None}), "split")
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"text_field": None}, {"split": ["train"]}, {"text_field": ""}, {"config": ["c"]}, {"lang_field": 3}],
+)
+def test_validate_rejects_bad_sample_values(changes):
+    assert_one_error(make(sample={**SAMPLE, **changes}), next(iter(changes)))
+
+
+def test_validate_allows_null_config():
+    assert validate([make(sample={**SAMPLE, "config": None})]) == []
+
+
+def test_check_cli_reports_bad_types_without_crashing(tmp_path, capsys):
+    path = tmp_path / "sources.yaml"
+    path.write_text(FIXTURE.replace("licence: CC-BY-4.0", "licence: null").replace("id: beta", "id: 7"), "utf-8")
+    assert main(["--check", str(path)]) == 1
+    assert "FAIL 2 sources, 2 errors" in capsys.readouterr().out
+
+
 def test_check_cli_reports_ok(fixture_path, capsys):
     assert main(["--check", str(fixture_path)]) == 0
     assert capsys.readouterr().out.strip() == "OK 2 sources, 0 errors"

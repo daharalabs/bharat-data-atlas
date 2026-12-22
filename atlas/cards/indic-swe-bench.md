@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Licence | Apache-2.0 |
-| Gated | auto |
+| Gated | no |
 | Origin | translated |
 | Stages | EVAL |
 | Status | green |
 | Course reference | none |
 | Languages | none listed |
-| Hugging Face id | none |
-| URL | https://huggingface.co/collections/ai4bharat/indic-llm-eval-suite |
+| Hugging Face id | ai4bharat/indic-swe-bench |
+| URL | https://huggingface.co/datasets/ai4bharat/indic-swe-bench |
 
 ## Why
 

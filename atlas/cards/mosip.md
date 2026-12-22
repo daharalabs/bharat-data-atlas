@@ -1,4 +1,4 @@
-# MOSIP
+# MOSIP registration
 
 | Field | Value |
 |---|---|
@@ -10,11 +10,11 @@
 | Course reference | none |
 | Languages | none listed |
 | Hugging Face id | none |
-| URL | https://github.com/mosip |
+| URL | https://github.com/mosip/registration |
 
 ## Why
 
-Indian-built identity platform code. MPL-2.0 is file-level copyleft.
+Indian-built identity platform code under MPL-2.0, which is file-level copyleft. Only mosip/registration was checked; other MOSIP repos are not covered.
 
 ## Audit
 
