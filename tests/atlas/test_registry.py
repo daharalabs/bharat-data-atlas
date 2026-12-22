@@ -187,3 +187,42 @@ def test_check_cli_fails_on_errors(tmp_path, capsys):
 
 def test_committed_registry_is_valid():
     assert validate(load_registry(REGISTRY)) == []
+
+
+@pytest.mark.parametrize(
+    ("lang_configs", "ok"),
+    [
+        ({"hi": "hin_Deva", "bn": "ben_Beng"}, True),
+        (["hin_Deva"], False),
+        ({"hi": None}, False),
+        ({"hi": ""}, False),
+        ({False: "nob_Latn"}, False),  # YAML reads an unquoted ``no`` as False
+    ],
+)
+def test_validate_lang_configs(lang_configs, ok):
+    sample = {"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": lang_configs}
+    errors = validate([make(sample=sample)])
+    assert errors == ([] if ok else ["alpha: sample lang_configs must map language codes to config names"])
+
+
+def test_validate_rejects_lang_configs_with_data_files():
+    sample = {"config": None, "split": "train", "text_field": "text", "data_files": "a.parquet", "lang_configs": {}}
+    assert validate([make(sample=sample)]) == ["alpha: sample cannot have both data_files and lang_configs"]
+
+
+def test_fineweb_2_has_the_indic_lang_configs():
+    (source,) = [s for s in load_registry(REGISTRY) if s.id == "fineweb-2"]
+    assert source.sample["lang_configs"] == {
+        "hi": "hin_Deva",
+        "bn": "ben_Beng",
+        "mr": "mar_Deva",
+        "te": "tel_Telu",
+        "ta": "tam_Taml",
+        "gu": "guj_Gujr",
+        "ur": "urd_Arab",
+        "kn": "kan_Knda",
+        "or": "ory_Orya",
+        "ml": "mal_Mlym",
+        "pa": "pan_Guru",
+        "as": "asm_Beng",
+    }

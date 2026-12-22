@@ -32,7 +32,7 @@ SPDX_IDS = frozenset(
     }
 )
 SAMPLE_REQUIRED = frozenset({"config", "split", "text_field"})
-SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files"})
+SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs"})
 
 _ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
 _LICENSE_REF = re.compile(r"LicenseRef-[A-Za-z0-9.-]+")
@@ -52,7 +52,7 @@ class Source:
     reason: str
     course_ref: str | None
     languages: tuple[str, ...]
-    sample: dict | None  # config, split, text_field, and optionally lang_field, data_files
+    sample: dict | None  # config, split, text_field, and optionally lang_field, data_files, lang_configs
 
 
 def load_registry(path: Path) -> list[Source]:
@@ -95,6 +95,12 @@ def _sample_errors(source: Source) -> list[str]:
     for key in ("config", "lang_field"):
         if sample.get(key) is not None and not isinstance(sample[key], str):
             errors.append(f"sample {key} must be a string or null")
+    if "lang_configs" in sample:
+        configs = sample["lang_configs"]
+        if not isinstance(configs, dict) or not all(isinstance(v, str) and v for pair in configs.items() for v in pair):
+            errors.append("sample lang_configs must map language codes to config names")
+        if "data_files" in sample:
+            errors.append("sample cannot have both data_files and lang_configs")
     return errors
 
 

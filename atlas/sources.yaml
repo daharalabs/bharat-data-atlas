@@ -77,7 +77,23 @@
     errors are possible.
   course_ref: transcript L320, 446, 457, 547; widgets 11, 14
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, ne]
-  sample: {config: hin_Deva, split: train, text_field: text}
+  sample:
+    config: hin_Deva
+    split: train
+    text_field: text
+    lang_configs:
+      hi: hin_Deva
+      bn: ben_Beng
+      mr: mar_Deva
+      te: tel_Telu
+      ta: tam_Taml
+      gu: guj_Gujr
+      ur: urd_Arab
+      kn: kan_Knda
+      or: ory_Orya
+      ml: mal_Mlym
+      pa: pan_Guru
+      as: asm_Beng
 - id: madlad-400
   name: MADLAD-400
   url: https://huggingface.co/datasets/allenai/MADLAD-400
