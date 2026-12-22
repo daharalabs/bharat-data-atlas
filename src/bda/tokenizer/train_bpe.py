@@ -3,26 +3,36 @@ r"""Byte-level BPE on the tokenizer corpus, in which no token crosses two script
 Text is normalised to NFC, cut into pieces by one regular expression, and each piece is turned into bytes. BPE never
 merges across pieces, so what a piece may hold is what a token may hold.
 
-The expression (``SPLIT_PATTERN``) is GPT-4's split, changed for Indic text. In Oniguruma's syntax, with ``S`` one
-script, ``join = \p{Inherited}[\p{Common}&&[\p{L}\p{M}]]`` and
-``prefix = (?:(?![\r\n\p{L}\p{M}\p{N}])\p{Common})?+``, it is these alternatives, in order::
+The expression (``SPLIT_PATTERN``) is GPT-4's split, changed for Indic text. In Oniguruma's syntax, with
+``<script>`` one script of ``SCRIPTS`` and::
 
-    '(?i:[sdmt]|ll|ve|re)                                          English contractions
-    prefix (?: [\p{S}&&\P{N}][[\p{S}&&\P{N}]join]*+                a word of one script, for each S in SCRIPTS
-             | [\p{Common}&&[\p{L}\p{M}]][join]*+ )                a word of letters that belong to no script
-    \p{N}                                                          one digit
-     ?[[\p{Common}\p{Inherited}]&&[^\s\p{L}\p{N}]]++[\r\n]*        punctuation, symbols, emoji
+    join        = \p{Inherited}[\p{Common}&&[\p{L}\p{M}]]
+    prefix      = (?:(?![\r\n\p{L}\p{M}\p{N}])\p{Common})?+
+    word        = [\p{<script>}&&\P{N}&&\P{P}]
+    mark        = [[\p{Common}\p{Inherited}]&&[^\s\p{L}\p{N}]]        punctuation and symbols of no script
+    script_mark = [\p{<script>}&&[\p{P}\p{S}]]                        punctuation and symbols of one script
+
+it is these alternatives, in order::
+
+    '(?i:[sdmt]|ll|ve|re)                             English contractions
+    prefix (?: word[word join]*+                      a word of one script, for each script
+             | [\p{Common}&&[\p{L}\p{M}]][join]*+ )   a word of letters that belong to no script
+    \p{N}                                             one digit
+     ?(?: mark*+ script_mark [script_mark mark]*+     punctuation and symbols of one script, for each script
+        | mark++ )[\r\n]*                             punctuation, symbols and emoji of no script
     \s*[\r\n]
     \s+(?!\S)
     \s+
-    [\s\S]                                                         anything else, one character at a time
+    [\s\S]                                            anything else, one character at a time
 
 What differs from GPT-4's:
 
 * A word takes its combining marks and joiners (matras, virama, harakat, ZWJ, ZWNJ), which ``\p{L}`` leaves out.
 * A word has the letters, marks and symbols of one script, so "AIकी" is two pieces.
-* The one character a word or a punctuation run may start with (a space, a bracket) is of the Common script, so a
-  symbol of one script (the Bengali taka sign, the Devanagari abbreviation sign) does not join another's word.
+* No punctuation is part of a word, also not one that belongs to a script (the Urdu full stop, the Devanagari
+  abbreviation sign): it goes with the punctuation around it, up to the punctuation of a second script.
+* The one character a word may start with (a space, a bracket) is of the Common script, so a symbol of one script
+  (the Bengali taka sign) does not join another's word.
 * A digit is a piece by itself.
 * A script that is not in ``SCRIPTS``, and a character newer than Oniguruma's Unicode tables, is a piece per
   character: its tokens never go beyond one character.
@@ -57,14 +67,19 @@ SCRIPTS = (  # noqa: SIM905 - one string reads better than a hundred-item list
 def _split_pattern() -> str:
     join = r"\p{Inherited}[\p{Common}&&[\p{L}\p{M}]]"
     prefix = r"(?:(?![\r\n\p{L}\p{M}\p{N}])\p{Common})?+"
-    own = [rf"[\p{{{script}}}&&\P{{N}}]" for script in SCRIPTS]
+    own = [rf"[\p{{{script}}}&&\P{{N}}&&\P{{P}}]" for script in SCRIPTS]
     words = [rf"{chars}[{chars}{join}]*+" for chars in own]
     words.append(rf"[\p{{Common}}&&[\p{{L}}\p{{M}}]][{join}]*+")
+    mark = r"[[\p{Common}\p{Inherited}]&&[^\s\p{L}\p{N}]]"
+    script_marks = [rf"[\p{{{script}}}&&[\p{{P}}\p{{S}}]]" for script in SCRIPTS]
+    runs = [rf"{mark}*+{chars}[{chars}{mark}]*+" for chars in script_marks]
+    # tried only when a mark of some script comes next, so that other punctuation does not go through them all
+    ahead = rf"(?={mark}*+[^\p{{Common}}\p{{Inherited}}\s\p{{L}}\p{{N}}])"
     return "|".join([
         r"'(?i:[sdmt]|ll|ve|re)",
         rf"{prefix}(?:{'|'.join(words)})",
         r"\p{N}",
-        r" ?[[\p{Common}\p{Inherited}]&&[^\s\p{L}\p{N}]]++[\r\n]*",
+        rf" ?(?:{ahead}(?:{'|'.join(runs)})|{mark}++)[\r\n]*",
         r"\s*[\r\n]",
         r"\s+(?!\S)",
         r"\s+",

@@ -28,7 +28,7 @@ def merges(path) -> list:
 
 
 def test_truncation_equals_direct_training(trained, held_out, tmp_path):
-    """The prefix property: it holds with the pinned ``tokenizers``, ties included.
+    """The prefix property: it holds, ties included (tested with ``tokenizers`` 0.23.3).
 
     If a new version breaks it, Task 11 has to train every vocabulary size by itself.
     """

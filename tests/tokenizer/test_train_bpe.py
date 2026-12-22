@@ -46,7 +46,19 @@ def test_specials():
     ("2024 में", ["2", "0", "2", "4", " में"]),
     ("१२३", ["१", "२", "३"]),
     ("क्\u200dषत्रिय", ["क्\u200dषत्रिय"]),  # ZWJ, virama and matras stay in the word
-    ("مَیں ہوں۔", ["مَیں", " ہوں۔"]),  # the harakat is of the Inherited script
+    ("مَیں ہوں۔", ["مَیں", " ہوں", "۔"]),  # the harakat is of the Inherited script
+    # punctuation that belongs to a script is never part of a word
+    ("ہے۔", ["ہے", "۔"]),
+    ("پاکستان۔اور", ["پاکستان", "۔", "اور"]),
+    ("۵۰٪ ۔", ["۵", "۰", "٪", " ۔"]),
+    ("डॉ॰ शर्मा", ["डॉ", "॰", " शर्मा"]),
+    ("ᱚ᱾", ["ᱚ", "᱾"]),
+    ('ہے۔"\nاور', ["ہے", '۔"\n', "اور"]),  # a run of punctuation takes the common marks with it
+    (' "۔', [' "۔']),
+    ("۔॰!", ["۔", "॰!"]),  # but not the punctuation of a second script
+    # ZWNJ and ZWJ stay inside a word
+    ("क्\u200cषत्रिय می\u200cروم", ["क्\u200cषत्रिय", " می\u200cروم"]),
+    ("র\u200d্যাব", ["র\u200d্যাব"]),
     ("৳ab ॰x", ["৳", "ab", " ॰", "x"]),  # symbols that belong to a script do not reach the next word
     ("π≈3.14 αβ汉字ᱚᱞ", ["π", "≈", "3", ".", "1", "4", " αβ", "汉字", "ᱚᱞ"]),
     ("it's\n    x", ["it", "'s", "\n", "   ", " x"]),
