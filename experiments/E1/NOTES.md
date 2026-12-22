@@ -2,7 +2,7 @@
 
 **Setup:** duplicate, script, PII, benchmark-overlap and lexical audits of streamed samples of the green and amber
 sources in `atlas/sources.yaml`; at most 20M characters per (source, language); revisions pinned in the registry;
-tokenizer: none; Apple M6, 32 GB, on battery; 23 Dec 2026. Every number below is `measured` unless tagged otherwise.
+tokenizer: none; Apple M6, 32 GB, on battery; 23 Dec 2026 IST (cards and manifests carry the UTC date, 22 Dec). Every number below is `measured` unless tagged otherwise.
 
 ```
 experiments/E1/run.sh          # builds the benchmark index, samples and audits (resumes), rewrites cards and figure
@@ -35,6 +35,9 @@ Results: `results/audits.json` (what the cards and `figures/atlas_map_*.svg` are
 - **Translationese signals:** type-token ratio and unigram entropy over the first 100,000 words. Compare within one
   language only. LaBSE matching is left to E5.
 - **Clean characters:** characters left after dropping near duplicates and documents with a benchmark hit.
+
+The run took under an hour of wall time and about 15 GB of download. `indiccorp-v2` was sampled with the `datasets`
+text reader; the sampler now decodes text files itself, so a fresh run may draw different IndicCorp documents.
 
 ## Results by source
 

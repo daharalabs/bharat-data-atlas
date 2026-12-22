@@ -6,7 +6,7 @@ import pyarrow.parquet as pq
 
 from bda.atlas.registry import Source
 from bda.audit.contam import NgramIndex
-from bda.audit.run import PLAN_LANGS, audit_sample, plan_pairs
+from bda.audit.run import PLAN_LANGS, _same_settings, audit_sample, plan_pairs
 
 SENTENCE = "one two three four five six seven eight nine ten eleven twelve thirteen"
 SOURCE = Source(
@@ -55,3 +55,12 @@ def test_plan_pairs_takes_the_plan_languages_a_source_can_select():
     by_field = replace(SOURCE, languages=("en", "hi"), sample={**SOURCE.sample, "lang_field": "language"})
     assert plan_pairs(by_field) == ["hi", "en"]
     assert sorted(PLAN_LANGS) == sorted(["as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "or", "pa", "ta", "te", "ur"])
+
+
+def test_a_sample_from_another_revision_or_cap_is_not_reused(tmp_path):
+    manifest = tmp_path / "m.json"
+    manifest.write_text(json.dumps({"max_chars": 10, "revision": "a" * 40}))
+    pinned = replace(SOURCE, sample={**SOURCE.sample, "revision": "a" * 40})
+    assert _same_settings(manifest, pinned, 10)
+    assert not _same_settings(manifest, pinned, 11)
+    assert not _same_settings(manifest, replace(SOURCE, sample={**SOURCE.sample, "revision": "b" * 40}), 10)

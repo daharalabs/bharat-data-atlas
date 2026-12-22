@@ -116,6 +116,13 @@ def _write_json(path: Path, value: object) -> None:
     tmp.replace(path)
 
 
+def _same_settings(manifest: Path, src: Source, max_chars: int) -> bool:
+    """Whether the sample on disk was drawn with this cap and, if the registry pins one, this revision."""
+    record = json.loads(manifest.read_text(encoding="utf-8"))
+    pinned = src.sample.get("revision")
+    return record["max_chars"] == max_chars and (pinned is None or record["revision"] == pinned)
+
+
 def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
     """Sample (unless a sample of the same settings is there) and audit one pair."""
     stem = _stem(src.id, lang)
@@ -124,7 +131,7 @@ def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
     buffer = SHUFFLE_BUFFERS.get(src.id)
     started = time.monotonic()
     try:
-        if not (parquet.exists() and manifest.exists() and json.loads(manifest.read_text())["max_chars"] == args.max_chars):
+        if not (parquet.exists() and manifest.exists() and _same_settings(manifest, src, args.max_chars)):
             sample_source(src, samples, lang=lang, max_chars=args.max_chars, shuffle_buffer=buffer)
         sampled = time.monotonic()
         audit = audit_sample(parquet, src, NgramIndex.load(args.index))
