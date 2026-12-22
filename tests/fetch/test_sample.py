@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import re
@@ -20,7 +21,8 @@ from bda.fetch import sample as sampler
 from bda.fetch.sample import read_sample, sample_source
 
 COLUMNS = ["doc_id", "text", "source_id", "lang"]
-MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "rows", "chars", "sha256", "seed", "created_utc"}
+MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "config", "split", "lang", "max_chars", "max_docs"}
+MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc"}
 REV = "0123456789abcdef0123456789abcdef01234567"
 TEXTS = [f"document number {i:03d}" for i in range(200)]
 
@@ -86,12 +88,15 @@ def fake_hub(monkeypatch):
 
     def builder(hf_id, config, *, revision):
         calls.append((hf_id, config, revision))
-        rows = [{"text": f"{config} one"}, {"text": f"{config} two"}]
-        files = [f"hf://datasets/{hf_id}@{revision}/data/{config}/train/000.parquet"]
-        return SimpleNamespace(
-            config=SimpleNamespace(data_files={"train": files}),  # not parquet: streamed by datasets
-            as_streaming_dataset=lambda split: datasets.IterableDataset.from_generator(lambda: iter(rows)),
-        )
+        root = f"hf://datasets/{hf_id}@{revision}/data/{config}"
+        files = {split: [f"{root}/{split}/000.parquet"] for split in ("train", "hin", "ben")}
+
+        def stream(split):
+            rows = [{"text": f"{config} {split} one"}, {"text": f"{config} {split} two"}]
+            return datasets.IterableDataset.from_generator(lambda: iter(rows))
+
+        # not a parquet config: streamed by datasets
+        return SimpleNamespace(config=SimpleNamespace(data_files=files), as_streaming_dataset=stream)
 
     monkeypatch.setattr(sampler, "HfApi", Api)
     monkeypatch.setattr(sampler, "load_dataset_builder", builder)
@@ -125,6 +130,8 @@ def test_columns_and_manifest(tmp_path, no_hub):
     assert manifest["files"] == ["fixture.parquet"]  # no absolute paths: manifests are committed
     assert manifest["rows"] == 200
     assert manifest["chars"] == sum(map(len, TEXTS))
+    assert (manifest["config"], manifest["split"], manifest["lang"]) == (None, "train", None)
+    assert (manifest["max_chars"], manifest["max_docs"]) == (200_000_000, None)
     assert datetime.fromisoformat(manifest["created_utc"]).utcoffset().total_seconds() == 0
     assert sorted(p.name for p in (tmp_path / "out").iterdir()) == ["alpha.manifest.json", "alpha.parquet"]
 
@@ -155,6 +162,24 @@ def test_every_data_file_is_read(tmp_path, no_hub):
     assert sorted(table["text"].to_pylist()) == ["a0", "a1", "a2", "b0", "b1", "b2"]
 
 
+def test_first_rows_do_not_need_the_whole_row_group(tmp_path, monkeypatch):
+    # sangraha keeps about 150,000 rows in one row group: 390 MB of text, fetched whole before the first row
+    path = tmp_path / "one-group.parquet"
+    texts = [hashlib.sha256(str(i).encode()).hexdigest() * 2 for i in range(50_000)]
+    pq.write_table(pa.table({"text": texts}), path, row_group_size=len(texts))
+    read = []
+
+    class Counting(io.FileIO):
+        def read(self, size=-1):
+            data = super().read(size)
+            read.append(len(data))
+            return data
+
+    monkeypatch.setattr(sampler.fsspec, "open", lambda name, mode: Counting(name))
+    assert next(sampler._parquet_rows([str(path)], ("text",))) == {"text": texts[0]}
+    assert sum(read) < path.stat().st_size / 2
+
+
 def test_doc_id_stable(tmp_path, no_hub):
     table = read_sample(sample_source(local(tmp_path), tmp_path / "out", max_docs=5))
     for doc_id, text in zip(table["doc_id"].to_pylist(), table["text"].to_pylist()):
@@ -178,7 +203,8 @@ def test_lang_field_filters_rows(tmp_path, no_hub):
     table = read_sample(path)
     assert sorted(table["text"].to_pylist()) == ["b", "d"]
     assert table["lang"].to_pylist() == ["bn", "bn"]
-    assert manifest_of(path)["rows"] == 2
+    manifest = manifest_of(path)
+    assert (manifest["rows"], manifest["lang"], manifest["split"]) == (2, "bn", "train")
 
 
 def test_no_matching_rows_is_an_error(tmp_path, no_hub):
@@ -192,9 +218,10 @@ def test_lang_configs_pick_the_config(tmp_path, fake_hub):
     src = make({"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": {"bn": "ben_Beng"}})
     path = sample_source(src, tmp_path, lang="bn")
     assert fake_hub == [("org/alpha", "ben_Beng", REV)]
-    assert sorted(read_sample(path)["text"].to_pylist()) == ["ben_Beng one", "ben_Beng two"]
+    assert sorted(read_sample(path)["text"].to_pylist()) == ["ben_Beng train one", "ben_Beng train two"]
     manifest = manifest_of(path)
     assert manifest["revision"] == REV
+    assert (manifest["config"], manifest["split"], manifest["lang"]) == ("ben_Beng", "train", "bn")
     assert manifest["files"] == ["data/ben_Beng/train/000.parquet"]
 
 
@@ -208,6 +235,31 @@ def test_lang_missing_from_lang_configs(tmp_path, fake_hub):
     src = make({"config": "hin_Deva", "split": "train", "text_field": "text", "lang_configs": {"bn": "ben_Beng"}})
     with pytest.raises(ValueError, match=r"alpha.*'ta'"):
         sample_source(src, tmp_path / "out", lang="ta")
+    assert fake_hub == []
+    assert not (tmp_path / "out").exists()
+
+
+def test_lang_splits_pick_the_split(tmp_path, fake_hub):
+    src = make({"config": "verified", "split": "hin", "text_field": "text", "lang_splits": {"bn": "ben"}})
+    path = sample_source(src, tmp_path, lang="bn", max_chars=1000, max_docs=2)
+    assert sorted(read_sample(path)["text"].to_pylist()) == ["verified ben one", "verified ben two"]
+    manifest = manifest_of(path)
+    assert manifest["files"] == ["data/verified/ben/000.parquet"]
+    assert (manifest["config"], manifest["split"], manifest["lang"]) == ("verified", "ben", "bn")
+    assert (manifest["max_chars"], manifest["max_docs"]) == (1000, 2)
+
+
+def test_lang_missing_from_lang_splits(tmp_path, fake_hub):
+    src = make({"config": "verified", "split": "hin", "text_field": "text", "lang_splits": {"bn": "ben"}})
+    with pytest.raises(ValueError, match=r"alpha.*'ta'"):
+        sample_source(src, tmp_path / "out", lang="ta")
+    assert fake_hub == []
+
+
+def test_lang_without_mapping_raises(tmp_path, fake_hub):
+    src = make({"config": "indic", "split": "hin", "text_field": "text"})
+    with pytest.raises(ValueError, match=r"alpha.*'bn'"):
+        sample_source(src, tmp_path / "out", lang="bn")
     assert fake_hub == []
     assert not (tmp_path / "out").exists()
 
@@ -241,7 +293,7 @@ def failing_stream(monkeypatch):
         raise ConnectionError("network dropped")
 
     stream = datasets.IterableDataset.from_generator(rows)
-    monkeypatch.setattr(sampler, "_open_stream", lambda src, config, columns: (stream, REV, []))
+    monkeypatch.setattr(sampler, "_open_stream", lambda src, config, split, columns: (stream, REV, []))
     monkeypatch.setattr(sampler, "SHUFFLE_BUFFER", 10)  # so that rows reach the file before the failure
 
 
