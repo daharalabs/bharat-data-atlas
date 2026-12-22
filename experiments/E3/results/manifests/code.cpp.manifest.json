@@ -1,0 +1,62 @@
+{
+  "hf_id": "codeparrot/github-code-clean",
+  "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+  "seed": 1234,
+  "docs_wanted": 500,
+  "licences_kept": [
+    "apache-2.0",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "cc0-1.0",
+    "isc",
+    "mit",
+    "unlicense"
+  ],
+  "markup_skipped": [
+    "<?xml",
+    "<!DOCTYPE",
+    "<TS "
+  ],
+  "source_id": "github-code-clean",
+  "language": "C++",
+  "candidates": 7045,
+  "repos": 435,
+  "licence_counts": {
+    "apache-2.0": 133,
+    "bsd-2-clause": 16,
+    "bsd-3-clause": 165,
+    "cc0-1.0": 1,
+    "isc": 4,
+    "mit": 175,
+    "unlicense": 6
+  },
+  "chars": 5562516,
+  "comment_char_share": 0.2062,
+  "row_groups_read": 21,
+  "files": [
+    "data/train-00812-of-00880.parquet",
+    "data/train-00453-of-00880.parquet",
+    "data/train-00176-of-00880.parquet",
+    "data/train-00503-of-00880.parquet",
+    "data/train-00382-of-00880.parquet",
+    "data/train-00857-of-00880.parquet",
+    "data/train-00523-of-00880.parquet",
+    "data/train-00243-of-00880.parquet",
+    "data/train-00350-of-00880.parquet",
+    "data/train-00838-of-00880.parquet",
+    "data/train-00170-of-00880.parquet",
+    "data/train-00699-of-00880.parquet",
+    "data/train-00159-of-00880.parquet",
+    "data/train-00874-of-00880.parquet",
+    "data/train-00548-of-00880.parquet",
+    "data/train-00223-of-00880.parquet",
+    "data/train-00440-of-00880.parquet",
+    "data/train-00662-of-00880.parquet",
+    "data/train-00829-of-00880.parquet",
+    "data/train-00026-of-00880.parquet",
+    "data/train-00849-of-00880.parquet"
+  ],
+  "rows": 500,
+  "sha256": "41fd05dbb0e8d47acb71e55ba9bba7067f9d7bab7e849069e6cab3c86b0924fb",
+  "created_utc": "2026-12-22T11:20:43+00:00"
+}

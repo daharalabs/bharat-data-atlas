@@ -1,0 +1,15 @@
+{
+  "hf_id": "openai/openai_humaneval",
+  "revision": "7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544",
+  "files": [
+    "openai_humaneval/test-00000-of-00001.parquet"
+  ],
+  "fields": [
+    "prompt",
+    "canonical_solution"
+  ],
+  "rows": 164,
+  "chars": 103560,
+  "file_sha256": "2f2871a15fbc95b6c683043359f4ed8e144c5a1c4f24f25f66bc51f598dfcfb6",
+  "use": "measurement only, evaluation set"
+}
