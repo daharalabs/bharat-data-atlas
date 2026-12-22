@@ -78,9 +78,12 @@ never the text.
 
   - **`github-code-clean` already applies the line-length and alphanumeric filters**, so they drop nothing here.
   - Bundle signatures: `__webpack_require__`, `webpackBootstrap`, `require=(function`, `(function(f){if(typeof exports`,
-    `typeof require=="function"&&require` and `map of requireuires` (browserify's two preludes); `!function(e){`
+    `typeof require=="function"&&require` and `map of requireuires`; `!function(e){`
     followed by a module map; and a `.js` file opening with a `/*!` banner that has more than 5 unindented `define(` or
     `require(` calls. The list is `FILTERS` in `src/bda/tokenizer/e3.py`.
+  - The last two strings match browserify's older minified prelude (`browser-pack` 6.0.2 and earlier) and its
+    unminified prelude. The 6.1.0 minified form (`"function"==typeof require&&require`) is not matched; no sampled
+    file contains it (`measured`).
   - These are heuristics: a concatenated script without any of the signatures still passes.
 - **finemath and peS2o are not uniform samples**: the Task 5 sampler reads the starts of a few files through a
   10,000-document shuffle buffer. In peS2o, 1,162 of the 2,000 documents are under 3,000 characters (`measured`,
@@ -110,7 +113,8 @@ row, not down a column.
 
 **Note.** The pooled code level depends on which files the filters let in and on comments (o200k 1.57, 1.31 without
 them). It does not hang on a few large files: without the 10 largest of each language it is still 1.57. The order of
-the tokenizers is the same in all three. All `measured`. finemath and peS2o are not uniform samples of their datasets.
+the tokenizers is the same in all three, except that gemma-4 and sarvam-30b (within 0.0003 tokens per lexeme of each
+other) swap when comments are removed. All `measured`. finemath and peS2o are not uniform samples of their datasets.
 
 ![Tokens per unit by domain](../../figures/e3_domain_light.svg)
 
