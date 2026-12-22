@@ -65,6 +65,20 @@ def test_code_units_keep_operator_lexemes_whole():
     assert count_units("a==b!=c&&d+=1", "code", lexer="javascript") == 9
 
 
+@pytest.mark.parametrize(
+    ("source", "lexer", "units"),
+    [("=>", "javascript", 1), ("...", "javascript", 1), ("->", "rust", 1), ("a::B", "rust", 3)],
+)
+def test_code_units_keep_punctuation_typed_operators_whole(source, lexer, units):
+    """pygments types =>, ..., -> and :: as punctuation, but each is one lexeme (Rust "::" only in context)."""
+    assert count_units(source, "code", lexer=lexer) == units
+
+
+def test_json_units_split_merged_brackets_and_separators():
+    """Compact JSON { "a" : { } } lexes as { | "a" | :{}} and counts 6."""
+    assert count_units('{"a":{}}', "json") == 6
+
+
 def test_json_units():
     """{ "name" : "get_weather" , "arguments" : { "city" : "Pune" } }
 

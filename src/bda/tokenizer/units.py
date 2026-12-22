@@ -1,8 +1,10 @@
 """Fertility units: what a token count is divided by. All units are counted on NFC text.
 
-For ``code`` and ``json``, spacing between punctuation marks does not change the count. Some pygments
-tokens that are not punctuation can still depend on it: "@name" is one token, "@ name" two, and a
-whole Rust "#[...]" attribute is one.
+For ``code`` and ``json``, spacing between brackets and separators does not change the count.
+
+Known limit: decorators, annotations and attributes are pygments tokens of their own, so their count can
+still depend on spacing. "@name" is one unit and "@ name" two (Python, Java), and a Rust "#[derive(Debug)]"
+is fewer units than "# [ derive ( Debug ) ]".
 """
 import unicodedata
 
@@ -17,6 +19,8 @@ UNIT_KINDS = ("word", "faithful", "code", "latex", "json")
 # or any other single character that is neither space nor a format character.
 _FAITHFUL = regex.compile(r"[\p{L}\p{M}\p{N}\u200c\u200d]+|[^\s\p{L}\p{M}\p{N}\p{Cf}]")
 _JOINERS = "\u200c\u200d"
+# brackets and separators, which lexers may merge when they touch
+_SPLITTABLE = frozenset("()[]{},;:")
 # a command, an escaped character, a word, a number, or any other single non-space character
 _LATEX = regex.compile(r"\\[A-Za-z]+|\\.|[A-Za-z]+|\d+(?:\.\d+)?|[^\sA-Za-z\d]")
 
@@ -44,13 +48,17 @@ def count_units(text: str, kind: str, *, lexer: str | None = None) -> int:
 
 
 def _count_lexemes(text: str, lexer) -> int:
-    """pygments' tokens, except that each punctuation character counts on its own.
+    """pygments' tokens, except that merged brackets and separators count one each.
 
-    Lexers merge adjacent punctuation ("}}" or ":{" in JSON, "]]" in C) into one token only when
-    nothing separates it, so counting such tokens as one would make the total depend on spacing.
+    Lexers merge adjacent ones ("}}" or ":{" in JSON, "]]" in C) into one token only when nothing
+    separates them, so counting such a token as one would make the total depend on spacing. Other
+    punctuation ("=>", "...", "->", "::") is a single lexeme and stays one unit.
     """
     count = 0
     for kind, value in lexer.get_tokens(text):
-        if value.strip():
-            count += sum(not char.isspace() for char in value) if kind in Punctuation else 1
+        chars = "".join(value.split())
+        if not chars:
+            continue
+        split = kind in Punctuation and chars != "::" and _SPLITTABLE.issuperset(chars)
+        count += len(chars) if split else 1
     return count
