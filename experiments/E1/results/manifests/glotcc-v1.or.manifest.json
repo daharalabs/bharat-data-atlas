@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/ory-Orya/ory-Orya_0.parquet"
+  ],
+  "config": "ory-Orya",
+  "split": "train",
+  "lang": "or",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 6711,
+  "chars": 19998461,
+  "sha256": "420b9f3f064f8d680f3c74542c39a244ddd233dcd5947429e3ae4a19ef4c767b",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:07:51+00:00"
+}

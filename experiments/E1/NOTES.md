@@ -11,7 +11,7 @@ experiments/E1/run.sh          # builds the benchmark index, samples and audits 
 Results: `results/audits.json` (what the cards and `figures/atlas_map_*.svg` are built from), `results/summary.csv`
 (one row per audited pair), `results/manifests/` (sample sha256, rows, revision), `results/bench_index.json`.
 
-**94 of 141 (source, language) pairs audited, from 21 of 32 sampleable sources, 1.86B characters.**
+**104 of 141 (source, language) pairs audited, from 22 of 32 sampleable sources, 2.06B characters.**
 
 ## Method
 
@@ -48,16 +48,17 @@ Rates are pooled over the source's audited languages.
 | finephrase | 1 | 4,325 | 20.0 | 100.0 | 0.00 | 0.00 | 0.046 | 0.25 | 9.46 | 0.000 | 0.000 |
 | fineweb-2 | 12 | 91,351 | 239.9 | 97.5 | 0.00 | 0.00 | 0.003 | 3.83 | 4.69 | 0.029 | 0.013 |
 | fineweb-edu | 1 | 3,943 | 20.0 | 100.0 | 0.00 | 0.00 | 0.000 | 0.50 | 5.15 | 0.000 | 0.000 |
-| glotcc-v1 | 10 | 41,807 | 199.8 | 97.3 | 1.83 | 2.98 | 0.007 | 7.30 | 13.69 | 0.045 | 0.020 |
+| glotcc-v1 | 13 | 56,110 | 259.8 | 97.3 | 1.68 | 2.64 | 0.005 | 7.29 | 13.62 | 0.035 | 0.015 |
 | gsm8k | 1 | 7,473 | 1.8 | 100.0 | 0.00 | 0.01 | 0.054 | 0.00 | 0.00 | 0.000 | 0.000 |
 | helpsteer3 | 1 | 10,291 | 20.0 | 100.0 | 21.52 | 21.62 | 0.058 | 0.05 | 9.45 | 0.100 | 0.000 |
 | indiccorp-v2 | 11 | 837,835 | 220.0 | 99.5 | 0.84 | 0.97 | 0.000 | 1.81 | 0.41 | 0.009 | 0.009 |
 | ling-coder-dpo | 1 | 14,358 | 20.0 | 99.8 | 4.23 | 4.48 | 0.049 | 0.20 | 0.05 | 0.150 | 0.000 |
 | magicoder-oss-instruct | 1 | 19,404 | 20.0 | 100.0 | 0.00 | 0.02 | 0.010 | 0.25 | 9.45 | 0.150 | 0.000 |
+| nemotron-indic-specialized | 4 | 16,335 | 80.0 | 87.5 | 0.00 | 0.00 | 0.024 | 0.43 | 0.65 | 0.113 | 0.000 |
 | numinamath-cot | 1 | 17,183 | 20.0 | 99.9 | 0.05 | 0.06 | 0.012 | 1.05 | 0.00 | 0.300 | 0.000 |
 | open-web-math | 1 | 2,553 | 20.0 | 99.9 | 0.00 | 0.00 | 0.118 | 0.60 | 7.50 | 0.250 | 0.000 |
 | opencodereasoning-2 | 1 | 569 | 20.0 | 100.0 | 0.00 | 0.00 | 0.000 | 0.55 | 4.26 | 0.150 | 0.000 |
-| pralekha | 3 | 18,667 | 60.0 | 96.0 | 9.02 | 9.81 | 0.000 | 1.35 | 1.77 | 0.000 | 0.000 |
+| pralekha | 6 | 41,218 | 120.0 | 97.1 | 9.70 | 10.46 | 0.000 | 1.30 | 1.50 | 0.000 | 0.000 |
 | refinedweb | 1 | 7,958 | 20.0 | 100.0 | 0.00 | 0.00 | 0.013 | 3.30 | 21.80 | 0.750 | 0.000 |
 | sangraha-synthetic | 12 | 70,670 | 239.7 | 99.8 | 0.06 | 0.36 | 0.040 | 0.01 | 0.00 | 0.000 | 0.000 |
 | sangraha-unverified | 7 | 55,226 | 140.0 | 98.2 | 0.00 | 0.00 | 0.005 | 1.14 | 1.76 | 0.007 | 0.007 |
@@ -97,16 +98,15 @@ Rates are pooled over the source's audited languages.
 |---|---|---|
 | dolmino-mix | en | sampling failed (CastError) |
 | aya-dataset | hi, bn, mr, te, ta, gu, ur, kn, ml, pa, en | pending: not reached in this run |
-| glotcc-v1 | ur, or, as | pending: not reached in this run |
 | hinglish-everyday | all | pending: not reached in this run |
 | indiccorp-v2 | hi | pending: not reached in this run |
 | kanoongpt-case-laws | en | pending: not reached in this run |
 | kanoongpt-legal-documents | en | pending: not reached in this run |
 | lok-sabha-qa | en | pending: not reached in this run |
-| nemotron-indic-specialized | hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as | pending: not reached in this run |
+| nemotron-indic-specialized | mr, ta, gu, ur, or, ml, pa, as | pending: not reached in this run |
 | nemotron-personas-india | hi, en | pending: not reached in this run |
 | openindica-gazetteers | en | pending: not reached in this run |
-| pralekha | bn, te, ta, ur, kn, or, ml, pa, en | pending: not reached in this run |
+| pralekha | ur, kn, or, ml, pa, en | pending: not reached in this run |
 | sansad-debates | hi, en | pending: not reached in this run |
 | ultrafeedback | en | pending: not reached in this run |
 
