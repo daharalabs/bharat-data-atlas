@@ -18,9 +18,11 @@ def fertility(counter: Counter, texts: Iterable[str], kind: str, *, lexer: str |
     """Total tokens over total units (never a mean of per-document ratios).
 
     A document with no units (empty or whitespace only, for example) is skipped: it adds to neither
-    total and is reported in ``skipped``. The tokenizer gets each text as given, so that its own
-    normalisation is part of what is measured; units and ``chars`` are counted on NFC text.
-    With no counted document, ``fertility`` and ``tokens_per_char`` are None.
+    total and is reported in ``skipped``. ``counter.encode_len`` gets the raw text, not an NFC copy,
+    to match the lab's reference measurement and so that the tokenizer's own normalisation is part of
+    what is measured; units and ``chars`` are counted on NFC text.
+    When nothing is counted (no texts, or every one skipped), ``fertility`` and ``tokens_per_char``
+    are None.
     """
     check_kind(kind, lexer)
     tokens = units = chars = docs = skipped = 0

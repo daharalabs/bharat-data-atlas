@@ -1,3 +1,4 @@
+import json
 import unicodedata
 
 import pytest
@@ -18,11 +19,23 @@ def test_faithful_units():
     assert count_units("नमस्ते, दुनिया!", "faithful") == 4
 
 
-def test_faithful_zero_width_joiners_are_their_own_unit():
-    """ZWJ and ZWNJ are format characters (not L, M or N), so the exact regex splits a word at them."""
-    assert count_units("क्\u200dष", "faithful") == 3
-    assert count_units("क्\u200cष", "faithful") == 3
-    assert count_units("क्ष", "faithful") == 1
+def test_faithful_zwnj_does_not_split():
+    """Malayalam for "Tamil Nadu" has a ZWNJ inside one word; ZWJ is the same kind of invisible joiner."""
+    assert count_units("\u0d24\u0d2e\u0d3f\u0d34\u0d4d\u200c\u0d28\u0d3e\u0d1f\u0d4d", "faithful") == 1
+    assert count_units("\u09b0\u200d\u09cd\u09af\u09be\u09ac", "faithful") == 1
+
+
+@pytest.mark.parametrize(
+    ("text", "units"),
+    [
+        ("a \u200c b", 2),  # a joiner on its own
+        ("\u200d\u200c", 0),
+        ("a\u00ad \u200b \ufeffb", 2),  # other format characters on their own
+        ("\U0001f468\u200d\U0001f469", 2),  # emoji joined by ZWJ: the two emoji only
+    ],
+)
+def test_faithful_format_characters_are_never_units(text, units):
+    assert count_units(text, "faithful") == units
 
 
 def test_code_units():
@@ -35,12 +48,36 @@ def test_latex_units():
     assert count_units(r"\frac{a}{b}+12.5=x_1", "latex") == 13
 
 
-def test_json_units():
-    """12, not the 13 of a hand count: pygments' JsonLexer emits the two closing braces as one token.
+def test_code_units_whitespace_invariant():
+    compact = "def f(x,y=[[1],[2]]):\n    return{'a':(x,y)}"
+    spaced = "def f( x , y = [ [ 1 ] , [ 2 ] ] ) :\n        return { 'a' : ( x , y ) }"
+    assert count_units(compact, "code", lexer="python") == count_units(spaced, "code", lexer="python")
 
-    Its tokens are: { | "name" | : | "get_weather" | , | "arguments" | : | { | "city" | : | "Pune" | }}
+
+def test_code_units_merged_brackets_are_split():
+    """The C lexer emits "[[" and "]]" as one token each when the brackets touch, so this needs the split."""
+    assert count_units("[[nodiscard]] int f(void);", "code", lexer="c") == 11
+    assert count_units("[ [ nodiscard ] ] int f ( void ) ;", "code", lexer="c") == 11
+
+
+def test_code_units_keep_operator_lexemes_whole():
+    """a == b != c && d += 1: pygments types these as operators, which are not split."""
+    assert count_units("a==b!=c&&d+=1", "code", lexer="javascript") == 9
+
+
+def test_json_units():
+    """{ "name" : "get_weather" , "arguments" : { "city" : "Pune" } }
+
+    pygments' JsonLexer emits the two closing braces as one token, so punctuation is split per character.
     """
-    assert count_units('{"name": "get_weather", "arguments": {"city": "Pune"}}', "json") == 12
+    assert count_units('{"name": "get_weather", "arguments": {"city": "Pune"}}', "json") == 13
+
+
+def test_json_units_whitespace_invariant():
+    """{ "name" : "f" , "args" : { "d" : [ [ 1 , -2.5e3 ] , [ ] , { } , true , null ] } }: 26 units."""
+    value = {"name": "f", "args": {"d": [[1, -2.5e3], [], {}, True, None]}}
+    dumps = [json.dumps(value, separators=(",", ":")), json.dumps(value), json.dumps(value, indent=2)]
+    assert [count_units(d, "json") for d in dumps] == [29, 29, 29]
 
 
 @pytest.mark.parametrize("kind", UNIT_KINDS)
