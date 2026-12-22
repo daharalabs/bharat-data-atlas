@@ -24,9 +24,9 @@ Run with `bash experiments/E2/run.sh`. It writes `results/fertility.csv`, `resul
 
 - Only `tokenizer.json` is downloaded. None of the Hugging Face repositories was gated on 2026-12-22.
 - `llama-4` comes from the Unsloth mirror, because Meta's repository is gated. On 2026-12-22 the two `tokenizer.json`
-  files had the same sha256.
+  files had the same sha256: `observed (one-off check, not in run.sh)`.
 - `sarvam-30b` and `qwen3.8` are pinned to the commits the lab measured. The newer Sarvam-30B file (`c4565384`) gives
-  the same token totals in all 13 languages.
+  the same token totals in all 13 languages: `observed (one-off check, not in run.sh)`.
 
 ## Reference check
 
@@ -36,7 +36,7 @@ and copied to `reference.json`. The lab measured `google/gemma-4-E4B`; the `goog
 same values.
 
 Outside the automatic check, the same table also reproduces to four decimals for Qwen3.8 and DeepSeek-V4, and the
-`krutrim-2` row here equals its Sarvam-m row in all 12 languages.
+`krutrim-2` row here equals its Sarvam-m row in all 12 languages: `observed (one-off check, not in run.sh)`.
 
 ## Fertility (tokens per whitespace word, lower is better)
 
@@ -84,8 +84,9 @@ English, which is 26.1 to 27.0 tokens per sentence across the eight.
 
 - **FLORES is not all NFC.** NFC changes 1,438 of the 2,009 Assamese sentences, for example. Word counts are the same
   either way. Tokenizers get the text as published, as in the lab. Giving them NFC text instead would change a
-  language's token total by less than 1% (`measured`), except for krutrim-2: Bengali −5.2%, Assamese −3.6% and
-  Punjabi −1.0%.
-- **tokenizers 1.0.** The seven Hugging Face tokenizers give the same totals with tokenizers 1.0.0 (`measured`). The
-  package is pinned below 1.0 because `transformers` 5.27.1, which `mlx-lm` needs, requires a version below 0.24.
+  language's token total by less than 1%, except for krutrim-2: Bengali −5.2%, Assamese −3.6% and Punjabi −1.0%.
+  All figures in this point: `observed (one-off check, not in run.sh)`.
+- **tokenizers 1.0.** The seven Hugging Face tokenizers give the same totals with tokenizers 1.0.0:
+  `observed (one-off check, not in run.sh)`. The package is pinned below 1.0 because `transformers` 5.27.1, which
+  `mlx-lm` needs, requires a version below 0.24.
 - FLORES measures translated news and encyclopaedia sentences, not code, chat or web text.

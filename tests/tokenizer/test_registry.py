@@ -134,6 +134,40 @@ def test_parity_is_tokens_per_sentence_relative_to_english():
     assert [(r["short"], r["tokens_per_sentence"], r["parity"]) for r in out] == [("en", 5.0, 1.0), ("hi", 7.5, 1.5)]
 
 
+def test_parity_rejects_a_language_counted_over_different_sentences():
+    """A skipped sentence would compare a language with English sentences it does not have."""
+    rows = [
+        {"tokenizer": "t", "lang": "eng_Latn", "short": "en", "tokens": 20, "docs": 4, "revision": "r"},
+        {"tokenizer": "t", "lang": "hin_Deva", "short": "hi", "tokens": 30, "docs": 3, "revision": "r"},
+    ]
+    with pytest.raises(ValueError, match="hin_Deva"):
+        e2.parity_rows(rows)
+
+
+def test_main_writes_no_csv_when_a_reference_value_misses(monkeypatch, tmp_path, capsys):
+    """One token per word, so every language has 1.0 tokens per word."""
+    path = tmp_path / "tokenizer.json"
+    _bos_tokenizer().save(str(path))
+    entry = {"kind": "file", "path": str(path), "revision": None}
+    monkeypatch.setitem(TOKENIZERS, "fixture", entry)
+    monkeypatch.setattr(e2, "TOKENIZERS", {"fixture": entry})
+    monkeypatch.setattr(flores, "fetch_flores", lambda root: 2 * len(flores.LANGS))
+    data, exp = tmp_path / "data", tmp_path / "E2"
+    _write_flores(data, {code: (["a a"], ["a"]) for code in flores.LANGS})
+    exp.mkdir()
+    csvs = [exp / "results/fertility.csv", exp / "results/parity.csv"]
+    args = ["--check-reference", "--data", str(data), "--exp", str(exp)]
+
+    (exp / "reference.json").write_text(json.dumps({"values": {"fixture": {"en": 1.0, "hi": 1.0001}}}))
+    assert e2.main(args) == 1
+    assert "MISS fixture hi" in capsys.readouterr().err
+    assert not any(p.exists() for p in csvs)
+
+    (exp / "reference.json").write_text(json.dumps({"values": {"fixture": {"en": 1.0, "hi": 1.0}}}))
+    assert e2.main(args) == 0  # the same run does write once the values agree
+    assert all(p.exists() for p in csvs)
+
+
 @pytest.mark.net
 def test_o200k_counter_has_no_specials_and_a_revision():
     counter = load_counter("o200k")

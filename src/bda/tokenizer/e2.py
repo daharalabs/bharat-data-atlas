@@ -1,6 +1,7 @@
 """E2: tokens per word and tokens per FLORES sentence relative to English, for every registry tokenizer.
 
-``--check-reference`` compares the results with the lab's published rows first and writes nothing if any differs.
+``flores_source.json`` is written as soon as FLORES is verified. ``--check-reference`` then compares the results
+with the lab's published rows, and writes neither CSV if any differs.
 """
 import argparse
 import csv
@@ -44,8 +45,12 @@ def check_reference(rows: list[dict], reference: dict) -> list[tuple]:
 def parity_rows(rows: list[dict]) -> list[dict]:
     """Tokens per sentence, and the same relative to the tokenizer's English (the sentences are parallel)."""
     english = {r["tokenizer"]: r["tokens"] / r["docs"] for r in rows if r["short"] == "en"}
+    sentences = {r["tokenizer"]: r["docs"] for r in rows if r["short"] == "en"}
     out = []
     for r in rows:
+        if r["docs"] != sentences[r["tokenizer"]]:
+            raise ValueError(f"{r['tokenizer']} {r['lang']}: {r['docs']} sentences counted, but "
+                             f"{sentences[r['tokenizer']]} in English, so the two cannot be compared")
         per_sentence = r["tokens"] / r["docs"]
         out.append({"tokenizer": r["tokenizer"], "lang": r["lang"], "short": r["short"], "sentences": r["docs"],
                     "tokens": r["tokens"], "tokens_per_sentence": per_sentence,
