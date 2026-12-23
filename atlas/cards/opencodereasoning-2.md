@@ -24,6 +24,6 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | en | 569 | 19954433 | 35069 | 0.999958 | 0 | 0 | aadhaar: 5.27241, pan: 0, mobile: 19.3322, email: 149.385 | aadhaar: 0.150343, pan: 0, mobile: 0.551256, email: 4.25971 | 0 | 0 | none | 0.024 | 8.2368 | 100000 | 19954433 |
 
-| lang | manifest_sha256 | revision | sample_date |
-|---|---|---|---|
-| en | 13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c | eadf535931451525f3e5621d0f960c240bc62fd9 | 2026-12-22 |
+| lang | manifest_sha256 | revision | sample_date | max_chars |
+|---|---|---|---|---|
+| en | 13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c | eadf535931451525f3e5621d0f960c240bc62fd9 | 2026-12-22 | 20000000 |

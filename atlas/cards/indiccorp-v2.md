@@ -34,18 +34,20 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | pa | 74164 | 19999921 | 270 | 0.99505 | 0.00182029 | 0.00207648 | aadhaar: 0, pan: 0, mobile: 0.229222, email: 0.0809018 | aadhaar: 0, pan: 0, mobile: 0.850003, email: 0.300001 | 0 | 0 | none | 0.151991 | 10.7093 | 99598 | 19991646 |
 | as | 75503 | 19999868 | 265 | 0.995021 | 0.00801293 | 0.00878111 | aadhaar: 0.0132445, pan: 0.0132445, mobile: 0.317868, email: 0.0927115 | aadhaar: 0.0500003, pan: 0.0500003, mobile: 1.20001, email: 0.350002 | 0 | 0 | none | 0.24555 | 12.516 | 100000 | 19944807 |
 
-| lang | manifest_sha256 | revision | sample_date |
-|---|---|---|---|
-| bn | 3aad212e49be0471fa79d7f8e37514c0de584daa7efa11f321b6f9b7f453b263 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| mr | 98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| te | 58a8b5bbd1d3c5207ff7b09cb60fbdff66eb9191a379798c9bf2e83987bae599 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| ta | 58231cef0d689ac9573ee1ea47c1bdd92273ec12909d978e80071e0871c605af | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| gu | 7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| ur | d2e4798cac07b96d6aff4b0a66d4e9d8ab2f6e9fb76158d93e19a2dee76d676f | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| kn | 43ec5672ac6cbb310ecf6ac014442c700eddde2f7459049b3a42466bb44f001f | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| or | 16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| ml | 06dccf6558050d4cac771dd9f5d41a5c6c57e312e115835ab26d933217bca4de | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| pa | 19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
-| as | a58d55c8b03d294bfba12b392a6024f858862a9b1c2a48656d5ddbe593c17cc1 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 |
+| lang | manifest_sha256 | revision | sample_date | max_chars | reader |
+|---|---|---|---|---|---|
+| bn | 3aad212e49be0471fa79d7f8e37514c0de584daa7efa11f321b6f9b7f453b263 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| mr | 98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| te | 58a8b5bbd1d3c5207ff7b09cb60fbdff66eb9191a379798c9bf2e83987bae599 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| ta | 58231cef0d689ac9573ee1ea47c1bdd92273ec12909d978e80071e0871c605af | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| gu | 7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| ur | d2e4798cac07b96d6aff4b0a66d4e9d8ab2f6e9fb76158d93e19a2dee76d676f | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| kn | 43ec5672ac6cbb310ecf6ac014442c700eddde2f7459049b3a42466bb44f001f | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| or | 16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| ml | 06dccf6558050d4cac771dd9f5d41a5c6c57e312e115835ab26d933217bca4de | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| pa | 19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+| as | a58d55c8b03d294bfba12b392a6024f858862a9b1c2a48656d5ddbe593c17cc1 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
+
+Sampled with an older text reader (bn, mr, te, ta, gu, ur, kn, or, ml, pa, as): the sampler now decodes text files itself, so a new sample may hold different documents.
 
 Not sampled, hi: pending: not reached in this run

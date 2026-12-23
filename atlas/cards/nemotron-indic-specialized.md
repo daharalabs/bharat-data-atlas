@@ -27,12 +27,12 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | te | 2856 | 19993983 | 7001 | 0.922503 | 0 | 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | aadhaar: 0, pan: 0, mobile: 0, email: 0 | 15406.2 | 700.28 | MILU-1.5 test | 0.176365 | 11.7664 | 96748 | 19985555 |
 | kn | 3768 | 19999017 | 5308 | 0.90748 | 0 | 0 | aadhaar: 1.59236, pan: 0, mobile: 1.06157, email: 5.30786 | aadhaar: 0.300015, pan: 0, mobile: 0.20001, email: 1.00005 | 2123.14 | 265.393 | MILU-1.5 test | 0.198184 | 11.8563 | 95386 | 19990725 |
 
-| lang | manifest_sha256 | revision | sample_date |
-|---|---|---|---|
-| hi | 1713c5db48aae18e398968bb95eff5daebf6d7234cf3cb534275b3bbe9dea0b3 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 |
-| bn | 006a4eef6c3327e8346e37e74eb7a045ba4148d6b5f5d3b43b47a7972350b14b | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 |
-| te | 85ade81d745361f2db998c6328ae732c8c0ebd44e53a20e82918e74241f0c548 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 |
-| kn | 2694f940be5fcea75a97c726fb0e09669ae0c8144fbf00e028c436b661e3e927 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 |
+| lang | manifest_sha256 | revision | sample_date | max_chars |
+|---|---|---|---|---|
+| hi | 1713c5db48aae18e398968bb95eff5daebf6d7234cf3cb534275b3bbe9dea0b3 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 | 20000000 |
+| bn | 006a4eef6c3327e8346e37e74eb7a045ba4148d6b5f5d3b43b47a7972350b14b | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 | 20000000 |
+| te | 85ade81d745361f2db998c6328ae732c8c0ebd44e53a20e82918e74241f0c548 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 | 20000000 |
+| kn | 2694f940be5fcea75a97c726fb0e09669ae0c8144fbf00e028c436b661e3e927 | 72d7d77ab56569cf0a09069542df42d0a39c6185 | 2026-12-22 | 20000000 |
 
 Not sampled, mr: pending: not reached in this run
 

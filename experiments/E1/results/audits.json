@@ -32,7 +32,8 @@
         "clean_chars": 19687860,
         "manifest_sha256": "84360cc4f3ad7a4156312edaf5d23740c0d77c5caca0bbff3298a9e3c8b729b7",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 7876,
@@ -62,7 +63,8 @@
         "clean_chars": 19997111,
         "manifest_sha256": "d1bf517a1d58fdd397befc555e9f999e5ab11f319ade5ea42720136b48157266",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 9375,
@@ -92,7 +94,8 @@
         "clean_chars": 19999410,
         "manifest_sha256": "414969c7cd76986f5ffdae7eb230385573c3845c57d124b993697827fe0c0d34",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 9892,
@@ -124,7 +127,8 @@
         "clean_chars": 19991598,
         "manifest_sha256": "3dc87c77b920bcff515ff3771a485c727d2347c33c3f044f0e77d7e4b0a71a64",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 7767,
@@ -154,7 +158,8 @@
         "clean_chars": 19998926,
         "manifest_sha256": "ea78137603692bce89c5456a25f275c9eb2765a1c2a9d56b895db2304a7431b1",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 8168,
@@ -184,7 +189,8 @@
         "clean_chars": 19999580,
         "manifest_sha256": "f3dec0ce187c3d93824ea847fd5d0fa59589d1e186e2885155351ad5af764943",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 7435,
@@ -214,7 +220,8 @@
         "clean_chars": 19999727,
         "manifest_sha256": "0360217d52c3f91e249f3d83fb618af165055cf171b9e8c47a054f51bf03f949",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "kn": {
         "docs": 9575,
@@ -244,7 +251,8 @@
         "clean_chars": 19999912,
         "manifest_sha256": "24224ebb42955b0d792c79777ecfb8d50ca893fa62759577c39fd2e9eaafdf56",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "docs": 10601,
@@ -274,7 +282,8 @@
         "clean_chars": 19999886,
         "manifest_sha256": "9ce3129770713042a1bd243bb488cd2f1c3473c263fd1221f55034d3f042791a",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ml": {
         "docs": 10664,
@@ -304,7 +313,8 @@
         "clean_chars": 19999703,
         "manifest_sha256": "3ef64e539efeb13c64f7fb54a3fc39d4309a7d6152485bbef2b1ca1944de62a8",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "pa": {
         "docs": 8365,
@@ -334,7 +344,8 @@
         "clean_chars": 19999184,
         "manifest_sha256": "fad055118ed5cba2b3bdb23770d36fbaff82819f18eb8be4cae201a50f809a07",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "as": {
         "docs": 7032,
@@ -366,7 +377,8 @@
         "clean_chars": 19994222,
         "manifest_sha256": "75fc5267477392b328d3a2ecce34fac1bc442921fe7a650573d0318368cdafda",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "en": {
         "docs": 7373,
@@ -399,7 +411,8 @@
         "clean_chars": 19882567,
         "manifest_sha256": "0c6108f947eacac1481f0bf958fd44d32c68404f6e4da1700ca9a16ab9c13666",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -438,7 +451,8 @@
         "clean_chars": 19905142,
         "manifest_sha256": "7d49e05fff32571d81c09222595fc1a61dbc3e5152e126487eb717ab02826df3",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 9516,
@@ -468,7 +482,8 @@
         "clean_chars": 19999712,
         "manifest_sha256": "21a889e56b21d69546290e3cd1c6da251583801f71a91817de45cd220b64c0ea",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 8568,
@@ -498,7 +513,8 @@
         "clean_chars": 19999795,
         "manifest_sha256": "040edf912e53292140f3c4760902d02993bf9cd1a6d109bd386839ca68d3901b",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 8062,
@@ -530,7 +546,8 @@
         "clean_chars": 19996742,
         "manifest_sha256": "a0f64a73d27ca6a011c549d637e813048afe24d3f25c86152c3ace11ac1b28b8",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 6888,
@@ -560,7 +577,8 @@
         "clean_chars": 19999136,
         "manifest_sha256": "00676c1a14d42cff68ec6aba9075d4db1dfd311788a71e8b452c1d8c44f3bd46",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 8384,
@@ -590,7 +608,8 @@
         "clean_chars": 19998778,
         "manifest_sha256": "dd2877aea375f55cb19a5c8de8a7319d18000a5137e9575fc96a5116b575da7f",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 6081,
@@ -620,7 +639,8 @@
         "clean_chars": 19998000,
         "manifest_sha256": "a7cf971e3baed44f405a160291c090665c22b55d60adc569ae1d8dc413254a59",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -659,7 +679,8 @@
         "clean_chars": 19929680,
         "manifest_sha256": "c8561214c8eb2954d2b4677b6aded7da20656bee480e5692f12f42a2c4897e08",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 6631,
@@ -691,7 +712,8 @@
         "clean_chars": 19987395,
         "manifest_sha256": "e60bb3266b4988fe671b64d6ba2ec4699b49464f98a5b27471f2e799aa3eee0d",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 6344,
@@ -723,7 +745,8 @@
         "clean_chars": 19989350,
         "manifest_sha256": "f423c4f4d477864218b38c757bf2454fc12741fe5892cd84ec4b01658aa2003c",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 6028,
@@ -753,7 +776,8 @@
         "clean_chars": 19977335,
         "manifest_sha256": "67d1e8dc00ca10903ee21012034be374562d12e88f278a1c4b0ccd52d69cd0a1",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 4415,
@@ -783,7 +807,8 @@
         "clean_chars": 19981026,
         "manifest_sha256": "03f47c15c9e00e5fbff7360523f77c027de736c0b04f024d45b71740ede86deb",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 5608,
@@ -815,7 +840,8 @@
         "clean_chars": 19994683,
         "manifest_sha256": "cc613a0b79fb24ea14843a9e381de76ab03c07f8be75ec46a6105b834e9f6af6",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 5649,
@@ -845,7 +871,8 @@
         "clean_chars": 19763693,
         "manifest_sha256": "a545ca43bdb3308736fe717e643eef74ea9c2a6393548b557e64a01aafb4c8a7",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "kn": {
         "docs": 5275,
@@ -877,7 +904,8 @@
         "clean_chars": 19993625,
         "manifest_sha256": "50e12fed3c2e6794bfc8892aa80c678de86bfd43345e8dca5ae863976fec8217",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "docs": 6126,
@@ -909,7 +937,8 @@
         "clean_chars": 19988331,
         "manifest_sha256": "011f190da94c3006d856fdb38040000fe659a47361f6859127cf727e6697668c",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ml": {
         "docs": 6011,
@@ -939,7 +968,8 @@
         "clean_chars": 19975439,
         "manifest_sha256": "38d058a27fdd1cab27304c99251ae364dd6caa57b51f222289e2e30e99491e56",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "pa": {
         "docs": 5918,
@@ -971,7 +1001,8 @@
         "clean_chars": 19982801,
         "manifest_sha256": "a586998af93670c58924fde9f788c456ffdc6c43ddc69e480b0bc3e222db1260",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "as": {
         "docs": 6062,
@@ -1003,7 +1034,8 @@
         "clean_chars": 19987106,
         "manifest_sha256": "7b0b247049091a26506f1a7e8803269441569de858c55ca09cd4cc0c1216ed16",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -1043,7 +1075,9 @@
         "clean_chars": 19989031,
         "manifest_sha256": "3aad212e49be0471fa79d7f8e37514c0de584daa7efa11f321b6f9b7f453b263",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "mr": {
         "docs": 70261,
@@ -1073,7 +1107,9 @@
         "clean_chars": 19957553,
         "manifest_sha256": "98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "te": {
         "docs": 72771,
@@ -1103,7 +1139,9 @@
         "clean_chars": 19823417,
         "manifest_sha256": "58a8b5bbd1d3c5207ff7b09cb60fbdff66eb9191a379798c9bf2e83987bae599",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "ta": {
         "docs": 65683,
@@ -1133,7 +1171,9 @@
         "clean_chars": 19939112,
         "manifest_sha256": "58231cef0d689ac9573ee1ea47c1bdd92273ec12909d978e80071e0871c605af",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "gu": {
         "docs": 80271,
@@ -1163,7 +1203,9 @@
         "clean_chars": 19987812,
         "manifest_sha256": "7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "ur": {
         "docs": 56083,
@@ -1193,7 +1235,9 @@
         "clean_chars": 19951905,
         "manifest_sha256": "d2e4798cac07b96d6aff4b0a66d4e9d8ab2f6e9fb76158d93e19a2dee76d676f",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "kn": {
         "docs": 92964,
@@ -1223,7 +1267,9 @@
         "clean_chars": 19990375,
         "manifest_sha256": "43ec5672ac6cbb310ecf6ac014442c700eddde2f7459049b3a42466bb44f001f",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "or": {
         "docs": 113992,
@@ -1255,7 +1301,9 @@
         "clean_chars": 19793131,
         "manifest_sha256": "16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "ml": {
         "docs": 69055,
@@ -1285,7 +1333,9 @@
         "clean_chars": 19995927,
         "manifest_sha256": "06dccf6558050d4cac771dd9f5d41a5c6c57e312e115835ab26d933217bca4de",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "pa": {
         "docs": 74164,
@@ -1315,7 +1365,9 @@
         "clean_chars": 19991646,
         "manifest_sha256": "19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       },
       "as": {
         "docs": 75503,
@@ -1345,7 +1397,9 @@
         "clean_chars": 19944807,
         "manifest_sha256": "a58d55c8b03d294bfba12b392a6024f858862a9b1c2a48656d5ddbe593c17cc1",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
       }
     }
   },
@@ -1384,7 +1438,8 @@
         "clean_chars": 19986507,
         "manifest_sha256": "f0d3625163eef5f3d32c738d992e0f554ff98c5da4b720b7e0dff4c8a8d2a69e",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 8165,
@@ -1414,7 +1469,8 @@
         "clean_chars": 19999715,
         "manifest_sha256": "74a5d226749442ca801d2b22f12b889c49fdfddb35f3d5258912e9a18ec1c444",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 7412,
@@ -1444,7 +1500,8 @@
         "clean_chars": 19999354,
         "manifest_sha256": "02e0f38dfa5a57e3c8540acf6bc41ebfb1d183aa89fb57c093109154302efa65",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 5358,
@@ -1474,7 +1531,8 @@
         "clean_chars": 19999410,
         "manifest_sha256": "9f9137c85960d49c1f057221ec5bdff3c469bb689f1e3dd2f54671ab893391b0",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 6318,
@@ -1504,7 +1562,8 @@
         "clean_chars": 19996836,
         "manifest_sha256": "bf42ae6c049750ea7b56db4e49618c9537e5e122a0ad55b2c61465ba4a9c7385",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 7033,
@@ -1534,7 +1593,8 @@
         "clean_chars": 19999778,
         "manifest_sha256": "80e234c500b1862b15d2b734d674ee887e58706b628acec72bc0ddd948209c12",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 7715,
@@ -1564,7 +1624,8 @@
         "clean_chars": 19998507,
         "manifest_sha256": "2c9eceac8a70d0db4fd6757445260906a2248d3ff44cb60b39e7eba9f0a493db",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "kn": {
         "docs": 7233,
@@ -1594,7 +1655,8 @@
         "clean_chars": 19972653,
         "manifest_sha256": "df4362d85a2c56458bf0b7f66135a9361d9835d812ac4d068d3d3a8ff06f7c9f",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "docs": 12098,
@@ -1626,7 +1688,8 @@
         "clean_chars": 19971250,
         "manifest_sha256": "421a6896a3d9d4cc9f659dc8560415e5654ed4cfa0f5db04565c88f4629bda3a",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ml": {
         "docs": 7037,
@@ -1656,7 +1719,8 @@
         "clean_chars": 19987314,
         "manifest_sha256": "aaeb9afcf4af378365f0cd8511622bb1cc5cc3c7effeee82298c8ed99584d61f",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "pa": {
         "docs": 6438,
@@ -1688,7 +1752,8 @@
         "clean_chars": 19996310,
         "manifest_sha256": "bb3ed1d848aeb52ab796e55166bb14ab9b329f3bb93b598a929c49192a7e4970",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "as": {
         "docs": 8210,
@@ -1718,7 +1783,8 @@
         "clean_chars": 19993637,
         "manifest_sha256": "d6a737484ec7d63ae169184837dfb6f2176ba07e3eb599ab0e6019031bc47552",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -1757,7 +1823,8 @@
         "clean_chars": 19936558,
         "manifest_sha256": "5d601812c0b0b906d5dfb9edc8c1defb52bd4de0937a81129f1fdca563a08eff",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 5046,
@@ -1789,7 +1856,8 @@
         "clean_chars": 19935913,
         "manifest_sha256": "adea8f2fb2ebaa124a6f3d5529d85fd07e98f002006fdab1018aec120231e155",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 17914,
@@ -1819,7 +1887,8 @@
         "clean_chars": 19906012,
         "manifest_sha256": "d06054008682ee27f258622722f6d9307719f24f9c3904f216da1e35164e66e9",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 6648,
@@ -1849,7 +1918,8 @@
         "clean_chars": 19994546,
         "manifest_sha256": "03cebee6cd3189a914aec38a8a211341bde470dd5f21f5ee286f217e40c5b431",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 7976,
@@ -1881,7 +1951,8 @@
         "clean_chars": 19989855,
         "manifest_sha256": "3e20169f16914f577dec5ea905778d0a750217184c116c884c9a1c4b8874873a",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 14363,
@@ -1911,7 +1982,8 @@
         "clean_chars": 16362674,
         "manifest_sha256": "214e803ce32c0497aeff29a686d473d52bf3446af6dce4e78ce6960f39b25ec9",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 7173,
@@ -1941,7 +2013,8 @@
         "clean_chars": 19904345,
         "manifest_sha256": "5dbb030b34fe4ab385aa9f3ff47776e0d72d428308e045661543d77aed4fb29e",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "kn": {
         "docs": 3037,
@@ -1973,7 +2046,8 @@
         "clean_chars": 19978402,
         "manifest_sha256": "ea1a61f2ffbcda0dfc97c8bafbbf0913fb29b7680ad8ce7dc7407b6fdda91e0d",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "docs": 12647,
@@ -2003,7 +2077,8 @@
         "clean_chars": 19846977,
         "manifest_sha256": "3527a339bc84e6b9051b9fa206c00655912aa484ee72dbf69a9b1a598ee22ce7",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ml": {
         "docs": 5575,
@@ -2033,7 +2108,8 @@
         "clean_chars": 19997550,
         "manifest_sha256": "8a7955b551ac3506ff8642372e9e7f16be5d50e807da4f7d90b160315a99a10a",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "pa": {
         "docs": 16079,
@@ -2065,7 +2141,8 @@
         "clean_chars": 19663736,
         "manifest_sha256": "4f2e37b201ccbc2179e07078ca1af39065217838ec543a3dcc6e7aa901d485a6",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "as": {
         "docs": 7160,
@@ -2097,7 +2174,8 @@
         "clean_chars": 19965878,
         "manifest_sha256": "a07e75afa9d30324f74cda5a2904292418074d969fb0acfee9cbaa8b86708f06",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "en": {
         "docs": 4501,
@@ -2127,7 +2205,8 @@
         "clean_chars": 19989911,
         "manifest_sha256": "9ae93cc04b4d45f4adfc1fc1425038519fea88e2987c970449c642aca73745de",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2166,7 +2245,8 @@
         "clean_chars": 19990763,
         "manifest_sha256": "c9f429bf34679dee5ec26a048716f86fd767819ddec4e9a363b894c766afaa48",
         "revision": "c735840575b629292b41da8dde11dcd523d4f91c",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2203,7 +2283,8 @@
         "clean_chars": 19996569,
         "manifest_sha256": "3cba5f4ebee61dc566d36f54ada554c6242e5806f430e7d9b24c1cb92e76cbbe",
         "revision": "a3b142c183aebe5af344955ae20836eb34dcf69b",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2240,7 +2321,8 @@
         "clean_chars": 19997878,
         "manifest_sha256": "80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289",
         "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2279,7 +2361,8 @@
         "clean_chars": 19955272,
         "manifest_sha256": "daa8d0d265e39e26c64ce4d336e46bc2e311b29bb52c65da19c2cd2c69075041",
         "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2319,7 +2402,8 @@
         "clean_chars": 19864710,
         "manifest_sha256": "3310940d230224118dc2620f59e6132c10b21f79c673867b98a6379b963e71cd",
         "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2368,7 +2452,8 @@
         "clean_chars": 19981270,
         "manifest_sha256": "5a14f0a0597558a20f5a50d42d835113bc3e5dd21a8bfb25e0dd3a470c03e95f",
         "revision": "78cf4a5ed0099214979c094c963e699c19163838",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2407,7 +2492,8 @@
         "clean_chars": 19981798,
         "manifest_sha256": "41036a1f92a4ddd3886903240ef0696b57331d9942b76835c1ea4f2b29f71b3d",
         "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2446,7 +2532,8 @@
         "clean_chars": 1751420,
         "manifest_sha256": "b7d71ce9d52e6ed7c527b5a480ff04be9c271a8efbbce4ebadc8d9c954c38e59",
         "revision": "740312add88f781978c0658806c59bc2815b9866",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2485,7 +2572,8 @@
         "clean_chars": 18288224,
         "manifest_sha256": "bae934bb84741713e150759a86dbfa0aace5daebcbcd2902da5f3613fd780638",
         "revision": "802411c3010cb00d1b05bad57ca77365a3c699d6",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2522,7 +2610,8 @@
         "clean_chars": 19954433,
         "manifest_sha256": "13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c",
         "revision": "eadf535931451525f3e5621d0f960c240bc62fd9",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2561,7 +2650,8 @@
         "clean_chars": 19029018,
         "manifest_sha256": "bfebd532a1f7cb0e4b906fe8d36f3592e8c2dff01085bcd3df3df44f1b4709cc",
         "revision": "b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2600,7 +2690,8 @@
         "clean_chars": 19995326,
         "manifest_sha256": "819ebd43383efd407477b6a187e47f68e074fc4b7c106e2a08f5221c16589ddc",
         "revision": "5f839b1f368a76b161028bb9edff055db34022b2",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2649,7 +2740,8 @@
         "clean_chars": 15576203,
         "manifest_sha256": "89e03b7b998c173654ccb3e810a128a28eaf2d803fcbce667168dfb49333fa99",
         "revision": "f6d145777bcbde96137596340fab89793acd1031",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -2686,7 +2778,8 @@
         "clean_chars": 19804848,
         "manifest_sha256": "afb85a7805938b4642328672e2c980ba55cfc5ef58cc09c4a078d1298dc5c11b",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 4502,
@@ -2716,7 +2809,8 @@
         "clean_chars": 18852332,
         "manifest_sha256": "7c0b0d1c227f69377fb53b80d40b68462de003f0a77425c686a7bdd5127a3880",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 4092,
@@ -2746,7 +2840,8 @@
         "clean_chars": 19283870,
         "manifest_sha256": "04888da0cbed23867dcc98875a06862c1c79f1ba3a227e6904b592cfbdcabed6",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 4096,
@@ -2778,7 +2873,8 @@
         "clean_chars": 19209930,
         "manifest_sha256": "531956b0a461498d145c16f1efbb4d7e80b933ffdcf46f6dbac87c5234a1683d",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 3497,
@@ -2808,7 +2904,8 @@
         "clean_chars": 18631068,
         "manifest_sha256": "c83203aeb9e25630b2929c32d9be476c3e73a35f41ea3dcf8f03e039e4702c41",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 4026,
@@ -2838,7 +2935,8 @@
         "clean_chars": 18567720,
         "manifest_sha256": "99797a060dd28bf2ef4b1f38711d0d4ad13cecfdae6104e5ca9fe1f975015712",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "docs": 3783,
@@ -2868,7 +2966,8 @@
         "clean_chars": 17989930,
         "manifest_sha256": "4e20f7521ea308aba536021419a4ebe3d6bf97b93e569740e1aca2e34cb0a5ec",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "kn": {
         "docs": 5603,
@@ -2898,7 +2997,8 @@
         "clean_chars": 19693115,
         "manifest_sha256": "16a10a97271112c534996a67a8bafbf2527757ea75797f1c888ea094877128cb",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "docs": 6711,
@@ -2928,7 +3028,8 @@
         "clean_chars": 19507761,
         "manifest_sha256": "420b9f3f064f8d680f3c74542c39a244ddd233dcd5947429e3ae4a19ef4c767b",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ml": {
         "docs": 3735,
@@ -2958,7 +3059,8 @@
         "clean_chars": 17260531,
         "manifest_sha256": "83ca956f68a11aa4d6be0570ef8c62f8b36a092f250c64e4e8cff20e5227d96a",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "pa": {
         "docs": 3446,
@@ -2988,7 +3090,8 @@
         "clean_chars": 17717073,
         "manifest_sha256": "9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "as": {
         "docs": 3809,
@@ -3018,7 +3121,8 @@
         "clean_chars": 19877128,
         "manifest_sha256": "253ba775ed722a748a6d9e53465168ace7bea956b27d1e1fc99cf4390340272d",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "en": {
         "docs": 4402,
@@ -3050,7 +3154,8 @@
         "clean_chars": 19004196,
         "manifest_sha256": "77e119e6164e7b72edab5c4f9e788ae9c45aaaee315df54e005572bd06f95883",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       }
     }
   },
@@ -3089,7 +3194,8 @@
         "clean_chars": 19992011,
         "manifest_sha256": "1713c5db48aae18e398968bb95eff5daebf6d7234cf3cb534275b3bbe9dea0b3",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 4194,
@@ -3119,7 +3225,8 @@
         "clean_chars": 19993062,
         "manifest_sha256": "006a4eef6c3327e8346e37e74eb7a045ba4148d6b5f5d3b43b47a7972350b14b",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "not sampled": "pending: not reached in this run"
@@ -3154,7 +3261,8 @@
         "clean_chars": 19985555,
         "manifest_sha256": "85ade81d745361f2db998c6328ae732c8c0ebd44e53a20e82918e74241f0c548",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "not sampled": "pending: not reached in this run"
@@ -3195,7 +3303,8 @@
         "clean_chars": 19990725,
         "manifest_sha256": "2694f940be5fcea75a97c726fb0e09669ae0c8144fbf00e028c436b661e3e927",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "or": {
         "not sampled": "pending: not reached in this run"
@@ -3244,7 +3353,8 @@
         "clean_chars": 19009109,
         "manifest_sha256": "f0707284a215ea87ed57314fded7d07c0f654a9e4c1f1bf5a9f1567aa8412ad4",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "bn": {
         "docs": 7495,
@@ -3274,7 +3384,8 @@
         "clean_chars": 17235880,
         "manifest_sha256": "ae302a60c67ea830c2b84fa675ef1354495abf75b8fe39d65a442dab4214b3f6",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "mr": {
         "docs": 6935,
@@ -3304,7 +3415,8 @@
         "clean_chars": 18223443,
         "manifest_sha256": "8cc21d4fe7cc3a25335c9124ef9b955aef50c86d10fcf7981b55a1bb81ac5d69",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "te": {
         "docs": 6130,
@@ -3334,7 +3446,8 @@
         "clean_chars": 17923032,
         "manifest_sha256": "58e382142d760d2c07691bb2d05a75639dac4cc98a524b8019b58d3cbab42f1f",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ta": {
         "docs": 8926,
@@ -3364,7 +3477,8 @@
         "clean_chars": 17844212,
         "manifest_sha256": "da79456151b9279d4be2bb67b65589164dd45c3ed57c728b235273d8fdee1779",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "gu": {
         "docs": 6109,
@@ -3394,7 +3508,8 @@
         "clean_chars": 16986316,
         "manifest_sha256": "3072f77a333be4c0a9efd3eec5d401d76081bf4a57827eb87627e0b823013b9f",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
-        "sample_date": "2026-12-22"
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
       },
       "ur": {
         "not sampled": "pending: not reached in this run"
