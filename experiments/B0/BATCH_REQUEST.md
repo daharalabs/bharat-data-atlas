@@ -82,7 +82,9 @@ Checklist:
 - [ ] The general checklist below.
 
 ```bash
-mkdir -p data/kaggle && cp -r experiments/E0/kaggle data/kaggle/e0-probe      # a folder that does not exist yet
+set -euo pipefail
+rm -rf data/kaggle/e0-probe && mkdir -p data/kaggle/e0-probe                           # no stale file can be pushed
+cp experiments/E0/kaggle/probe.py experiments/E0/kaggle/kernel-metadata.json data/kaggle/e0-probe/
 sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/e0-probe/kernel-metadata.json
 kaggle kernels push -p data/kaggle/e0-probe -t 3600                                    # AFTER the yes
 kaggle kernels status <your username>/bda-e0-probe
@@ -117,20 +119,35 @@ Checklist:
 
 A kernel push takes no argument or environment variable, so the session is set in a **copy** of the script, one clean folder per session. The only file edited is `b0_session.py` in that folder; `experiments/` stays untouched.
 
+Run the three blocks in order, each on its own.
+
 ```bash
-# session A (seeds 1234, 1235)
-mkdir -p data/kaggle && mkdir data/kaggle/b0-A && cp experiments/B0/kaggle/b0_session.py experiments/B0/kaggle/kernel-metadata.json data/kaggle/b0-A/
+# 1. session A (seeds 1234, 1235)
+set -euo pipefail
+rm -rf data/kaggle/b0-A && mkdir -p data/kaggle/b0-A
+cp experiments/B0/kaggle/b0_session.py experiments/B0/kaggle/kernel-metadata.json data/kaggle/b0-A/
 sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/b0-A/kernel-metadata.json
 sed -i '' 's/^TOK_S = 15_000 /TOK_S = <tok_s_for_batch_2> /' data/kaggle/b0-A/b0_session.py
 grep -E '^(SESSION|TOK_S)' data/kaggle/b0-A/b0_session.py                              # SESSION = "A", the new TOK_S
 kaggle kernels push -p data/kaggle/b0-A -t 10800                                       # AFTER the yes
-kaggle kernels status <your username>/bda-b0-session                                   # until it has finished
+kaggle kernels status <your username>/bda-b0-session                                   # repeat until it has finished
+```
 
-# A's output, BEFORE pushing B (B is a new version of the same kernel)
+Then, once A has finished, **download A's output BEFORE pushing B** (B is a new version of the same kernel):
+
+```bash
+# 2. download A's output
+set -euo pipefail
 kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-A
+```
 
-# session B (seed 1236)
-mkdir data/kaggle/b0-B && cp data/kaggle/b0-A/b0_session.py data/kaggle/b0-A/kernel-metadata.json data/kaggle/b0-B/
+Only after that download has succeeded:
+
+```bash
+# 3. session B (seed 1236)
+set -euo pipefail
+rm -rf data/kaggle/b0-B && mkdir -p data/kaggle/b0-B
+cp data/kaggle/b0-A/b0_session.py data/kaggle/b0-A/kernel-metadata.json data/kaggle/b0-B/
 sed -i '' 's/^SESSION = "A"$/SESSION = "B"/' data/kaggle/b0-B/b0_session.py
 grep -E '^(SESSION|TOK_S)' data/kaggle/b0-B/b0_session.py                              # SESSION = "B"
 kaggle kernels push -p data/kaggle/b0-B -t 10800
@@ -138,7 +155,7 @@ kaggle kernels status <your username>/bda-b0-session
 kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-B
 ```
 
-**If a session dies:** save its output as a private dataset (or attach it in `kernel_sources`), add it to `dataset_sources` in that session's `kernel-metadata.json` and push the same folder again; more than one earlier output may be attached. For each run the furthest is taken (finished, else trained, else the newest checkpoint) and copied into `/kaggle/working`: a finished run is not run again, one with checkpoints is resumed with `--resume`, one killed before its first checkpoint starts again. The session's last line says if a job was deferred. A re-run uses hours beyond the estimate: it needs its own yes once the 6.0 h would be passed.
+**If a session dies:** save its output as a private dataset (or attach it in `kernel_sources`), add it to `dataset_sources` in that session's `kernel-metadata.json` and push the same folder again (the `kaggle kernels push` line only: its block rebuilds the folder); more than one earlier output may be attached. For each run the furthest is taken (finished, else trained, else the newest checkpoint) and copied into `/kaggle/working`: a finished run is not run again, one with checkpoints is resumed with `--resume`, one killed before its first checkpoint starts again. The session's last line says if a job was deferred. A re-run uses hours beyond the estimate: it needs its own yes once the 6.0 h would be passed.
 
 **After batch 2**, on the Mac:
 
@@ -161,7 +178,7 @@ For scale only: the Mac bench, an upper bound without loader, masks or Muon, is 
 ## General checklist, before any kernel push
 
 - [ ] Task 11 (Mac smoke and resume check) has passed.
-- [ ] The branch is pushed, so that the pinned commit `a1ffac7` exists on GitHub. `git diff a1ffac7 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` is empty; after any change there, move `COMMIT` in both kernel scripts.
+- [ ] The branch is pushed, so that the pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` exists on GitHub. `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` is empty; after any change there, move `COMMIT` in both kernel scripts.
 - [ ] Before batch 2: B0 is posted as frozen on issue #7. Text:
 
   > B0 is frozen before any run: `experiments/B0/mix.yaml` (sha256 `988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7`): English web 55 / code 15 / math-STEM 15 / Indic 15. The Indic share is exact in every batch and split over 12 languages by E4's alpha 0.3 shares; math-STEM is half FineMath, half peS2o. The noise band δ is defined per eval slice as max(0.005 bits per byte, 2 × the sample SD over B0's 3 seeds), and is fixed from B0 before any arm is read. E6's arm pools come in the next plan.

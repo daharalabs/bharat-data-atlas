@@ -557,6 +557,13 @@ def test_kernel_metadata_is_private_and_pinned(script):
     assert re.search(r'^COMMIT = "[0-9a-f]{40}"$', script.read_text(), re.MULTILINE)
 
 
+def test_kernels_and_batch_request_name_one_pinned_commit():
+    pins = [re.search(r'^COMMIT = "([0-9a-f]{40})"$', s.read_text(), re.MULTILINE).group(1) for s in SCRIPTS]
+    request = (REPO / "experiments" / "B0" / "BATCH_REQUEST.md").read_text()
+    assert pins[0] == pins[1]
+    assert set(re.findall(r"\b[0-9a-f]{40}\b", request)) == {pins[0]}
+
+
 def bootstrap(script):
     return script.read_text().split("# --- bootstrap ---")[1]
 
