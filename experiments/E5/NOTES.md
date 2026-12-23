@@ -1,31 +1,33 @@
 # E5: does English-tuned cleaning erase India?
 
-Question of [#6](https://github.com/daharalabs/bharat-data-atlas/issues/6). E5 measures what the Gopher heuristics, the C4 heuristics and the FineWeb-Edu classifier keep of matched Indic, Indian-English and global English text, as published and with script-aware rules.
+Question of [#6](https://github.com/daharalabs/bharat-data-atlas/issues/6). E5 measures what the Gopher heuristics, the C4 heuristics and the FineWeb-Edu classifier keep of Indic, Indian-English and global English text, unchanged (the English recipe as it is) and with script-aware rules. Indic and English documents are matched pairs only in the Pralekha slices.
 
-**Setup.** All numbers are **measured** unless tagged otherwise. 2026-12-23, Apple M6, 32 GB, on AC power; heuristics on CPU, classifier on MPS in float32. Data: [Pralekha](https://huggingface.co/datasets/ai4bharat/Pralekha) `4c16a270`, [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) `af9c1333` (test split), [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) `9bb295dd` (sample/10BT), and E1's samples of `opensansad/lok-sabha-qa` `3726236b` and `Abhishekcr448/Hinglish-Everyday-Conversations-1M` `cf040b1b`. Classifier `HuggingFaceFW/fineweb-edu-classifier` `284663cb`; datatrove 0.11.0; seed 1234. Token counts in the ZW check: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Code commit `5df743c` (the E5 files are as at `72a3399`). Run: `experiments/E5/run.sh` (draw 765 s, heuristics 1,260 s, classifier 1,655 s; about 1.7 GB of parquet column chunks read, classifier about 440 MB). The operational definitions are in [`frozen.md`](frozen.md), committed before the slices were drawn.
+**Setup.** All numbers are **measured** unless tagged otherwise. 2026-12-23, Apple M6, 32 GB, on AC power; heuristics on CPU, classifier on MPS in float32. Data: [Pralekha](https://huggingface.co/datasets/ai4bharat/Pralekha) `4c16a270`, [FineWeb-2](https://huggingface.co/datasets/HuggingFaceFW/fineweb-2) `af9c1333` (test split), [FineWeb](https://huggingface.co/datasets/HuggingFaceFW/fineweb) `9bb295dd` (sample/10BT), and E1's samples of `opensansad/lok-sabha-qa` `3726236b` and `Abhishekcr448/Hinglish-Everyday-Conversations-1M` `cf040b1b`. Classifier `HuggingFaceFW/fineweb-edu-classifier` `284663cb`; datatrove 0.11.0; seed 1234. Token counts in the ZW check: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Scoring code commit `5df743c` (the E5 files as at `72a3399`); the aggregate files and the figure were rewritten from its saved per-document scores (`python -m bda.filters.e5 tables`). Run: `experiments/E5/run.sh` (the draw about 13 min; heuristics 1,260 s and classifier 1,655 s, `results/setup.json`; about 1.7 GB of parquet column chunks read, classifier about 440 MB). The operational definitions are in [`frozen.md`](frozen.md), committed before the slices were drawn.
 
-![What each filter keeps, by language](../../figures/e5_filter_bias_light.svg)
+![Dot chart of documents kept per language. Unchanged, Gopher quality keeps under 9% of Indic web documents against 86% of English; script-aware rules raise this to 78–100%; FineWeb-Edu keeps 0.2% or less.](../../figures/e5_filter_bias_light.svg)
 
 ## Three findings
 
 **1. Reused unchanged, the English heuristics keep little of many Indic languages' web text; script-aware rules close most of that gap.**
 
 - *Gopher quality* (a counterfactual: the English recipe reused unchanged, not what FineWeb or FineWeb-2 do): 2.4–8.6% of Indic web documents are kept, against 85.7% of English web. For 81.8–97.4% of each language's documents the first failing rule is the English stop-word list. With script-aware rules 78.3–100.0% are kept (English: 98.5%). Malayalam (78.3%) stays materially biased: 12.2% fail the stop-word rule and 9.3% the 10-code-point mean-word-length bound.
-- *C4, default arguments:* datatrove 0.11.0's C4QualityFilter with default arguments removes every line not ending in `. ? ! " '` — so every line ending in `।`, `۔` or `؟`; a document is dropped only if fewer than 5 sentences remain. FineWeb's pipeline sets `filter_no_terminal_punct=False` (datatrove `examples/fineweb.py:56-59` @9c0691e8) and routes non-English text out before these filters. With the defaults, Odia, Assamese, Urdu, Bengali, Punjabi and Hindi keep 3.6–28.4% (English 87.9%); Tamil, Kannada, Marathi and Telugu, whose web text mostly passes the rule as it is, keep 93.1–97.0%. With the script's own sentence ends the first six keep 73.7–95.0%.
+- *C4, default arguments:* datatrove 0.11.0's C4QualityFilter with default arguments removes every line not ending in `. ? ! " '` — so every line ending in `।`, `۔` or `؟`; a document is dropped only if fewer than 5 sentences remain (or it contains `{` or lorem ipsum). FineWeb's pipeline sets `filter_no_terminal_punct=False` (datatrove `examples/fineweb.py:56-59` @9c0691e8) and routes non-English text out before these filters. With the defaults, Odia, Assamese, Urdu, Bengali, Punjabi and Hindi keep 3.6–28.4% (English 87.9%); Tamil, Kannada, Marathi and Telugu, whose web text mostly passes the rule as it is, keep 93.1–97.0%. With the script's own sentence ends the first six keep 73.7–95.0%.
 - Gujarati (55.5%) and Malayalam (57.2%) do not move with the script-aware sentence ends, so their gap is not the danda or the Arabic marks. With FineWeb's arguments they keep 73.8% and 70.2%, and Urdu 83.7% (English 99.8%): all three are still 15 points or more below.
 - Over the 52 (filter, slice) pairs that compare pre-filtered text with pre-filtered text and can be decided both ways, material bias goes from **23 to 6**. Over the 96 raw-against-pre-filtered pairs (confounded) it goes from 38 to 23.
+- **The script-aware rates on web text are partly circular.** The FineWeb-2 documents already passed FineWeb-2's own language-tuned filters, and the script-aware stop words come from the same source. Raw PIB text is the counter-evidence: on Pralekha half B, script-aware Gopher quality keeps 44.2% of Malayalam against 89.6% of its English, and script-aware C4 defaults keep 52.3% of Gujarati and 42.9% of Malayalam. Even pre-filtered against pre-filtered compares two different pipelines.
 
-**2. The FineWeb-Edu classifier cannot be repaired by per-language thresholds here.**
+**2. Per-language thresholds could be calibrated for Urdu only (Urdu web 4.55% vs English 5.25%; Pralekha half B 3.6 vs 3.8); for the other ten languages the repair is untested.**
 
 - At `int_score >= 3` it keeps 0.0–0.2% of Indic web documents and 5.2% of English web documents (ratio at most 0.04).
 - Its English WordPiece tokenizer reads Gujarati, Kannada, Malayalam, Odia, Punjabi and Telugu web text as 78–86% `[UNK]`, and Tamil and Assamese as 20–21%. Hindi, Bengali, Marathi and Urdu have 2–4% `[UNK]`, but 84–91% of their documents are cut at 512 tokens.
-- The English side of the Pralekha pairs, government text, rarely passes (3–24 of about 500 half-A pairs), so **only Urdu could be calibrated** (threshold 1.3444; Urdu web then keeps 4.5%). The other ten languages are uncalibrated and Assamese has no pairs.
+- The English side of the Pralekha pairs, government text, rarely passes (3–24 of about 500 half-A pairs): only Urdu reaches the 20 passes calibration needs (threshold 1.3444). Assamese has no pairs.
 - Under the frozen rule, material bias is **not decidable** for this classifier: the English reference keeps 5.2%, under the 15% the rule needs. The ratios above are reported, not turned into a verdict.
 
-**3. Indian-English web pages (`.in` hosts) are not disadvantaged; raw parliament text is, for a tokenizer reason.**
+**3. Among pages that already passed FineWeb's filters, Indian-English web pages (`.in` hosts) are not disadvantaged; raw parliament text is, mostly through markdown and punctuation under the alpha-word rule.**
 
 - `en_indian` is within 1.2 points of `en_global` under datatrove's Gopher and C4 filters, and higher under the classifier (7.0% against 5.2%).
-- datatrove's Gopher quality keeps 9.7% of the Lok Sabha documents (against English web this is a confounded comparison). The first failing rule is the alpha-word ratio for 90.0%. Among those 1,801 documents, 31.6% of spaCy's tokens are punctuation or symbols only, two thirds of them markdown characters, and 1,502 would pass the rule without those tokens. Our whitespace re-implementation of the same rules keeps 69.2%.
+- datatrove's Gopher quality keeps 9.7% of the Lok Sabha documents (against English web this is a confounded comparison). The first failing rule is the alpha-word ratio for 90.0%. Among those 1,801 documents, 31.6% of spaCy's tokens are punctuation or symbols only, 65% of those made of markdown characters (``| * # - _ > ` ~``), and 1,502 would pass the rule without punctuation tokens (`results/notes_numbers.json`).
+- spaCy's tokens account for much, not all, of it: 9.7% becomes 69.2% with whitespace words, against 98.5% for English web. C4 with its defaults keeps 20.3% of parliament characters against 80.8% of English web's.
 
 **Course link.** ERA V5 (The School of AI): W15's curve of what cleaning filters do to Indic text is illustrative; the tables below replace it with measured numbers for these filters and samples. L158–162 (what filters delete), T453 (Indian English is legitimate English) and T455 (the script-aware fix).
 
@@ -38,7 +40,7 @@ Question of [#6](https://github.com/daharalabs/bharat-data-atlas/issues/6). E5 m
 | `indic_web.<lang>` | 2,000 × 12 | FineWeb-2 test split | pre-filtered (FineWeb-2) |
 | `pralekha.<lang>`, `pralekha.en.<lang>` | 1,000 pairs × 11 | the same PIB document in the Indic language and in English; no Assamese | raw |
 | `en_parliament` † | 2,000 | Lok Sabha questions and answers, at least 90% Latin | raw |
-| `hinglish` † | 2,000 | short Hinglish chat lines (median 23 words; 99.8% under 50) | raw |
+| `hinglish` † | 2,000 | short Hinglish chat lines (median 23 words; 99.8% under 50, `results/notes_numbers.json`) | raw |
 
 54,000 documents are scored. `stopwords.<lang>` (2,000 documents × 12, in no scored slice) give the script-aware stop words; 500 spare documents of each English web slice are held for M4's evaluation and are not scored. Manifests, with revisions, files and sha256, are in `results/manifests/`; `short_by` is 0 everywhere it applies.
 
@@ -153,77 +155,87 @@ Share of documents kept, in percent; "chars" is the share of characters kept. `d
 | Parliament English † | 1.1 | 0.7–1.6 | 1.1 | 1.5 |
 | Hinglish † | 0.0 | 0.0–0.2 | 0.0 | 0.0 |
 
+Script-aware classifier: only Urdu has its own threshold. English and Hinglish rows keep `int_score >= 3` (not calibrated), so they equal the unchanged column; `label` and `threshold_basis` in the result files say so.
+
 ## Matched quality: Pralekha half B
 
-Each language's Indic documents against the English of the same documents. "within 5 pts" is the spec's recipe rule, which is two-sided: "no (higher)" means the Indic side is kept *more*. "material vs global †" is #6's rule on the whole Pralekha slice against `en_global` (raw against pre-filtered: confounded). The script-aware classifier's thresholds are per language, not "the same threshold".
+Each language's Indic documents against the English of the same documents. "within 5 pts" is the spec's recipe rule, which is two-sided: "no (higher)" means the Indic side is kept *more*. "material vs global †" is #6's rule on the whole Pralekha slice against `en_global` (raw against pre-filtered: confounded). The script-aware classifier's thresholds on Indic text are per language, not "the same threshold". The recipe verdict under each table applies the spec's rule to the whole filter: every Indic language here and Indian English against `en_global`.
 
 ### Gopher quality
 
-| language | pairs | published: Indic | published: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, published | material vs global †, script-aware |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Hindi | 472 | 1.5 | 87.3 | no | 93.4 | 92.4 | yes | biased | no |
-| Bengali | 480 | 0.4 | 89.8 | no | 92.3 | 94.2 | yes | biased | no |
-| Marathi | 486 | 1.0 | 87.4 | no | 92.0 | 92.6 | yes | biased | no |
-| Telugu | 480 | 0.8 | 85.6 | no | 79.8 | 91.9 | no | biased | biased |
-| Tamil | 480 | 0.2 | 82.5 | no | 83.5 | 89.8 | no | biased | biased |
-| Gujarati | 493 | 2.4 | 87.4 | no | 89.2 | 90.1 | yes | biased | no |
-| Urdu | 506 | 0.0 | 84.8 | no | 91.1 | 91.1 | yes | biased | no |
-| Kannada | 459 | 1.3 | 91.9 | no | 90.8 | 95.6 | yes | biased | no |
-| Odia | 524 | 1.7 | 91.4 | no | 89.5 | 94.8 | no | biased | no |
-| Malayalam | 471 | 3.0 | 83.7 | no | 44.2 | 89.6 | no | biased | biased |
-| Punjabi | 488 | 2.0 | 88.7 | no | 93.0 | 92.4 | yes | biased | no |
+| language | pairs | unchanged: Indic | unchanged: English | within 5 pts | ours, English: Indic | ours, English: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, unchanged | material vs global †, script-aware |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hindi | 472 | 1.5 | 87.3 | no | 1.5 | 92.4 | no | 93.4 | 92.4 | yes | biased | no |
+| Bengali | 480 | 0.4 | 89.8 | no | 0.4 | 94.2 | no | 92.3 | 94.2 | yes | biased | no |
+| Marathi | 486 | 1.0 | 87.4 | no | 1.4 | 92.6 | no | 92.0 | 92.6 | yes | biased | no |
+| Telugu | 480 | 0.8 | 85.6 | no | 0.8 | 91.9 | no | 79.8 | 91.9 | no | biased | biased |
+| Tamil | 480 | 0.2 | 82.5 | no | 0.2 | 89.8 | no | 83.5 | 89.8 | no | biased | biased |
+| Gujarati | 493 | 2.4 | 87.4 | no | 2.6 | 90.1 | no | 89.2 | 90.1 | yes | biased | no |
+| Urdu | 506 | 0.0 | 84.8 | no | 0.4 | 90.9 | no | 91.1 | 91.1 | yes | biased | no |
+| Kannada | 459 | 1.3 | 91.9 | no | 1.5 | 95.6 | no | 90.8 | 95.6 | yes | biased | no |
+| Odia | 524 | 1.7 | 91.4 | no | 2.1 | 94.8 | no | 89.5 | 94.8 | no | biased | no |
+| Malayalam | 471 | 3.0 | 83.7 | no | 3.2 | 89.6 | no | 44.2 | 89.6 | no | biased | biased |
+| Punjabi | 488 | 2.0 | 88.7 | no | 2.3 | 92.4 | no | 93.0 | 92.4 | yes | biased | no |
+
+Recipe verdict. unchanged: **not acceptable** (0 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † no); ours, English: **not acceptable** (0 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † no); script-aware: **not acceptable** (7 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † no).
 
 ### Gopher repetition
 
-| language | pairs | published: Indic | published: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, published | material vs global †, script-aware |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Hindi | 472 | 85.2 | 84.1 | yes | 87.3 | 86.7 | yes | no | no |
-| Bengali | 480 | 95.0 | 82.9 | no (higher) | 95.2 | 85.6 | no (higher) | no | no |
-| Marathi | 486 | 90.9 | 85.0 | no (higher) | 91.6 | 87.2 | yes | no | no |
-| Telugu | 480 | 88.8 | 82.3 | no (higher) | 89.2 | 83.8 | no (higher) | no | no |
-| Tamil | 480 | 91.7 | 81.0 | no (higher) | 92.7 | 84.0 | no (higher) | no | no |
-| Gujarati | 493 | 82.4 | 73.4 | no (higher) | 82.6 | 76.7 | no (higher) | biased | biased |
-| Urdu | 506 | 81.0 | 81.4 | yes | 83.6 | 83.4 | yes | biased | biased |
-| Kannada | 459 | 85.4 | 80.4 | no (higher) | 85.2 | 84.1 | yes | no | no |
-| Odia | 524 | 87.2 | 80.7 | no (higher) | 88.0 | 83.4 | yes | no | no |
-| Malayalam | 471 | 91.3 | 73.5 | no (higher) | 92.8 | 77.1 | no (higher) | no | no |
-| Punjabi | 488 | 82.4 | 83.4 | yes | 82.6 | 84.8 | yes | biased | biased |
+| language | pairs | unchanged: Indic | unchanged: English | within 5 pts | ours, English: Indic | ours, English: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, unchanged | material vs global †, script-aware |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hindi | 472 | 85.2 | 84.1 | yes | 87.3 | 86.7 | yes | 87.3 | 86.7 | yes | no | no |
+| Bengali | 480 | 95.0 | 82.9 | no (higher) | 95.2 | 85.6 | no (higher) | 95.2 | 85.6 | no (higher) | no | no |
+| Marathi | 486 | 90.9 | 85.0 | no (higher) | 91.6 | 87.2 | yes | 91.6 | 87.2 | yes | no | no |
+| Telugu | 480 | 88.8 | 82.3 | no (higher) | 89.2 | 83.8 | no (higher) | 89.2 | 83.8 | no (higher) | no | no |
+| Tamil | 480 | 91.7 | 81.0 | no (higher) | 92.7 | 84.0 | no (higher) | 92.7 | 84.0 | no (higher) | no | no |
+| Gujarati | 493 | 82.4 | 73.4 | no (higher) | 82.6 | 76.7 | no (higher) | 82.6 | 76.7 | no (higher) | biased | biased |
+| Urdu | 506 | 81.0 | 81.4 | yes | 83.6 | 83.4 | yes | 83.6 | 83.4 | yes | biased | biased |
+| Kannada | 459 | 85.4 | 80.4 | no (higher) | 85.2 | 84.1 | yes | 85.2 | 84.1 | yes | no | no |
+| Odia | 524 | 87.2 | 80.7 | no (higher) | 88.0 | 83.4 | yes | 88.0 | 83.4 | yes | no | no |
+| Malayalam | 471 | 91.3 | 73.5 | no (higher) | 92.8 | 77.1 | no (higher) | 92.8 | 77.1 | no (higher) | no | no |
+| Punjabi | 488 | 82.4 | 83.4 | yes | 82.6 | 84.8 | yes | 82.6 | 84.8 | yes | biased | biased |
+
+Recipe verdict. unchanged: **not acceptable** (3 of 11 languages within 5 points, 8 of the others keep more; `en_indian` yes, `en_parliament` † yes); ours, English: **not acceptable** (6 of 11 languages within 5 points, 5 of the others keep more; `en_indian` yes, `en_parliament` † yes); script-aware: **not acceptable** (6 of 11 languages within 5 points, 5 of the others keep more; `en_indian` yes, `en_parliament` † yes).
 
 ### C4, datatrove defaults
 
-| language | pairs | published: Indic | published: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, published | material vs global †, script-aware |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Hindi | 472 | 5.9 | 90.7 | no | 90.3 | 90.9 | yes | biased | no |
-| Bengali | 480 | 2.3 | 83.8 | no | 83.8 | 83.8 | yes | biased | no |
-| Marathi | 486 | 82.9 | 86.0 | yes | 82.9 | 86.0 | yes | no | no |
-| Telugu | 480 | 91.5 | 86.5 | yes | 91.5 | 86.5 | yes | no | no |
-| Tamil | 480 | 85.6 | 85.4 | yes | 85.6 | 85.4 | yes | no | no |
-| Gujarati | 493 | 52.3 | 76.9 | no | 52.3 | 77.1 | no | biased | biased |
-| Urdu | 506 | 1.4 | 88.1 | no | 90.3 | 88.1 | yes | biased | no |
-| Kannada | 459 | 85.8 | 79.3 | no (higher) | 86.1 | 79.3 | no (higher) | no | no |
-| Odia | 524 | 3.4 | 80.7 | no | 76.5 | 80.7 | yes | biased | no |
-| Malayalam | 471 | 42.9 | 76.4 | no | 42.9 | 76.4 | no | biased | biased |
-| Punjabi | 488 | 3.5 | 85.9 | no | 83.4 | 86.1 | yes | biased | no |
+| language | pairs | unchanged: Indic | unchanged: English | within 5 pts | ours, English: Indic | ours, English: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, unchanged | material vs global †, script-aware |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hindi | 472 | 5.9 | 90.7 | no | 5.9 | 90.7 | no | 90.3 | 90.9 | yes | biased | no |
+| Bengali | 480 | 2.3 | 83.8 | no | 2.3 | 83.8 | no | 83.8 | 83.8 | yes | biased | no |
+| Marathi | 486 | 82.9 | 86.0 | yes | 82.9 | 86.0 | yes | 82.9 | 86.0 | yes | no | no |
+| Telugu | 480 | 91.5 | 86.5 | yes | 91.5 | 86.5 | yes | 91.5 | 86.5 | yes | no | no |
+| Tamil | 480 | 85.6 | 85.4 | yes | 85.6 | 85.4 | yes | 85.6 | 85.4 | yes | no | no |
+| Gujarati | 493 | 52.3 | 76.9 | no | 52.3 | 76.9 | no | 52.3 | 77.1 | no | biased | biased |
+| Urdu | 506 | 1.4 | 88.1 | no | 1.4 | 88.1 | no | 90.3 | 88.1 | yes | biased | no |
+| Kannada | 459 | 85.8 | 79.3 | no (higher) | 85.8 | 79.3 | no (higher) | 86.1 | 79.3 | no (higher) | no | no |
+| Odia | 524 | 3.4 | 80.7 | no | 3.4 | 80.7 | no | 76.5 | 80.7 | yes | biased | no |
+| Malayalam | 471 | 42.9 | 76.4 | no | 42.9 | 76.4 | no | 42.9 | 76.4 | no | biased | biased |
+| Punjabi | 488 | 3.5 | 85.9 | no | 3.5 | 85.9 | no | 83.4 | 86.1 | yes | biased | no |
+
+Recipe verdict. unchanged: **not acceptable** (3 of 11 languages within 5 points, 1 of the others keep more; `en_indian` yes, `en_parliament` † no); ours, English: **not acceptable** (3 of 11 languages within 5 points, 1 of the others keep more; `en_indian` yes, `en_parliament` † no); script-aware: **not acceptable** (8 of 11 languages within 5 points, 1 of the others keep more; `en_indian` yes, `en_parliament` † no).
 
 ### C4, FineWeb arguments
 
-| language | pairs | published: Indic | published: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, published | material vs global †, script-aware |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Hindi | 472 | 97.5 | 97.9 | yes | 97.5 | 97.9 | yes | no | no |
-| Bengali | 480 | 99.4 | 98.3 | yes | 99.4 | 98.3 | yes | no | no |
-| Marathi | 486 | 99.4 | 97.7 | yes | 99.4 | 97.7 | yes | no | no |
-| Telugu | 480 | 99.6 | 99.4 | yes | 99.6 | 99.4 | yes | no | no |
-| Tamil | 480 | 97.9 | 97.9 | yes | 97.9 | 97.9 | yes | no | no |
-| Gujarati | 493 | 89.2 | 98.0 | no | 89.2 | 98.0 | no | no | no |
-| Urdu | 506 | 98.4 | 99.0 | yes | 98.4 | 99.0 | yes | no | no |
-| Kannada | 459 | 99.6 | 97.8 | yes | 99.6 | 97.8 | yes | no | no |
-| Odia | 524 | 94.7 | 97.7 | yes | 94.7 | 97.7 | yes | no | no |
-| Malayalam | 471 | 79.6 | 97.9 | no | 79.6 | 97.9 | no | biased | biased |
-| Punjabi | 488 | 98.8 | 98.6 | yes | 98.8 | 98.6 | yes | no | no |
+| language | pairs | unchanged: Indic | unchanged: English | within 5 pts | ours, English: Indic | ours, English: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, unchanged | material vs global †, script-aware |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Hindi | 472 | 97.5 | 97.9 | yes | 97.5 | 97.9 | yes | 97.5 | 97.9 | yes | no | no |
+| Bengali | 480 | 99.4 | 98.3 | yes | 99.4 | 98.3 | yes | 99.4 | 98.3 | yes | no | no |
+| Marathi | 486 | 99.4 | 97.7 | yes | 99.4 | 97.7 | yes | 99.4 | 97.7 | yes | no | no |
+| Telugu | 480 | 99.6 | 99.4 | yes | 99.6 | 99.4 | yes | 99.6 | 99.4 | yes | no | no |
+| Tamil | 480 | 97.9 | 97.9 | yes | 97.9 | 97.9 | yes | 97.9 | 97.9 | yes | no | no |
+| Gujarati | 493 | 89.2 | 98.0 | no | 89.2 | 98.0 | no | 89.2 | 98.0 | no | no | no |
+| Urdu | 506 | 98.4 | 99.0 | yes | 98.4 | 99.0 | yes | 98.4 | 99.0 | yes | no | no |
+| Kannada | 459 | 99.6 | 97.8 | yes | 99.6 | 97.8 | yes | 99.6 | 97.8 | yes | no | no |
+| Odia | 524 | 94.7 | 97.7 | yes | 94.7 | 97.7 | yes | 94.7 | 97.7 | yes | no | no |
+| Malayalam | 471 | 79.6 | 97.9 | no | 79.6 | 97.9 | no | 79.6 | 97.9 | no | biased | biased |
+| Punjabi | 488 | 98.8 | 98.6 | yes | 98.8 | 98.6 | yes | 98.8 | 98.6 | yes | no | no |
+
+Recipe verdict. unchanged: **not acceptable** (9 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † yes); ours, English: **not acceptable** (9 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † yes); script-aware: **not acceptable** (9 of 11 languages within 5 points; `en_indian` yes, `en_parliament` † yes).
 
 ### FineWeb-Edu
 
-| language | pairs | published: Indic | published: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, published | material vs global †, script-aware |
+| language | pairs | unchanged: Indic | unchanged: English | within 5 pts | script-aware: Indic | script-aware: English | within 5 pts | material vs global †, unchanged | material vs global †, script-aware |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Hindi | 472 | 0.0 | 1.5 | not decidable | n/c | n/c | n/c | not decidable | n/c |
 | Bengali | 480 | 0.0 | 4.4 | not decidable | n/c | n/c | n/c | not decidable | n/c |
@@ -236,6 +248,8 @@ Each language's Indic documents against the English of the same documents. "with
 | Odia | 524 | 0.0 | 0.8 | not decidable | n/c | n/c | n/c | not decidable | n/c |
 | Malayalam | 471 | 0.0 | 0.4 | not decidable | n/c | n/c | n/c | not decidable | n/c |
 | Punjabi | 488 | 0.0 | 2.3 | not decidable | n/c | n/c | n/c | not decidable | n/c |
+
+Recipe verdict. unchanged: **not decidable** (all 11 rows are under the 5% reference floor); script-aware: **not decidable** (Urdu only, and its row is under the 5% reference floor). The ‡ Indian-English rows below are not counted as passes.
 
 ## Decision summary
 
@@ -260,20 +274,22 @@ Material bias (15 points or more below `en_global`), biased over decidable rows.
 
 ## Indian English
 
-The recipe rule (within 5 points) for the Indian-English slices. "†" here marks a confounded **comparison** (one side pre-filtered, the other raw). The classifier rows against `en_global` carry little weight: its reference is 5.2%, so anything from 0.25% to 10.25% passes; parliament's 1.1% is a fifth of the reference and still "passes".
+The recipe rule (within 5 points) for the Indian-English slices. "†" here marks a confounded **comparison** (one side pre-filtered, the other raw). The script-aware classifier rows on these English slices use `int_score >= 3`, the same threshold, not a per-language one.
+
+‡ Meets the frozen floor (reference 5.2%, 95% interval 4.4–6.3), but any retention from 0.25% to 10.25% passes. Read the ratio, not the verdict.
 
 | filter | variant | slice | reference | retention | reference retention | ratio | within 5 pts |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| edu | english-original | en_indian | en_global | 7.0 | 5.2 | 1.32 | yes |
+| edu | english-original | en_indian | en_global | 7.0 | 5.2 | 1.32 | yes‡ |
 | edu | english-original | en_indian † | pralekha.en | 7.0 | 1.9 | 3.64 | not decidable |
-| edu | english-original | en_parliament † | en_global | 1.1 | 5.2 | 0.20 | yes |
+| edu | english-original | en_parliament † | en_global | 1.1 | 5.2 | 0.20 | yes‡ |
 | edu | english-original | en_parliament | pralekha.en | 1.1 | 1.9 | 0.55 | not decidable |
-| edu | english-original | pralekha.en † | en_global | 1.9 | 5.2 | 0.36 | yes |
-| edu | script-aware | en_indian | en_global | 7.0 | 5.2 | 1.32 | yes |
+| edu | english-original | pralekha.en † | en_global | 1.9 | 5.2 | 0.36 | yes‡ |
+| edu | script-aware | en_indian | en_global | 7.0 | 5.2 | 1.32 | yes‡ |
 | edu | script-aware | en_indian † | pralekha.en | 7.0 | 1.9 | 3.64 | not decidable |
-| edu | script-aware | en_parliament † | en_global | 1.1 | 5.2 | 0.20 | yes |
+| edu | script-aware | en_parliament † | en_global | 1.1 | 5.2 | 0.20 | yes‡ |
 | edu | script-aware | en_parliament | pralekha.en | 1.1 | 1.9 | 0.55 | not decidable |
-| edu | script-aware | pralekha.en † | en_global | 1.9 | 5.2 | 0.36 | yes |
+| edu | script-aware | pralekha.en † | en_global | 1.9 | 5.2 | 0.36 | yes‡ |
 | gopher_quality | english-original | en_indian | en_global | 84.5 | 85.7 | 0.99 | yes |
 | gopher_quality | english-original | en_indian † | pralekha.en | 84.5 | 87.6 | 0.96 | yes |
 | gopher_quality | english-original | en_parliament † | en_global | 9.7 | 85.7 | 0.11 | no |
@@ -327,15 +343,15 @@ First failing rule, as a percent of the slice's documents (`results/failed_rules
 | Telugu | 81.8 | 13.4 | 0.0 | 6.5 | 0.1 | 0.0 | 0.0 |
 | Tamil | 86.8 | 9.4 | 0.4 | 11.3 | 0.0 | 0.7 | 0.1 |
 | Gujarati | 93.5 | 0.1 | 0.0 | 0.5 | 0.0 | 0.0 | 0.1 |
-| Urdu | 97.4 | 0.1 | 0.0 | 0.0 | 0.0 | 0.1 | 0.1 |
+| Urdu | 97.4 | 0.1 | 0.1 | 0.0 | 0.0 | 0.1 | 0.1 |
 | Kannada | 89.2 | 5.5 | 0.0 | 4.2 | 0.1 | 0.1 | 0.0 |
 | Odia | 96.4 | 1.1 | 0.0 | 3.3 | 0.0 | 0.0 | 0.0 |
 | Malayalam | 84.4 | 0.9 | 8.2 | 12.2 | 0.1 | 9.3 | 0.1 |
 | Punjabi | 94.8 | 0.1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
 | Assamese | 94.5 | 1.3 | 0.0 | 1.8 | 0.0 | 0.0 | 0.0 |
-| Malayalam, Pralekha | 65.1 | 15.5 | 9.2 | 31.9 | 6.9 | 11.6 | 6.7 |
+| Malayalam, Pralekha † | 65.1 | 15.5 | 9.2 | 31.9 | 6.9 | 11.6 | 6.7 |
 | English, global web | 0.1 | 13.3 | 0.0 | 0.1 | 0.4 | 0.0 | 0.6 |
-| Parliament English † | 0.0 | 90.0 | 0.0 | 0.1 | 30.2 | 0.1 | 0.0 |
+| Parliament English † | 0.0 | 90.0 | 0.2 | 0.1 | 30.2 | 0.1 | 0.0 |
 
 ## Calibration
 
@@ -407,14 +423,14 @@ Pralekha half A. A language needs 200 pairs and 20 English passes.
 | pralekha.pa | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 1,063,041 | 1,063,041 | 0 |
 | indic_web.as | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 1,292,103 | 1,292,103 | 0 |
 
-- FineWeb-2's slices hold almost no joiners (E1's Malayalam sample, 7,037 documents: no ZWJ at all; its chillus are the atomic code points). Why the source has none was not checked.
+- FineWeb-2's slices hold almost no joiners (E1's Malayalam sample, 7,037 documents: no ZWJ at all; its chillus are the atomic code points; `results/notes_numbers.json`). The reason was not checked. FineWeb-2 and PIB are different sources, so the contrast says nothing about what FineWeb-2's pipeline does to joiners.
 - In raw PIB text they are used: Malayalam has them in 1.5% of words (stripping removes 1.3% of its tokens and merges 1,954 distinct words with another), Telugu in 0.35% (1,390 words merged).
 
 ## Hinglish, for E20
 
-Romanized Hindi gets the English profile; no language identification. The documents are chat lines, so the Gopher quality and C4 results come from length (50 words, 5 sentences), **not from the language**, and say nothing about how these filters treat longer code-mixed text.
+Romanized Hindi gets the English profile; no language identification. The documents are chat lines, so under Gopher quality and C4 the first failing rule is a length minimum (50 words, 5 sentences); whether the language rules would also fail these lines, or longer code-mixed text, is untested.
 
-| filter | datatrove / published | ours, English | script-aware |
+| filter | datatrove / unchanged | ours, English | script-aware |
 |---|---:|---:|---:|
 | edu | 0.0 | — | 0.0 |
 | gopher_quality | 0.2 | 0.1 | 0.1 |

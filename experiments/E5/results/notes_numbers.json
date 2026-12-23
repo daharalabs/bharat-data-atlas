@@ -1,0 +1,27 @@
+{
+  "tag": "measured",
+  "parliament_alpha_rule": {
+    "documents": 2000,
+    "failing_first": 1801,
+    "punctuation_token_share": 0.3164,
+    "markdown_characters": "|*#-_>`~",
+    "markdown_share_of_punctuation_tokens": 0.6498,
+    "would_pass_without_punctuation_tokens": 1502
+  },
+  "hinglish": {
+    "documents": 2000,
+    "median_words": 23.0,
+    "share_under_50_words": 0.9975,
+    "mean_chars": 119.2
+  },
+  "e1_malayalam_sample": {
+    "sample": "fineweb-2.ml.parquet",
+    "sha256": "aaeb9afcf4af378365f0cd8511622bb1cc5cc3c7effeee82298c8ed99584d61f",
+    "documents": 7037,
+    "chars": 19987314,
+    "zwj": 0,
+    "zwnj": 0,
+    "zwsp": 0,
+    "atomic_chillus": 229668
+  }
+}
