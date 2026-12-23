@@ -4,11 +4,11 @@ from collections import Counter
 from pathlib import Path
 
 import pytest
-import regex
 from tokenizers import Tokenizer
 
 from bda.tokenizer.budget import (
     BUCKETS,
+    _write_sidecar,
     combine,
     interference,
     piece_bucket,
@@ -19,6 +19,7 @@ from bda.tokenizer.budget import (
 from bda.tokenizer.corpus import MANIFEST, NEWLINE, read_corpus
 from bda.tokenizer.train_bpe import SPECIALS, train_raw
 from bda.tokenizer.truncate import truncate
+from tests.tokenizer.test_train_bpe import scripts_in
 
 DEPTH = 600
 # "common" and "other" run out of merges before their share, so the natural exhaustion path is always taken
@@ -75,6 +76,10 @@ def report(path) -> dict:
     return json.loads((Path(path).parent / "budget_report.json").read_text(encoding="utf-8"))
 
 
+def sidecar(path) -> dict:
+    return json.loads(Path(path).with_suffix(".meta.json").read_text(encoding="utf-8"))
+
+
 def pieces_of(lines, bucket: str) -> list[str]:
     return [piece for line in lines for piece in split_pieces(line) if piece_bucket(piece) == bucket]
 
@@ -128,6 +133,11 @@ def test_train_buckets(buckets):
     sizes = {bucket: len(model(path)["vocab"]) - 256 for bucket, path in buckets.items()}
     assert sizes["Latin"] == DEPTH and sizes["other"] == 0 and 0 < sizes["common"] < DEPTH
     assert load(buckets["Latin"]).get_added_tokens_decoder() == {}
+    metas = {bucket: sidecar(path) for bucket, path in buckets.items()}
+    for bucket, meta in metas.items():
+        assert (meta["depth"], meta["min_frequency"]) == (DEPTH, 2)
+        assert meta["merges"] == len(model(buckets[bucket])["merges"])
+    assert len({meta["config_sha256"] for meta in metas.values()}) == 1
 
 
 def test_combine_exact_size_and_specials_last(combined):
@@ -176,22 +186,6 @@ def test_combine_roundtrip(combined):
         assert tokenizer.decode(tokenizer.encode(line).ids) == unicodedata.normalize("NFC", line)
 
 
-_SCRIPTS = ("Latin", "Devanagari", "Bengali", "Gurmukhi", "Gujarati", "Oriya", "Tamil", "Telugu", "Kannada",
-            "Malayalam", "Arabic", "Greek", "Han", "Ol_Chiki")
-_NEUTRAL = regex.compile(r"[\p{Script=Common}\p{Script=Inherited}\p{Script=Unknown}\uFFFD]")
-_SCRIPT = {name: regex.compile(rf"\p{{Script={name}}}") for name in _SCRIPTS}
-
-
-def scripts_in(text: str) -> set[str]:
-    found = set()
-    for char in text:
-        if not _NEUTRAL.match(char):
-            names = [name for name, pattern in _SCRIPT.items() if pattern.match(char)]
-            assert names, f"U+{ord(char):04X} is of a script the test does not know"
-            found.update(names)
-    return found
-
-
 def test_combine_no_cross_script_tokens(combined, held_out):
     path = combined(3000)
     tokenizer = load(path)
@@ -220,7 +214,9 @@ def test_combine_raises_on_shallow_bucket(bucket_dir, buckets, depths, tmp_path)
     shallow = depths | {"Bengali": 20}
     paths = buckets | train_buckets(bucket_dir[0], {"Bengali": 20}, tmp_path / "shallow")
     out = tmp_path / "combined" / "tokenizer.json"
-    with pytest.raises(ValueError, match="Bengali"):
+    out.parent.mkdir()
+    out.write_text("an older tokenizer", encoding="utf-8")
+    with pytest.raises(ValueError, match="Bengali is too shallow"):
         combine(paths, BUDGETS, 3000, out, depths=shallow)
     assert not out.exists()
     assert report(out)["buckets"]["Bengali"]["too_shallow"]
@@ -228,22 +224,31 @@ def test_combine_raises_on_shallow_bucket(bucket_dir, buckets, depths, tmp_path)
     assert not report(out)["written"]
 
 
+def test_combine_refuses_a_depth_the_bucket_was_not_trained_to(bucket_dir, buckets, depths, tmp_path):
+    """Without the check, Bengali's 20 merges would pass for all it has, and it would get 20 tokens of its share."""
+    paths = buckets | train_buckets(bucket_dir[0], {"Bengali": 20}, tmp_path / "shallow")
+    out = tmp_path / "combined" / "tokenizer.json"
+    with pytest.raises(ValueError, match="Bengali: trained to depth 20, not 600"):
+        combine(paths, BUDGETS, 3000, out, depths=depths)
+    assert not out.exists()
+
+
 # Buckets written by hand, to fix the combine order, the duplicates and the errors exactly.
 
 
-def handmade(path: Path, *merges: tuple[str, str]) -> Path:
+def handmade(path: Path, *merges: tuple[str, str], depth: int = 100) -> Path:
     data = json.loads(train_raw([], 256, 2).to_str())
     for pair in merges:
         data["model"]["vocab"].setdefault("".join(pair), len(data["model"]["vocab"]))
         data["model"]["merges"].append(list(pair))
     path.write_text(json.dumps(data), encoding="utf-8")
+    _write_sidecar(path, depth, 2)
     return path
 
 
-def merged(tmp_path, lists: dict, budgets: dict, size: int, depths: dict | None = None):
+def merged(tmp_path, lists: dict, budgets: dict, size: int):
     paths = {bucket: handmade(tmp_path / f"{bucket}.json", *merges) for bucket, merges in lists.items()}
-    depths = depths or {bucket: 100 for bucket in lists}
-    out = combine(paths, budgets, 256 + size + 1, tmp_path / "out" / "tokenizer.json", depths=depths,
+    out = combine(paths, budgets, 256 + size + 1, tmp_path / "out" / "tokenizer.json", depths=dict.fromkeys(lists, 100),
                   specials=["<s>"])
     return [tuple(pair) for pair in model(out)["merges"]], report(out)["buckets"], paths, out
 
@@ -276,7 +281,7 @@ def test_combine_gives_a_zero_budget_nothing(tmp_path):
 
 
 def test_combine_warns_when_every_bucket_is_spent(tmp_path):
-    path = handmade(tmp_path / "Latin.json", ("a", "b"))
+    path = handmade(tmp_path / "Latin.json", ("a", "b"), depth=5)
     with pytest.warns(UserWarning, match="258 tokens, not 300"):
         out = combine({"Latin": path}, {"Latin": 1}, 300, tmp_path / "tokenizer.json", depths={"Latin": 5},
                       specials=["<s>"])
@@ -291,10 +296,71 @@ def test_combine_warns_when_every_bucket_is_spent(tmp_path):
     ({"Bengali": 1}, 300, "Bengali"),  # a budget with no tokenizer
 ])
 def test_combine_refuses_bad_input(tmp_path, budgets, size, match):
-    path = handmade(tmp_path / "Latin.json", ("a", "b"))
+    path = handmade(tmp_path / "Latin.json", ("a", "b"), depth=5)
     with pytest.raises(ValueError, match=match):
         combine({"Latin": path}, budgets, size, tmp_path / "tokenizer.json", depths={"Latin": 5}, specials=["<s>"])
     assert not (tmp_path / "tokenizer.json").exists()
+
+
+def _no_sidecar(path):
+    path.with_suffix(".meta.json").unlink()
+
+
+def _stale_sidecar(path):
+    """The tokenizer has a merge more than when its sidecar was written."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["model"]["vocab"]["cd"] = len(data["model"]["vocab"])
+    data["model"]["merges"].append(["c", "d"])
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def _other_normalizer(path):
+    """A bucket trained under another configuration, with a sidecar of its own."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["normalizer"] = {"type": "NFD"}
+    path.write_text(json.dumps(data), encoding="utf-8")
+    _write_sidecar(path, 100, 2)
+
+
+def _changed_after_the_sidecar(path):
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["normalizer"] = {"type": "NFD"}
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.mark.parametrize(("spoil", "match"), [
+    (_no_sidecar, "Bengali.meta.json: missing"),
+    (_stale_sidecar, "does not match"),
+    (_changed_after_the_sidecar, "does not match"),
+    (_other_normalizer, "not split and normalised alike"),
+])
+def test_combine_refuses_buckets_their_sidecars_do_not_vouch_for(tmp_path, spoil, match):
+    paths = {bucket: handmade(tmp_path / f"{bucket}.json", ("a", "b")) for bucket in ("Latin", "Bengali")}
+    spoil(paths["Bengali"])
+    with pytest.raises(ValueError, match=match):
+        combine(paths, {"Latin": 1, "Bengali": 1}, 300, tmp_path / "tokenizer.json",
+                depths={"Latin": 100, "Bengali": 100}, specials=["<s>"])
+    assert not (tmp_path / "tokenizer.json").exists()
+
+
+def test_interference_cuts_a_bucket_at_the_merges_taken_from_it(tmp_path):
+    lists = {"Latin": [("a", "b")], "Bengali": [("c", "d"), ("a", "b")]}
+    _, rows, paths, out = merged(tmp_path, lists, {"Latin": 1, "Bengali": 1}, 2)
+    assert rows["Bengali"]["merges_read"] == 1
+    # the merge of "ab" that Bengali pieces now meet is Latin's: Bengali's own was never taken
+    assert interference(out, paths["Bengali"], ["ab"]) == 1.0
+    assert interference(out, paths["Latin"], ["ab"]) == 0.0
+
+
+def test_interference_needs_the_report_of_that_combine(tmp_path):
+    _, _, paths, out = merged(tmp_path, {"Latin": [("a", "b")]}, {"Latin": 1}, 1)
+    other = handmade(tmp_path / "other.json", ("c", "d"))
+    with pytest.raises(ValueError, match="not a bucket of that combine"):
+        interference(out, other, ["cd"])
+    copy = out.with_name("copy.json")
+    copy.write_bytes(out.read_bytes())
+    with pytest.raises(ValueError, match="not the tokenizer of that report"):
+        interference(copy, paths["Latin"], ["ab"])
 
 
 def test_interference_counts_pieces_read_differently(tmp_path):
