@@ -36,7 +36,10 @@ FILTERS = tuple(_CLASSES)
 
 
 def datatrove_verdicts(
-    texts: Iterable[str], language: str | WordTokenizer = "eng", c4_config: str = "c4-default"
+    texts: Iterable[str],
+    language: str | WordTokenizer = "eng",
+    c4_config: str = "c4-default",
+    filters: Iterable[str] = FILTERS,
 ) -> list[dict[str, Verdict]]:
     """For each text, each filter's verdict; ``failed`` holds datatrove's reason, which is its first failing rule.
 
@@ -45,14 +48,15 @@ def datatrove_verdicts(
 
     Every verdict records ``c4_config``, the preset of the run; it changes C4 only.
 
-    ``language`` is datatrove's own argument: a language code, or a ``WordTokenizer`` to use instead.
+    ``language`` is datatrove's own argument: a language code, or a ``WordTokenizer`` to use instead. ``filters``
+    names the filters to run (all of ``FILTERS`` by default).
     """
     extra = {"c4_quality": c4_args(c4_config)}
-    filters = {name: cls(language=language, **extra.get(name, {})) for name, cls in _CLASSES.items()}
+    steps = {name: _CLASSES[name](language=language, **extra.get(name, {})) for name in filters}
     verdicts = []
     for text in texts:
         row = {}
-        for name, step in filters.items():
+        for name, step in steps.items():
             # a new Document each time: the C4 filter overwrites its text with the lines it kept
             document = Document(text=text, id="0")
             result = step.filter(document)
