@@ -33,3 +33,6 @@ def test_draw_writes_light_and_dark_with_every_filter_row_and_the_confound_note(
         for text in ("FineWeb-Edu", "Gopher quality", "C4, datatrove defaults", "C4, FineWeb", "Hindi", "Assamese"):
             assert text in svg
         assert "script-aware" in svg and "raw text" in svg and "n/c" in svg and "no band" in svg
+        # the orange Indic rows are not anyone's pipeline, and Hinglish's drop is only known to be a length rule
+        assert "counterfactual" in svg and "routes non-English out first" in svg and "as published" not in svg
+        assert "length minimum" in svg

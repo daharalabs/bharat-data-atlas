@@ -23,4 +23,5 @@ for name in retention.csv retention_half_b.csv failed_rules.csv decision.json th
 done
 cp data/E5/slices/manifests/*.json "$RESULTS/manifests/"
 run bda.filters.zw --slices data/E5/slices --out "$RESULTS/zw.csv"
+run bda.filters.notes_numbers --slices data/E5/slices --e1 data/E1/samples --out "$RESULTS/notes_numbers.json"
 run bda.figures.filter_bias --retention "$RESULTS/retention.csv" --out figures

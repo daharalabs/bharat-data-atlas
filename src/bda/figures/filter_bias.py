@@ -1,7 +1,7 @@
-"""E5 figure: the share of documents each filter keeps, per language, as published and with script-aware rules.
+"""E5 figure: the share of documents each filter keeps, per language, unchanged and with script-aware rules.
 
-Reads ``retention.csv`` only. One pair of panels per filter: the published rules (datatrove 0.11.0, and FineWeb-Edu at
-``int_score >= 3``) and our script-aware version. Each panel has its own reference, global English web under the same
+Reads ``retention.csv`` only. One pair of panels per filter: the English filter unchanged (datatrove 0.11.0, and
+FineWeb-Edu at ``int_score >= 3``; on Indic rows a counterfactual) and our script-aware version. Each panel has its own reference, global English web under the same
 filter and variant (dashed), with the 15 points below it shaded; a reference under 15% has no band, as the material-bias
 rule cannot be decided there. The hollow marker is our re-implementation with English rules, so that the move from it to
 the filled one is the script rules alone.
@@ -24,7 +24,7 @@ FILTERS = (
     ("c4_default", "C4, datatrove defaults"),
     ("c4_fineweb", "C4, FineWeb arguments"),
 )
-VARIANTS = (("english-original", "as published"), ("script-aware", "script-aware"))
+VARIANTS = (("english-original", "unchanged"), ("script-aware", "script-aware"))
 LANGS = ("hi", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml", "pa", "as")
 # (slice, label, raw): the pre-filtered web slices first, then raw text, which the reference line does not match
 ROWS = [
@@ -36,7 +36,7 @@ ROWS = [
 ]
 ROW, GAP_ROW = 22, 16  # pixels
 LEFT, PANEL, INNER, BLOCK = 140, 98, 8, 26
-TOP, BOTTOM = 150, 126
+TOP, BOTTOM = 150, 143
 MATERIAL = 0.15
 
 
@@ -129,12 +129,15 @@ def _draw_one(path: Path, theme: dict, values: dict) -> None:
         fig.text(16 / width, down(26), "What each cleaning filter keeps, by language", fontsize=15, weight="bold")
         fig.text(16 / width, down(48), "Share of documents kept. Dashed line: global English web under the same filter "
                  "and variant; shading: the 15 points below it.", color=theme["muted"])
-        fig.text(16 / width, down(65), "Orange: published rules (datatrove 0.11.0; FineWeb-Edu int_score ≥ 3). Blue: "
-                 "script-aware rules. Ring: our code with English rules.", color=theme["muted"])
+        fig.text(16 / width, down(65), "Orange: the English filters unchanged (datatrove 0.11.0; FineWeb-Edu "
+                 "int_score ≥ 3). Blue: script-aware rules. Ring: our code with English rules.", color=theme["muted"])
         notes = (
+            ("Indic rows in orange are a counterfactual, the English recipe reused unchanged: FineWeb routes non-English "
+             "out first; FineWeb-2 uses its own language-tuned filters."),
             "Web rows already passed FineWeb's (English) or FineWeb-2's (Indic) own filters: this is a second pass.",
             "† raw text, not pre-filtered: comparing it with the reference line is confounded.",
-            "Hinglish documents are short chat lines: its drop under Gopher quality and C4 is a length rule, not a language one.",
+            ("Hinglish: short chat lines, so the first failing rule is a length minimum; whether the language rules would "
+             "also fail them is untested."),
             ("FineWeb-Edu panels use a shorter scale. n/c: no calibrated threshold (too few English passes; Assamese has "
              "no pairs)."),
             "English and Hinglish keep int_score ≥ 3 in the script-aware column: they are not calibrated.",

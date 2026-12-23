@@ -405,7 +405,7 @@ def test_retention_table_labels_the_columns_and_the_source_filtering():
     assert one("en_indian", "c4_default", "english-original") == ("datatrove 0.11.0 defaults", "pre-filtered")
     assert one("indic_web.hi", "c4_fineweb", "english-original")[0] == "datatrove 0.11.0, FineWeb C4 arguments"
     assert one("pralekha.en.hi", "edu", "english-original") == ("FineWeb-Edu int_score>=3", "raw")
-    assert one("en_parliament", "edu", "script-aware") == ("per-language thresholds", "raw")
+    assert one("en_parliament", "edu", "script-aware") == ("FineWeb-Edu int_score>=3", "raw")
     assert one("hinglish", "gopher_quality", "script-aware") == ("ours, script-aware profile", "raw")
     assert one("pralekha.hi", "gopher_quality", "english-ours") == ("ours, English profile", "raw")
 
@@ -483,6 +483,23 @@ def test_summary_line_counts_material_bias_over_the_same_pairs_before_and_after(
     assert summary_line(rows) == (
         "material bias, over the 1 (filter, slice) pairs decidable both ways: 1 before the script-aware fix, 0 after"
     )
+
+
+def test_english_and_hinglish_script_aware_classifier_rows_are_not_called_per_language():
+    slices = {"en_global": "en", "en_indian": "en", "hinglish": "hi-Latn", "indic_web.ur": "ur"}
+    table = retention_table(
+        pd.concat([_scores(name, lang, [True] * 5, variant="script-aware") for name, lang in slices.items()])
+    )
+    labels = dict(zip(table["slice"], table["label"], strict=True))
+    assert labels["en_global"] == labels["en_indian"] == labels["hinglish"] == "FineWeb-Edu int_score>=3"
+    assert labels["indic_web.ur"] == "per-language thresholds"
+    rows = {row["slice"]: row for row in decide(table, table.iloc[:0]) if row["rule"] == "material_bias"}
+    for name, basis, label in [
+        ("en_indian", "same threshold", "FineWeb-Edu int_score>=3"),
+        ("hinglish", "same threshold", "FineWeb-Edu int_score>=3"),
+        ("indic_web.ur", "per-language thresholds", "per-language thresholds"),
+    ]:
+        assert (rows[name]["threshold_basis"], rows[name]["label"]) == (basis, label), name
 
 
 def test_first_failing_rule_is_saved_per_variant():
@@ -606,3 +623,11 @@ def test_score_writes_heuristics_first_and_records_the_run(cfg, tmp_path, monkey
     decision = json.loads((out / "decision.json").read_text())
     assert decision["uncalibrated"] == ["hi"]
     assert all(row["result"] == "not decidable" for row in decision["rows"] if row["filter"] == "edu")
+    # the aggregate files can be written again from the saved scores, without the classifier
+    names = ("retention.csv", "retention_half_b.csv", "failed_rules.csv", "decision.json")
+    written = {name: (out / name).read_text() for name in names}
+    for name in names:
+        (out / name).unlink()
+    monkeypatch.setattr(edu, "EduClassifier", Broken)
+    e5.main(["tables", "--results", str(out)])
+    assert {name: (out / name).read_text() for name in names} == written
