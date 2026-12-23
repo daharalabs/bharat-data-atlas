@@ -600,6 +600,8 @@ def test_score_writes_heuristics_first_and_records_the_run(cfg, tmp_path, monkey
     shares = json.loads((out / "edu_input.json").read_text())["by_slice"]
     assert shares["indic_web.hi"]["docs"] == 6 and "stopwords.hi" not in shares
     assert "failed" in pd.read_parquet(out / "scores.parquet").columns
+    for name in ("retention", "retention_half_b", "failed_rules"):
+        assert set(pd.read_csv(out / f"{name}.csv")["tag"]) <= {"measured"}, name
     assert json.loads((out / "thresholds.json").read_text())["hi"]["status"] == "uncalibrated"
     decision = json.loads((out / "decision.json").read_text())
     assert decision["uncalibrated"] == ["hi"]

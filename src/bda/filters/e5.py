@@ -892,9 +892,8 @@ def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int
     rows.to_parquet(out / "scores.parquet")
     table = retention_table(rows)
     half_b = retention_table(rows[(rows["half"] == "B") & rows["slice"].str.startswith("pralekha.")])
-    table.to_csv(out / "retention.csv", index=False, float_format="%.6f")
-    half_b.to_csv(out / "retention_half_b.csv", index=False, float_format="%.6f")
-    failed_rules(rows).to_csv(out / "failed_rules.csv", index=False, float_format="%.6f")
+    for name, frame in (("retention", table), ("retention_half_b", half_b), ("failed_rules", failed_rules(rows))):
+        frame.assign(tag="measured").to_csv(out / f"{name}.csv", index=False, float_format="%.6f")
     decisions = decide(table, half_b)
     setup = {
         "tag": "measured",
