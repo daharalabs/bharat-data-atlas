@@ -6,12 +6,14 @@
 token shares, one each for FineMath and peS2o, and one per Indic language. The Indic sizes are E4's alpha 0.3 shares
 (``indic_shares``). A pool takes documents until it reaches its token target; a source that runs out first is an error.
 
-**Eval slices** go to ``<out>/shards/eval/``, each with the same number of documents, scored in full. No slice holds a
-document of a train pool: documents are compared by ``text_hash``, and the built shards of both splits are decoded and
-compared again at the end (``shard_hashes``).
+**Eval slices** go to ``<out>/shards/eval/``, each of up to the same number of documents, scored in full. A document is
+left out if it is in a train pool (``text_hash``), if at least half of its distinct 8-word shingles are in one train
+document (``contained_in``), or if it duplicates a document already in this or an earlier slice (``NearDupIndex``,
+Jaccard 0.8). The slice is filled from further candidates; one whose source runs out keeps fewer, and records it. The
+built shards of both splits are decoded and compared again at the end (``shard_hashes``).
 
-The shards and the samples under ``<out>`` are local. Only the summary (counts and manifest sha256s, no text and no
-local paths) is committed.
+Nothing under ``<out>`` is committed to the public repo. Only the summary (counts and manifest sha256s, no text and no
+local paths) is.
 """
 
 import argparse
@@ -26,8 +28,8 @@ import subprocess
 import sys
 import time
 import unicodedata
-from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Mapping
 from datetime import UTC, datetime
 from functools import lru_cache
 from itertools import batched, pairwise
@@ -39,6 +41,7 @@ from huggingface_hub import HfApi, hf_hub_download
 from tokenizers import Tokenizer
 
 from bda.atlas.registry import load_registry
+from bda.audit.dup import NearDupIndex, shingles
 from bda.fetch.sample import sample_source
 from bda.proxy.shards import ShardInfo, discover_shards, open_shard, shard_set_sha256, verify_shard, write_shard
 from bda.tokenizer.corpus import NEWLINE
@@ -46,6 +49,8 @@ from bda.tokenizer.e4b import load_proxy_tokenizer
 
 SUMMARY = Path("experiments/B0/results/pools.json")
 _BATCH_DOCS = 1_000
+CONTAINED_WORDS = 8  # the shingle size of the containment screen
+CONTAINED_SHARE = 0.5  # an eval document with this share of its shingles in one train document is left out
 
 Docs = Iterable[tuple[str, str]]  # (doc_id, text)
 
@@ -53,6 +58,9 @@ Docs = Iterable[tuple[str, str]]  # (doc_id, text)
 def text_hash(text: str) -> str:
     """The sha256 of the NFC text with every run of whitespace made one space: how train and eval are compared."""
     return hashlib.sha256(" ".join(unicodedata.normalize("NFC", text).split()).encode("utf-8")).hexdigest()
+
+
+_VILLAGE = re.compile(r"\bvillages?\b", re.IGNORECASE)
 
 
 @lru_cache
@@ -115,16 +123,49 @@ def _round_robin(streams: Iterable[Iterator]) -> Iterator:
                 yield item
 
 
-def shard_hashes(shards: list[ShardInfo], tokenizer_path: Path) -> set[str]:
-    """``text_hash`` of every document in ``shards``, decoded from the tokens themselves."""
+def shard_texts(shards: list[ShardInfo], tokenizer_path: Path) -> Iterator[str]:
+    """Every document in ``shards``, decoded from the tokens themselves."""
     tokenizer = _tokenizer(tokenizer_path)
-    hashes: set[str] = set()
     for info in shards:
         tokens, offsets = open_shard(info)
         for spans in batched(pairwise(offsets), _BATCH_DOCS):
             ids = [tokens[start:end - 1].tolist() for start, end in spans]  # without the EOS
-            hashes.update(map(text_hash, tokenizer.decode_batch(ids, skip_special_tokens=False)))
-    return hashes
+            yield from tokenizer.decode_batch(ids, skip_special_tokens=False)
+
+
+def shard_hashes(shards: list[ShardInfo], tokenizer_path: Path) -> set[str]:
+    """``text_hash`` of every document in ``shards``."""
+    return set(map(text_hash, shard_texts(shards, tokenizer_path)))
+
+
+def contained_in(documents: Mapping[str, str], texts: Iterable[str]) -> set[str]:
+    """The keys of ``documents`` that have at least ``CONTAINED_SHARE`` of their distinct ``CONTAINED_WORDS``-word
+    shingles in one of ``texts``. A document shorter than that is one shingle, of all its words.
+    """
+    sizes: dict[str, int] = {}
+    holders: defaultdict[int, list[str]] = defaultdict(list)  # which documents have a shingle
+    for key, text in documents.items():
+        grams = {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}
+        sizes[key] = len(grams)
+        for gram in grams:
+            holders[gram].append(key)
+    found: set[str] = set()
+    for text in texts:
+        hits: Counter = Counter()
+        for gram in filter(holders.__contains__, {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}):
+            hits.update(holders[gram])
+        found.update(key for key, count in hits.items() if count >= CONTAINED_SHARE * sizes[key])
+    return found
+
+
+def _atlas_status(cfg: dict) -> dict[str, str]:
+    return {source.id: source.status for source in load_registry(Path(cfg["registry"]))}
+
+
+def _terms(entry: dict, status: dict[str, str]) -> dict:
+    """What a shard records about its source. ``status`` is the atlas one, None for a source the atlas does not have."""
+    return {"source": entry["source"], "licence": entry["licence"],
+            "research_only": bool(entry.get("research_only")), "status": status.get(entry["source"])}
 
 
 # --------------------------------------------------------------------------------------------------------- train pools
@@ -165,6 +206,8 @@ def _sample(cfg: dict, pack: dict, folder: Path) -> tuple[Path, dict]:
     """The registry sample of a pack, drawn once: a parquet with the settings asked for is kept."""
     source = {entry.id: entry for entry in load_registry(Path(cfg["registry"]))}[pack["source"]]
     wanted = {"revision": source.sample["revision"], **pack["sample"]}
+    if data_files := source.sample.get("data_files"):
+        wanted["files"] = [data_files] if isinstance(data_files, str) else list(data_files)
     path = folder / f"{source.id}.parquet"
     manifest = path.with_suffix(".manifest.json")
     record = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() and path.exists() else {}
@@ -182,6 +225,7 @@ def build_train_pools(cfg: dict, tokenizer_path: Path, out: Path) -> list[ShardI
     """
     out, train = Path(out), cfg["train"]
     tokenizer = _tokenizer(tokenizer_path)
+    status = _atlas_status(cfg)
     folder = Path(train["e4_pool"])
     e4_parts = json.loads(Path(train["e4_manifest"]).read_text(encoding="utf-8"))["parts"]
     shards = []
@@ -195,8 +239,7 @@ def build_train_pools(cfg: dict, tokenizer_path: Path, out: Path) -> list[ShardI
         else:
             path, record = _sample(cfg, pack, out / "samples")
             records, docs = [record], until_tokens(_parquet_docs(path), tokenizer, need, name)
-        sources = [{"source": pack["source"], "licence": pack["licence"], "need_tokens": need, **record}
-                   for record in records]
+        sources = [{**_terms(pack, status), "need_tokens": need, **record} for record in records]
         info = write_shard(docs, tokenizer_path, out / "shards" / "train" / name, pack_id=name, lane=pack["lane"],
                            split="train", source_id=pack["source"], lang=pack.get("lang"), sources=sources)
         if info.token_count < need:
@@ -292,21 +335,34 @@ def _spare(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]
     return [(name, cfg["eval"]["docs_per_slice"], documents)], [record]
 
 
+def spread(names: list[str], count: int) -> list[str]:
+    """``count`` of ``names``, evenly spaced: the middle one of each of ``count`` equal stretches."""
+    return [names[int((number + 0.5) * len(names) / count)] for number in range(count)]
+
+
+def _quota(wanted: int, parts: int, number: int) -> int:
+    """The share of ``wanted`` of part ``number``: equal, the first parts one more if it does not divide."""
+    return wanted // parts + (number < wanted % parts)
+
+
 def _wikipedia(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]:
-    """The articles about India (``india_knowledge``) in a seeded choice of ``scan_files`` files."""
-    name = spec["name"]
-    names = _repo_names(spec, spec["files"])
-    files = sorted(random.Random(f"{cfg['seed']}:{name}:files").sample(names, spec["scan_files"]))
-    texts, rows = [], 0
-    for file in files:
+    """The articles about India (``india_knowledge``) of ``scan_files`` files spread over the repo's, which are in
+    page id order; each file gives an equal share of the slice.
+    """
+    name, wanted = spec["name"], cfg["eval"]["docs_per_slice"]
+    files = spread(_repo_names(spec, spec["files"]), spec["scan_files"])
+    groups, records = [], []
+    for number, file in enumerate(files):
+        texts, rows = [], 0
         for text in _column(_repo_file(spec, file, cache), "text"):
             rows += 1
             if india_knowledge({"text": text}, spec["places"]):
                 texts.append(text)
-    documents = _shuffled(_new_documents(texts, spec["source"]), cfg["seed"], name)
-    record = {**{key: spec[key] for key in ("hf_id", "revision") if key in spec}, "files": files, "rows": rows,
-              "matched": len(documents)}
-    return [(name, cfg["eval"]["docs_per_slice"], documents)], [record]
+        documents = _shuffled(_new_documents(texts, spec["source"]), cfg["seed"], f"{name}:{file}")
+        groups.append((Path(file).name, _quota(wanted, len(files), number), documents))
+        records.append({**{key: spec[key] for key in ("hf_id", "revision") if key in spec}, "file": file, "rows": rows,
+                        "matched": len(documents)})
+    return groups, records
 
 
 def _local(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]:
@@ -315,7 +371,7 @@ def _local(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]
     groups, records = [], []
     for number, path in enumerate(map(Path, spec["paths"])):
         documents = _shuffled(list(_parquet_docs(path)), cfg["seed"], f"{spec['name']}:{path.name}")
-        groups.append((path.name, wanted // count + (number < wanted % count), documents))
+        groups.append((path.name, _quota(wanted, count, number), documents))
         manifest = path.with_suffix(".manifest.json")
         source = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
         records.append({**{key: source[key] for key in ("hf_id", "revision") if source.get(key) is not None},
@@ -326,54 +382,121 @@ def _local(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]
 _KINDS = {"fineweb2": _fineweb2, "spare": _spare, "wikipedia": _wikipedia, "parquet": _local}
 
 
-def _take(name: str, groups: list[Group], train_hashes: set[str]) -> tuple[list[tuple[str, str]], Counter]:
-    """Each group's share of the slice, leaving out what is in a train pool and what is there already."""
-    chosen, seen, dropped = [], set(), Counter(dropped_in_train=0, dropped_duplicate=0)
-    for label, wanted, documents in groups:
-        taken = 0
-        for doc_id, text in documents:
-            if taken == wanted:
-                break
-            if not text.strip():
-                continue
-            key = text_hash(text)
-            if key in train_hashes:
-                dropped["dropped_in_train"] += 1
-            elif key in seen:
-                dropped["dropped_duplicate"] += 1
-            else:
-                seen.add(key)
-                chosen.append((doc_id, text))
-                taken += 1
-        if taken < wanted:
-            raise ValueError(f"{name}: {label} gives {taken} usable documents, not the {wanted} wanted "
-                             f"({dict(dropped)})")
-    return chosen, dropped
+Candidates = tuple[dict, list[Group], list[dict]]  # a slice's spec, its groups and their source records
 
 
-def build_eval_slices(cfg: dict, tokenizer_path: Path, train_hashes: set[str], out: Path) -> list[ShardInfo]:
+def _select(slices: list[Candidates], train_hashes: set[str], near: set[str]) -> list[tuple[list, dict]]:
+    """Fill each slice in turn from its candidates, in order. Return the documents of each, ``(doc_id, text, hash)``,
+    and its counts: what was dropped before it filled, and how far each group was read.
+    """
+    kept = NearDupIndex()
+    owner: list[str] = []  # the slice of each kept document
+    selected = []
+    for spec, groups, _ in slices:
+        name = spec["name"]
+        chosen, dropped = [], Counter(dropped_in_train=0, dropped_near_train=0, dropped_dup_in_slice=0,
+                                      dropped_dup_cross_slice=0)
+        taken_by, read = {}, []
+        for label, quota, documents in groups:
+            taken = position = 0
+            while taken < quota and position < len(documents):
+                doc_id, text = documents[position]
+                position += 1
+                if not text.strip():
+                    continue
+                key = text_hash(text)
+                if key in train_hashes:
+                    dropped["dropped_in_train"] += 1
+                elif key in near:
+                    dropped["dropped_near_train"] += 1
+                elif (number := kept.add(text)) is not None:
+                    dropped["dropped_dup_in_slice" if owner[number] == name else "dropped_dup_cross_slice"] += 1
+                else:
+                    owner.append(name)
+                    chosen.append((doc_id, text, key))
+                    taken += 1
+            taken_by[label] = taken
+            read.append(position)
+        wanted = sum(quota for _, quota, _ in groups)
+        counts = {"wanted": wanted, "n": len(chosen), **dropped, "taken_by_file": taken_by, "read": read}
+        selected.append((chosen, counts))
+    return selected
+
+
+def _screen(slices: list[Candidates], train_hashes: set[str], train_shards: list[ShardInfo],
+            tokenizer_path: Path) -> list[tuple[list, dict]]:
+    """``_select``, with every document it keeps checked against the train documents for containment. A check reads all
+    of the train pools, so candidates beyond those kept are checked with them.
+    """
+    checked: set[str] = set()
+    near: set[str] = set()
+
+    def check(candidates: Iterable[tuple[str, str]]) -> None:
+        documents = {key: text for _, text in candidates if text.strip() and (key := text_hash(text)) not in checked}
+        documents = {key: text for key, text in documents.items() if key not in train_hashes}
+        if not documents:
+            return
+        started = time.monotonic()
+        found = contained_in(documents, shard_texts(train_shards, tokenizer_path)) if train_shards else set()
+        near.update(found)
+        checked.update(documents)
+        print(f"screened {len(documents):,} eval candidates against the train pools, {len(found):,} contained, "
+              f"{time.monotonic() - started:.0f} s", flush=True)
+
+    check(document for _, groups, _ in slices for _, quota, documents in groups
+          for document in documents[:quota + quota // 4])
+    while True:
+        selected = _select(slices, train_hashes, near)
+        unchecked = [(doc_id, text) for chosen, _ in selected for doc_id, text, key in chosen if key not in checked]
+        if not unchecked:
+            return selected
+        ahead = [document for (_, groups, _), (_, counts) in zip(slices, selected, strict=True)
+                 for (_, quota, documents), position in zip(groups, counts["read"], strict=True)
+                 for document in documents[position:position + max(20, quota // 5)]]
+        check([*unchecked, *ahead])
+
+
+def build_eval_slices(cfg: dict, tokenizer_path: Path, train_hashes: set[str], out: Path, *,
+                      train_shards: list[ShardInfo]) -> list[ShardInfo]:
     """Write ``<out>/shards/eval/<slice>`` for every slice of ``cfg``; return the shards.
 
-    Documents whose ``text_hash`` is in ``train_hashes`` are left out, and the built shards are checked again: any
-    document they share with ``train_hashes`` is a ``RuntimeError``. A slice with too few documents is an error.
+    Documents whose ``text_hash`` is in ``train_hashes`` are left out, as are those contained in a document of
+    ``train_shards`` and near duplicates of a document of this or an earlier slice. A source with fewer documents than
+    its share is an error; one that runs out after those drops leaves its slice short. The built shards are checked
+    again: a document shared with ``train_hashes``, or by two slices, is a ``RuntimeError``.
     """
     out = Path(out)
-    shards = []
+    status = _atlas_status(cfg)
+    slices: list[Candidates] = []
     for spec in _eval_specs(cfg):
-        name, started = spec["name"], time.monotonic()
         groups, records = _KINDS[spec["kind"]](spec, cfg, out / "hf")
-        documents, dropped = _take(name, groups, train_hashes)
-        sources = [{"source": spec["source"], "licence": spec["licence"], **dropped, **record} for record in records]
-        info = write_shard(documents, tokenizer_path, out / "shards" / "eval" / name, pack_id=name, lane=spec["lane"],
-                           split="eval", slice_name=name, source_id=spec["source"], lang=spec.get("lang"),
-                           sources=sources)
-        if info.doc_count != cfg["eval"]["docs_per_slice"]:
-            raise RuntimeError(f"{name}: the shard has {info.doc_count} documents")
-        print(f"eval {name}: {info.doc_count:,} documents, {info.token_count:,} tokens, "
-              f"{time.monotonic() - started:.0f} s", flush=True)
+        for label, quota, documents in groups:
+            if (usable := sum(bool(text.strip()) for _, text in documents)) < quota:
+                raise ValueError(f"{spec['name']}: {label} has only {usable} documents, not the {quota} wanted")
+        slices.append((spec, groups, records))
+        print(f"eval {spec['name']}: candidates read", flush=True)
+    shards = []
+    for (spec, _, records), (chosen, counts) in zip(slices, _screen(slices, train_hashes, train_shards,
+                                                                    tokenizer_path), strict=True):
+        name = spec["name"]
+        del counts["read"]
+        if spec["kind"] == "wikipedia":
+            counts["village_first_paragraph"] = sum(
+                bool(_VILLAGE.search(text.strip().split("\n\n", 1)[0])) for _, text, _ in chosen)
+        sources = [{**_terms(spec, status), **record} for record in records]
+        sources[0]["screening"] = counts
+        info = write_shard([(doc_id, text) for doc_id, text, _ in chosen], tokenizer_path,
+                           out / "shards" / "eval" / name, pack_id=name, lane=spec["lane"], split="eval",
+                           slice_name=name, source_id=spec["source"], lang=spec.get("lang"), sources=sources)
+        if info.doc_count != counts["n"]:
+            raise RuntimeError(f"{name}: the shard has {info.doc_count} documents, not {counts['n']}")
+        print(f"eval {name}: {info.doc_count:,} of {counts['wanted']:,} documents, {info.token_count:,} tokens",
+              flush=True)
         shards.append(info)
     if shared := shard_hashes(shards, tokenizer_path) & train_hashes:
         raise RuntimeError(f"train and eval share {len(shared)} documents")
+    if (twice := sum(info.doc_count for info in shards) - len(shard_hashes(shards, tokenizer_path))):
+        raise RuntimeError(f"{twice} documents are in the eval slices twice")
     return shards
 
 
@@ -403,10 +526,13 @@ def _summary(cfg: dict, out: Path, tokenizer_sha256: str, train: list[ShardInfo]
     for info in (*train, *evals):
         manifest = json.loads(info.stem.with_name(info.stem.name + ".json").read_text(encoding="utf-8"))
         sources = manifest["sources"]
+        screening = sources[0].pop("screening", None)
         row = {"split": info.split, "name": info.stem.name, "lane": info.lane, "tokens": info.token_count,
                "docs": info.doc_count, "bytes": info.stem.with_name(info.stem.name + ".bin").stat().st_size,
                "manifest_sha256": info.manifest_sha256, "path": info.stem.relative_to(out).as_posix(),
-               "licence": sources[0]["licence"], "sources": sources}
+               **{key: sources[0][key] for key in ("licence", "research_only", "status")}, "sources": sources}
+        if screening:
+            row["screening"] = screening
         if info.split == "train":
             row["need_tokens"] = sources[0]["need_tokens"]
         shards.append(row)
@@ -447,7 +573,7 @@ def main(argv: list[str] | None = None) -> int:
     train = build_train_pools(cfg, tokenizer, args.out)
     hashes = shard_hashes(train, tokenizer)
     print(f"train documents: {len(hashes):,} distinct, {time.monotonic() - started:.0f} s so far", flush=True)
-    evals = build_eval_slices(cfg, tokenizer, hashes, args.out)
+    evals = build_eval_slices(cfg, tokenizer, hashes, args.out, train_shards=train)
     shared = len(shard_hashes(evals, tokenizer) & hashes)
     print(f"train ∩ eval documents: {shared}", flush=True)
     train_names, eval_names = expected_names(cfg, indic_shares(cfg["train"]["e4_manifest"]))

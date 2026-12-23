@@ -35,38 +35,50 @@ def shingles(text: str, size: int = 5) -> set[str]:
     return {" ".join(tokens[i : i + size]) for i in range(max(1, len(tokens) - size + 1))}
 
 
+class NearDupIndex:
+    """The documents kept so far, to ask of each new one whether it repeats one of them: the same text
+    (``exact_key``), or a Jaccard similarity of at least ``threshold``. Candidates come from MinHash LSH and are
+    checked by their true Jaccard similarity.
+    """
+
+    def __init__(self, *, shingle: int = 5, num_perm: int = 112, bands: int = 14, rows: int = 8,
+                 threshold: float = 0.8):
+        self.shingle, self.threshold = shingle, threshold
+        self._lsh = MinHashLSH(num_perm=num_perm, params=(bands, rows))
+        self._empty = MinHash(num_perm=num_perm)
+        self._kept: list[set[int]] = []
+        self._seen: dict[bytes, int] = {}  # exact_key to the kept document it is, or repeats
+
+    def add(self, text: str) -> int | None:
+        """The number, counting the kept documents from 0, of the one that ``text`` duplicates; else None, and
+        ``text`` is kept.
+        """
+        key = exact_key(text)
+        if key in self._seen:
+            return self._seen[key]
+        grams = shingles(text, self.shingle)
+        signature = self._empty.copy()
+        signature.update_batch([gram.encode() for gram in grams])
+        hashes = {hash(gram) for gram in grams}
+        for candidate in sorted(self._lsh.query(signature)):
+            other = self._kept[candidate]
+            both = len(hashes & other)
+            if both / (len(hashes) + len(other) - both) >= self.threshold:
+                self._seen[key] = candidate
+                return candidate
+        self._seen[key] = len(self._kept)
+        self._lsh.insert(len(self._kept), signature)
+        self._kept.append(hashes)
+        return None
+
+
 def near_dup_flags(
     texts: Iterable[str], *, shingle: int = 5, num_perm: int = 112, bands: int = 14, rows: int = 8,
     threshold: float = 0.8,
 ) -> list[bool]:
     """For each document, whether an earlier kept document has Jaccard similarity of at least ``threshold`` with it."""
-    lsh = MinHashLSH(num_perm=num_perm, params=(bands, rows))
-    empty = MinHash(num_perm=num_perm)
-    kept: list[set[int]] = []
-    seen: set[bytes] = set()
-    flags = []
-    for text in texts:
-        key = exact_key(text)
-        if key in seen:
-            flags.append(True)
-            continue
-        seen.add(key)
-        grams = shingles(text, shingle)
-        signature = empty.copy()
-        signature.update_batch([gram.encode() for gram in grams])
-        hashes = {hash(gram) for gram in grams}
-        duplicate = False
-        for candidate in lsh.query(signature):
-            other = kept[candidate]
-            both = len(hashes & other)
-            if both / (len(hashes) + len(other) - both) >= threshold:
-                duplicate = True
-                break
-        if not duplicate:
-            lsh.insert(len(kept), signature)
-            kept.append(hashes)
-        flags.append(duplicate)
-    return flags
+    index = NearDupIndex(shingle=shingle, num_perm=num_perm, bands=bands, rows=rows, threshold=threshold)
+    return [index.add(text) is not None for text in texts]
 
 
 def near_dup_rate(texts: Iterable[str], **params) -> float:

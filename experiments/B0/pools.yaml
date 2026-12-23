@@ -26,8 +26,10 @@ train:
   # one pack per Indic language, fineweb-2.<lang>: 16.5M tokens split by E4's alpha 0.3 shares (indic_shares)
   indic: {lane: indic, source: fineweb-2, licence: ODC-By-1.0, tokens: 16500000}
 
+# Eval slices hold no train document, no document half of whose 8-word shingles are in one train document, and no near
+# duplicate (Jaccard 0.8) of another eval document; see bda.proxy.pools.
 eval:
-  docs_per_slice: 500 # each document is scored in full
+  docs_per_slice: 500 # each document is scored in full; fewer only where a source runs out after those drops
   slices:
     # FineWeb-2 test split, without E5's indic_web and stopwords documents
     - name: indic
@@ -47,7 +49,8 @@ eval:
     - {name: en_indian, kind: spare, lane: english, lang: en, source: fineweb, licence: ODC-By-1.0,
        spare_ids: experiments/E5/results/manifests/spare_ids.json, slices: data/E5/slices}
     # Wikipedia articles whose first paragraph names India or one of the 28 states and 8 union territories. CC BY-SA:
-    # the text stays local.
+    # the text is not committed to the public repo; it is uploaded only to the private Kaggle dataset, with licence
+    # notices, in batch 0 after owner approval.
     - name: india_knowledge
       kind: wikipedia
       lane: english
@@ -57,7 +60,7 @@ eval:
       hf_id: wikimedia/wikipedia
       revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa
       files: "20231101.en/train-*.parquet"
-      scan_files: 2 # of 41, chosen by the seed
+      scan_files: 6 # of 41, evenly spaced (the files are in page id order), with an equal share of the slice each
       places: [Andhra Pradesh, Arunachal Pradesh, Assam, Bihar, Chhattisgarh, Goa, Gujarat, Haryana, Himachal Pradesh,
                Jharkhand, Karnataka, Kerala, Madhya Pradesh, Maharashtra, Manipur, Meghalaya, Mizoram, Nagaland,
                Odisha, Punjab, Rajasthan, Sikkim, Tamil Nadu, Telangana, Tripura, Uttar Pradesh, Uttarakhand,
@@ -74,5 +77,5 @@ eval:
     - {name: math, kind: parquet, lane: math_stem, lang: en, source: finemath, licence: ODC-By-1.0,
        paths: [data/E3/finemath.parquet]}
     # research use only (atlas/cards/xlam-60k.md); evaluation only, no train pool has tool-call JSON
-    - {name: agentic_json, kind: parquet, lane: agentic, source: xlam-60k, licence: CC-BY-4.0,
+    - {name: agentic_json, kind: parquet, lane: agentic, source: xlam-60k, licence: CC-BY-4.0, research_only: true,
        paths: [data/E3/xlam-60k.calls.parquet]}
