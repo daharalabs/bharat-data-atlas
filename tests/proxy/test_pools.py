@@ -266,7 +266,7 @@ def test_wikipedia_slice_keeps_india_articles(tiny_tokenizer, tmp_path):
     assert screening(tmp_path / "out", "india_knowledge")["village_first_paragraph"] == 0
 
 
-def test_scanned_files_are_spread_evenly_over_the_id_range():
+def test_scanned_files_are_spread_evenly_over_the_file_numbers():
     names = [f"f{i:02d}" for i in range(41)]
     assert pools.spread(names, 6) == ["f03", "f10", "f17", "f23", "f30", "f37"]
     assert pools.spread(names[:2], 2) == names[:2]

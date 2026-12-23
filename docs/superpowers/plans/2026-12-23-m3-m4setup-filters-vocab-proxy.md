@@ -404,7 +404,7 @@ Expected defaults; where datatrove differs, datatrove wins and the test follows 
 **Eval slices** (split `eval`; 500 documents each; a document is scored in full; 18 slices, 9,000 documents):
 - `indic.<lang>` × 12: FineWeb-2 test split, disjoint from E5's `indic_web` and `stopwords`.
 - `en_global`, `en_indian`: Task 4's spare 500.
-- `india_knowledge`: `wikimedia/wikipedia` `20231101.en`, rev `b04c8d1ceb2f5cd4588862100d08de323dccfbaa`, with the 36 states and UTs listed in `pools.yaml`. CC BY-SA; local only.
+- `india_knowledge`: `wikimedia/wikipedia` `20231101.en`, rev `b04c8d1ceb2f5cd4588862100d08de323dccfbaa`, with the 36 states and UTs listed in `pools.yaml`. CC BY-SA: the text is not committed to the public repo; it is uploaded only to the private Kaggle dataset, with licence notices, in batch 0 after owner approval.
 - `code`: E3's code documents, equal over its 8 languages.
 - `math`: E3's FineMath documents.
 - `agentic_json`: E3's xLAM calls (research use, eval only).

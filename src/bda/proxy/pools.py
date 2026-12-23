@@ -346,8 +346,8 @@ def _quota(wanted: int, parts: int, number: int) -> int:
 
 
 def _wikipedia(spec: dict, cfg: dict, cache: Path) -> tuple[list[Group], list[dict]]:
-    """The articles about India (``india_knowledge``) of ``scan_files`` files spread over the repo's, which are in
-    page id order; each file gives an equal share of the slice.
+    """The articles about India (``india_knowledge``) of ``scan_files`` files of the repo's, evenly spaced by file
+    number (each file is sorted by page id); each file gives an equal share of the slice.
     """
     name, wanted = spec["name"], cfg["eval"]["docs_per_slice"]
     files = spread(_repo_names(spec, spec["files"]), spec["scan_files"])
