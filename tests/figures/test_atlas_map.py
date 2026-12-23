@@ -27,3 +27,13 @@ def test_draw_writes_light_and_dark_from_audits_json(tmp_path):
         assert "alpha (2)" in text
         assert "synthetic, amber" in text
         assert "gamma" in text  # listed as not sampled
+
+
+def test_a_source_downgraded_to_red_or_hold_is_still_drawn(tmp_path):
+    path = tmp_path / "audits.json"
+    audits = {name: {"origin": "human", "status": name, "languages": {"hi": {"clean_chars": 1_000_000}}}
+              for name in ("hold", "red", "green")}
+    path.write_text(json.dumps(audits), encoding="utf-8")
+    assert [status for _, status in groups(audits)] == ["green", "red", "hold"]
+    text = draw(path, tmp_path)[0].read_text(encoding="utf-8")
+    assert "human, red" in text and "human, hold" in text

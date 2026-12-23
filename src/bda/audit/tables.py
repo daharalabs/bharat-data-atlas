@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from bda.atlas.registry import Source
+from bda.audit import OLDER_DEFINITIONS, older_definitions
 
 BEGIN = "<!-- tables:begin (python -m bda.audit.run --tables) -->"
 END = "<!-- tables:end -->"
@@ -39,12 +40,16 @@ def _rate(measure: str, kind: str):
 
 
 def _source_tables(audits: dict, measured: dict) -> list[str]:
-    quality, pii, older = [], [], []
+    quality, pii, older, outdated = [], [], [], []
     for source, entries in sorted(measured.items()):
         name = source
         if any("older reader" in a.get("reader", "") for a in entries):
             name = f"{source} †"
             older.append(source)
+        langs = [lang for lang, a in audits[source]["languages"].items() if older_definitions(a)]
+        if langs:
+            name = f"{name} ‡"
+            outdated.append(f"{source} ({', '.join(langs)})")
         purity = _pooled(entries, lambda a: a.get("script_purity"), "chars")
         quality.append([
             name, str(len(entries)), f"{sum(a['docs'] for a in entries):,}",
@@ -72,6 +77,11 @@ def _source_tables(audits: dict, measured: dict) -> list[str]:
             f"† Sampled with the older reader (`datasets`' text loader): {', '.join(older)}. The sampler now decodes text "
             "files itself, so a new sample may hold different documents."
         )
+    if outdated:
+        blocks.append(
+            f"‡ Older definitions, so not comparable with unmarked rows on these measures: {OLDER_DEFINITIONS}. A row "
+            f"pools all its languages; these are the older ones: {'; '.join(outdated)}."
+        )
     missing = sorted({m for entries in measured.values() for a in entries for m in a.get("benchmarks_not_indexed", [])})
     if missing:
         blocks.append(f"Benchmarks missing from the index of some pairs: {'; '.join(missing)}.")
@@ -92,8 +102,9 @@ def _translationese(audits: dict) -> list[str]:
         ttr, entropy = [a["ttr"] for a in human], [a["unigram_entropy"] for a in human]
         lower_ttr += translated["ttr"] < min(ttr)
         lower_entropy += translated["unigram_entropy"] < min(entropy)
+        mark = " ‡" if any(map(older_definitions, [translated, *human])) else ""
         rows.append([
-            lang, f"{translated['ttr']:.3f}", f"{min(ttr):.3f}-{max(ttr):.3f} ({len(human)})",
+            f"{lang}{mark}", f"{translated['ttr']:.3f}", f"{min(ttr):.3f}-{max(ttr):.3f} ({len(human)})",
             f"{translated['unigram_entropy']:.2f}", f"{min(entropy):.2f}-{max(entropy):.2f}",
         ])
     if not rows:

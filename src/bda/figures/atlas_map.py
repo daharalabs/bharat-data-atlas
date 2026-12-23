@@ -18,8 +18,9 @@ from matplotlib.patches import Rectangle
 from bda.figures.fertility_parity import THEMES
 
 ORIGINS = ("human", "ocr", "translated", "mixed", "synthetic")
-STATUSES = ("green", "amber")
-STATUS_SERIES = {"green": 5, "amber": 3}  # palette slots
+# red and hold appear when a sampled source is downgraded after it was measured
+STATUSES = ("green", "amber", "red", "hold")
+STATUS_SERIES = {"green": 5, "amber": 3, "red": 7, "hold": 6}  # palette slots
 WIDTH, LEFT, RIGHT, TOP, ROW, BAR, HEADER = 860, 240, 90, 84, 20, 12, 30  # pixels
 
 

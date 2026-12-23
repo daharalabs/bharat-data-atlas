@@ -23,7 +23,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from bda.atlas.registry import Source, load_registry, validate
-from bda.audit.contam import NgramIndex
+from bda.audit import AUDIT_VERSION
+from bda.audit.contam import NgramIndex, missing_sets
 from bda.audit.dup import exact_dup_rate, near_dup_flags
 from bda.audit.pii import pii_hits
 from bda.audit.script import script_counts
@@ -40,9 +41,6 @@ SCRIPT_OF = {
     "en": "Latin",
 }
 MAX_CHARS = 20_000_000
-# raised when a measure's definition changes, so that a resumed run audits the finished samples again
-# 2: the Aadhaar pattern starts 2-9; the lexical window counts words, not whitespace tokens
-AUDIT_VERSION = 2
 # samples of plain-text files drawn before manifests named their reader
 OLD_TEXT_READER = "datasets text loader (older reader)"
 # rows held for shuffling, lowered where one row is tens of kilobytes or more
@@ -134,10 +132,17 @@ def _same_settings(path: Path, src: Source, max_chars: int) -> bool:
     return record.get("max_chars") == max_chars and (pinned is None or record.get("revision") == pinned)
 
 
-def _is_current(done: Path, src: Source, max_chars: int) -> bool:
-    """Whether a finished result can stand: same sample settings and the same definitions of the measures."""
-    version = json.loads(done.read_text(encoding="utf-8")).get("audit_version")
-    return version == AUDIT_VERSION and _same_settings(done, src, max_chars)
+def _is_current(done: Path, src: Source, max_chars: int, *, index_complete: bool) -> bool:
+    """Whether a finished result can stand: same sample settings and definitions of the measures, and not audited
+    against a benchmark index that lacked a set the index now has."""
+    record = json.loads(done.read_text(encoding="utf-8"))
+    if index_complete and record.get("benchmarks_not_indexed"):
+        return False
+    return record.get("audit_version") == AUDIT_VERSION and _same_settings(done, src, max_chars)
+
+
+def _index_complete(index: Path) -> bool:
+    return index.exists() and not missing_sets(NgramIndex.load(index))
 
 
 def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
@@ -168,7 +173,7 @@ def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
 def _spawn(src: Source, lang: str | None, args: argparse.Namespace, deadline: float) -> None:
     stem = _stem(src.id, lang)
     done, failed = args.work / "audit" / f"{stem}.json", args.work / "failed" / f"{stem}.json"
-    if done.exists() and _is_current(done, src, args.max_chars):
+    if done.exists() and _is_current(done, src, args.max_chars, index_complete=args.index_complete):
         return
     log = args.work / "logs" / f"{stem}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -220,14 +225,16 @@ def _entry(done: Path, manifest_path: Path) -> dict:
 def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
     """Merge what is under ``--work`` into ``audits.json`` and copy the manifests of new results.
 
-    A measurement already in ``audits.json`` stays unless ``--work`` has a new result for that (source, language), so
-    collating on a fresh clone, or after clearing ``data/``, loses nothing.
+    A measurement already in ``audits.json`` stays unless ``--work`` has a current result (``_is_current``) for that
+    (source, language), so collating on a fresh clone, or after clearing ``data/``, loses nothing. Origin and status
+    come from the registry whether or not the source is still sampled, so a licence downgrade reaches the results.
     """
     hardware = f"{_cpu()}, macOS" if sys.platform == "darwin" else platform.machine()
     manifests = args.results / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
     previous_path = args.results / "audits.json"
     previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.exists() else {}
+    registry = {s.id: s for s in sources}
     planned = {s.id: s for s in sources if s.sample is not None and s.status in ("green", "amber")}
     audits = {}
     for source_id in dict.fromkeys([*planned, *previous]):
@@ -241,13 +248,17 @@ def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
             stem, kept = stems.get(key), old_languages.get(key)
             done = args.work / "audit" / f"{stem}.json"
             failed = args.work / "failed" / f"{stem}.json"
-            if stem and done.exists():
+            measured_before = bool(kept) and "not sampled" not in kept
+            usable = bool(stem) and done.exists() and (
+                not measured_before or _is_current(done, src, args.max_chars, index_complete=args.index_complete)
+            )
+            if usable:
                 manifest = args.work / "samples" / f"{stem}.manifest.json"
                 languages[key] = _entry(done, manifest)
                 new = True
                 if manifest.exists():
                     shutil.copyfile(manifest, manifests / manifest.name)
-            elif kept and "not sampled" not in kept:
+            elif measured_before:
                 languages[key] = kept
             elif stem and failed.exists():
                 languages[key] = json.loads(failed.read_text(encoding="utf-8"))
@@ -264,7 +275,8 @@ def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
                 f"characters per language from `{src.hf_id}`, manifests in `experiments/E1/results/manifests/`. "
                 f"Tokenizer: none. Hardware: {hardware}. Date: {', '.join(dates) or 'not sampled'}."
             )
-        origin, status = (src.origin, src.status) if src else (old["origin"], old["status"])
+        entry = registry.get(source_id)
+        origin, status = (entry.origin, entry.status) if entry else (old["origin"], old["status"])
         audits[source_id] = {"setup": setup, "origin": origin, "status": status, "languages": languages}
     _write_json(args.results / "audits.json", audits)
     _write_summary(args.results / "summary.csv", audits)
@@ -330,6 +342,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         write_notes(notes, render(audits, sources))
         print(f"rewrote the tables in {notes}")
         return 0
+    args.index_complete = _index_complete(args.index)
     if not args.collate:
         if not args.index.exists():
             raise FileNotFoundError(f"{args.index}: build it first with python -m bda.audit.contam")

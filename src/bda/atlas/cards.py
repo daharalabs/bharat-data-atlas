@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from bda.atlas.registry import Source, load_registry, validate
+from bda.audit import OLDER_DEFINITIONS, older_definitions
 
 
 def _value(value: object) -> str:
@@ -59,6 +60,12 @@ def _language_tables(languages: dict[str, dict]) -> str:
         if columns:
             rows = [[lang, *(a.get(c) for c in columns)] for lang, a in measured.items()]
             blocks.append(_rows_table(["lang", *columns], rows))
+    outdated = [lang for lang, audit in measured.items() if older_definitions(audit)]
+    if outdated:
+        blocks.append(
+            f"Older definitions ({', '.join(outdated)}): these values were measured before the current audit version. "
+            f"{OLDER_DEFINITIONS}."
+        )
     old = [lang for lang, audit in measured.items() if "older reader" in audit.get("reader", "")]
     if old:
         blocks.append(

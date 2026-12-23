@@ -1,5 +1,6 @@
 from bda.atlas.cards import main, render_card, write_cards
 from bda.atlas.registry import Source
+from bda.audit import AUDIT_VERSION
 
 SOURCE = Source(
     id="alpha",
@@ -101,3 +102,12 @@ def test_card_flags_a_sample_drawn_with_the_older_reader():
     new = {"languages": {"hi": {**measured, "reader": "text-lines/1"}}}
     assert "Sampled with an older text reader (hi)" in render_card(SOURCE, old)
     assert "older text reader" not in render_card(SOURCE, new)
+
+
+def test_card_says_which_languages_were_measured_under_older_definitions():
+    audit = {"languages": {"hi": {"docs": 1}, "bn": {"docs": 1, "audit_version": AUDIT_VERSION},
+                           "ta": {"docs": 1, "audit_version": AUDIT_VERSION - 1}, "te": {"not sampled": "x"}}}
+    card = render_card(SOURCE, audit)
+    assert "Older definitions (hi, ta):" in card and "any first digit" in card
+    current = {"languages": {"bn": {"docs": 1, "audit_version": AUDIT_VERSION}}}
+    assert "Older definitions" not in render_card(SOURCE, current)

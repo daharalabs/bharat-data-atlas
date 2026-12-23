@@ -27,3 +27,5 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | lang | manifest_sha256 | revision | sample_date | max_chars |
 |---|---|---|---|---|
 | en | bfebd532a1f7cb0e4b906fe8d36f3592e8c2dff01085bcd3df3df44f1b4709cc | b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a | 2026-12-22 | 20000000 |
+
+Older definitions (en): these values were measured before the current audit version. Aadhaar counts allow any first digit, and the type-token and entropy window stopped on whitespace tokens (94,140 to 100,000 words).

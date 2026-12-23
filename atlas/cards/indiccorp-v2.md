@@ -48,6 +48,8 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | pa | 19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
 | as | a58d55c8b03d294bfba12b392a6024f858862a9b1c2a48656d5ddbe593c17cc1 | 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f | 2026-12-22 | 20000000 | datasets text loader (older reader) |
 
+Older definitions (bn, mr, te, ta, gu, ur, kn, or, ml, pa, as): these values were measured before the current audit version. Aadhaar counts allow any first digit, and the type-token and entropy window stopped on whitespace tokens (94,140 to 100,000 words).
+
 Sampled with an older text reader (bn, mr, te, ta, gu, ur, kn, or, ml, pa, as): the sampler now decodes text files itself, so a new sample may hold different documents.
 
 Not sampled, hi: pending: not reached in this run

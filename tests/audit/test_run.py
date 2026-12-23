@@ -8,10 +8,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from bda.atlas.cards import render_card
 from bda.atlas.registry import Source
-from bda.audit import run
+from bda.audit import contam, run
 from bda.audit.contam import NgramIndex
-from bda.audit.run import AUDIT_VERSION, PLAN_LANGS, _same_settings, audit_sample, collate, plan_pairs
+from bda.audit.run import AUDIT_VERSION, PLAN_LANGS, _index_complete, _same_settings, audit_sample, collate, plan_pairs
 
 SENTENCE = "one two three four five six seven eight nine ten eleven twelve thirteen"
 SOURCE = Source(
@@ -97,10 +98,11 @@ def measured(docs, **extra):
             "sample_date": "2026-12-22", **extra}
 
 
-def work_result(work, stem, docs, files=("data/x.parquet",)):
+def work_result(work, stem, docs, files=("data/x.parquet",), **extra):
     (work / "audit").mkdir(parents=True, exist_ok=True)
     (work / "samples").mkdir(exist_ok=True)
-    result = {**measured(docs), "lang": stem.split(".")[1], "expected_script": None, "top_scripts": {}}
+    result = {**measured(docs, audit_version=AUDIT_VERSION, max_chars=500), "lang": stem.split(".")[1],
+              "expected_script": None, "top_scripts": {}, **extra}
     (work / "audit" / f"{stem}.json").write_text(json.dumps(result))
     manifest = {"sha256": "ab" * 32, "max_chars": 500, "files": list(files)}
     (work / "samples" / f"{stem}.manifest.json").write_text(json.dumps(manifest))
@@ -115,7 +117,8 @@ def committed(tmp_path):
         "gone": {"setup": "s", "origin": "ocr", "status": "green", "languages": {"en": measured(3)}},
     }
     (results / "audits.json").write_text(json.dumps(audits))
-    return argparse.Namespace(results=results, work=tmp_path / "work", max_chars=20_000_000), audits
+    args = argparse.Namespace(results=results, work=tmp_path / "work", max_chars=500, index_complete=True)
+    return args, audits
 
 
 def test_collate_with_an_empty_work_dir_keeps_the_committed_measurements(tmp_path):
@@ -156,11 +159,13 @@ def test_collate_marks_plain_text_samples_drawn_before_the_reader_was_recorded(t
         ({"revision": "b" * 40}, True),
         ({"max_chars": 100}, True),
         ({"audit_version": None}, True),
+        ({"benchmarks_not_indexed": ["MBPP: not indexed: X"]}, True),
     ],
 )
 def test_spawn_skips_a_finished_pair_only_if_its_settings_are_current(tmp_path, monkeypatch, record, redone):
     src = replace(SOURCE, sample={**SOURCE.sample, "revision": "a" * 40})
-    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500)
+    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500,
+                              index_complete=True)
     done = tmp_path / "audit" / "alpha.json"
     done.parent.mkdir(parents=True)
     current = {"revision": "a" * 40, "max_chars": 500, "audit_version": AUDIT_VERSION}
@@ -179,9 +184,67 @@ def test_spawn_skips_a_finished_pair_only_if_its_settings_are_current(tmp_path, 
 
 
 def test_spawn_past_the_deadline_leaves_a_stale_result_in_place(tmp_path):
-    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500)
+    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500,
+                              index_complete=True)
     done = tmp_path / "audit" / "alpha.json"
     done.parent.mkdir(parents=True)
     done.write_text("{}")
     run._spawn(SOURCE, None, args, time.monotonic() - 1)
     assert done.read_text() == "{}"
+
+
+@pytest.mark.parametrize("status", ["red", "hold"])
+def test_collate_takes_origin_and_status_from_every_registry_source(tmp_path, status):
+    args, before = committed(tmp_path)
+    downgraded = replace(TWO, status=status, origin="ocr", sample=None)
+    after = collate([downgraded], args)["alpha"]
+    assert (after["status"], after["origin"]) == (status, "ocr")
+    assert after["languages"] == before["alpha"]["languages"]  # the measurements stay
+    assert after["setup"] == "old setup"
+
+
+@pytest.mark.parametrize(
+    "stale",
+    [{"audit_version": None}, {"revision": "e" * 40}, {"max_chars": 9}, {"benchmarks_not_indexed": ["MBPP"]}],
+)
+def test_collate_does_not_replace_a_measurement_with_a_stale_result(tmp_path, stale):
+    args, before = committed(tmp_path)
+    work_result(args.work, "alpha.bn", 9, **stale)
+    pinned = replace(TWO, sample={**TWO.sample, "revision": "cd" * 20})
+    assert collate([pinned], args)["alpha"]["languages"]["bn"] == before["alpha"]["languages"]["bn"]
+
+
+def test_collate_takes_a_stale_result_when_there_is_no_measurement(tmp_path):
+    args, _ = committed(tmp_path)
+    (args.results / "audits.json").unlink()
+    work_result(args.work, "alpha.bn", 9, audit_version=None)
+    assert collate([TWO], args)["alpha"]["languages"]["bn"]["docs"] == 9
+
+
+def test_a_result_from_an_incomplete_index_stands_only_while_the_index_is_incomplete(tmp_path):
+    done = tmp_path / "alpha.json"
+    done.write_text(json.dumps({"max_chars": 5, "audit_version": AUDIT_VERSION, "benchmarks_not_indexed": ["MBPP"]}))
+    assert run._is_current(done, SOURCE, 5, index_complete=False)
+    assert not run._is_current(done, SOURCE, 5, index_complete=True)
+
+
+def test_index_complete_needs_every_benchmark(tmp_path, monkeypatch):
+    monkeypatch.setattr(contam, "BENCHMARKS", {"MBPP": None})
+    path = tmp_path / "index.pkl"
+    assert not _index_complete(path)
+    index = NgramIndex()
+    index.add(SENTENCE, "prose", name="FLORES-200 devtest")
+    index.save(path)
+    assert not _index_complete(path)
+    index.add(SENTENCE, "prose", name="MBPP")
+    index.save(path)
+    assert _index_complete(path)
+
+
+def test_a_pair_whose_re_audit_failed_stays_marked_on_its_card(tmp_path):
+    args, _ = committed(tmp_path)  # measured before results carried a version
+    (args.work / "failed").mkdir(parents=True)
+    (args.work / "failed" / "alpha.hi.json").write_text('{"not sampled": "timed out"}')
+    work_result(args.work, "alpha.bn", 9)
+    card = render_card(TWO, collate([TWO], args)["alpha"])
+    assert "Older definitions (hi):" in card

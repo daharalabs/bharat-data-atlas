@@ -3,6 +3,7 @@ from dataclasses import replace
 import pytest
 
 from bda.atlas.registry import Source
+from bda.audit import AUDIT_VERSION
 from bda.audit.tables import BEGIN, END, render, write_notes
 
 SOURCE = Source(
@@ -16,7 +17,7 @@ GATED = replace(SOURCE, id="gated-one", gated="auto", sample=None, reason="Behin
 
 def entry(docs, mobile, bench, **extra):
     types = ("aadhaar", "pan", "mobile", "email")
-    return {"docs": docs, "chars": 1_000_000, "script_purity": 1.0, "exact_dup_rate": 0.0, "near_dup_rate": 0.5,
+    return {"audit_version": AUDIT_VERSION, "docs": docs, "chars": 1_000_000, "script_purity": 1.0, "exact_dup_rate": 0.0, "near_dup_rate": 0.5,
             "bench_hits_per_1m_docs": bench, "bench_docs_per_1m_docs": bench / 2, "benchmarks_hit": ["MBPP"],
             "pii_per_1k_docs": {t: mobile if t == "mobile" else 0.0 for t in types},
             "pii_per_1m_chars": {t: 0.0 for t in types}, "ttr": 0.5, "unigram_entropy": 1.0, "ttr_words": 100, **extra}
@@ -59,3 +60,16 @@ def test_write_notes_replaces_only_the_marked_block(tmp_path):
     notes.write_text("no markers", encoding="utf-8")
     with pytest.raises(ValueError, match="markers"):
         write_notes(notes, "new")
+
+
+def test_pairs_measured_under_older_definitions_are_marked():
+    old = entry(10, 0, 0)
+    del old["audit_version"]
+    audits = {"alpha": {"languages": {"hi": old, "bn": entry(10, 0, 0)}},
+              "sangraha-synthetic": {"languages": {"hi": entry(10, 0, 0)}},
+              "wikipedia": {"languages": {"hi": {**old, "ttr": 0.6}}}}
+    text = render(audits, [SOURCE])
+    assert "| alpha ‡ | 2 |" in text and "| sangraha-synthetic | 1 |" in text
+    assert "‡ Older definitions" in text and "alpha (hi)" in text and "wikipedia (hi)" in text
+    assert "| hi ‡ | 0.500 | 0.600-0.600 (1) |" in text
+    assert "‡" not in render({"alpha": {"languages": {"bn": entry(10, 0, 0)}}}, [SOURCE])

@@ -51,3 +51,5 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 | pa | 9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9 | 9ad140b6be3ac7b539606a2b4809b49d122823de | 2026-12-22 | 20000000 |
 | as | 253ba775ed722a748a6d9e53465168ace7bea956b27d1e1fc99cf4390340272d | 9ad140b6be3ac7b539606a2b4809b49d122823de | 2026-12-22 | 20000000 |
 | en | 77e119e6164e7b72edab5c4f9e788ae9c45aaaee315df54e005572bd06f95883 | 9ad140b6be3ac7b539606a2b4809b49d122823de | 2026-12-22 | 20000000 |
+
+Older definitions (hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as, en): these values were measured before the current audit version. Aadhaar counts allow any first digit, and the type-token and entropy window stopped on whitespace tokens (94,140 to 100,000 words).
