@@ -219,6 +219,17 @@ def test_draw_slices_is_deterministic(cfg, tmp_path):
         pd.testing.assert_frame_equal(_read(first[name]), _read(second[name]))
 
 
+def test_slices_are_nfc_and_keep_their_case(cfg, tmp_path):
+    """datatrove matches stop words case-sensitively, so a lower-cased slice would not be the document it filters."""
+    raw = "Cafe\u0301 owners in New Delhi RETURN at 5 PM."  # NFD e-acute, capitals
+    _parquet(tmp_path / "e1/hinglish.parquet", doc_id=["h0"], text=[raw])
+    paths = draw_slices(cfg, tmp_path / "out")
+    assert list(_read(paths["hinglish"])["text"]) == ["Caf\u00e9 owners in New Delhi RETURN at 5 PM."]
+    for name in ("en_global", "en_indian"):
+        assert all(text.startswith("Page ") for text in _read(paths[name])["text"])
+    assert all(ENGLISH_LINE in text for text in _read(paths["pralekha.en.hi"])["text"])
+
+
 def test_english_scan_stops_at_the_row_cap(cfg, tmp_path):
     cfg["english"] |= {"max_rows": 30, "buffer": 4}
     paths = draw_slices(cfg, tmp_path / "out")

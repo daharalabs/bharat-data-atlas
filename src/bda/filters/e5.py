@@ -37,6 +37,7 @@ import platform
 import random
 import subprocess
 import time
+import unicodedata
 import warnings
 from collections import Counter
 from collections.abc import Iterator
@@ -235,7 +236,9 @@ def _stream(
 
 
 def _nfc(value: str | None) -> str:
-    return normalise(value or "")
+    """NFC and nothing else, as in our pipeline. ``bda.audit.text.normalise`` also lower-cases, which would change what
+    the case-sensitive stop-word rule sees."""
+    return unicodedata.normalize("NFC", value or "")
 
 
 def _text_hash(text: str) -> str:
