@@ -1,6 +1,6 @@
 import unicodedata
 
-from bda.audit.dup import exact_dup_rate, near_dup_flags, near_dup_rate
+from bda.audit.dup import NearDupIndex, exact_dup_rate, near_dup_flags, near_dup_rate
 
 
 def words(start, stop):
@@ -36,3 +36,14 @@ def test_near_dup_verifies_candidates_by_true_jaccard():
 def test_empty_input():
     assert exact_dup_rate([]) == 0.0
     assert near_dup_rate([]) == 0.0
+
+
+def test_near_dup_index_names_the_kept_document_a_duplicate_repeats():
+    index = NearDupIndex()
+    first = " ".join(f"a{i}" for i in range(60))
+    second = " ".join(f"b{i}" for i in range(60))
+    assert index.add(first) is None and index.add(second) is None
+    assert index.add(second.replace("b59", "z")) == 1  # one word changed
+    assert index.add(first) == 0
+    assert index.add(" ".join(f"c{i}" for i in range(60))) is None
+    assert index.add(second.replace("b59", "z")) == 1  # an exact copy of a dropped one goes where that one went

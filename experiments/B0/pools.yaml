@@ -1,0 +1,81 @@
+# B0's train pools and held-out eval slices (spec decision 8). Read by
+# `python -m bda.proxy.pools --config experiments/B0/pools.yaml --out data/B0`. Paths are relative to the repo.
+# B0 is English web 55 / code 15 / math-STEM 15 / Indic 15. A 100M-token run needs 55/15/15/15M tokens; the pools hold
+# 1.1 times that, so a run reads them at most once per seed.
+seed: 1234
+registry: atlas/sources.yaml
+
+train:
+  e4_pool: data/E4/pool # one document a line, U+2028 for the newlines inside it
+  e4_manifest: experiments/E4/results/manifests/alpha0.3.corpus_manifest.json
+  packs:
+    - {name: fineweb-edu, lane: english, source: fineweb-edu, licence: ODC-By-1.0, tokens: 60500000, pools: [en]}
+    - name: code # the eight languages in equal token shares; files are MIT, Apache-2.0, BSD, ISC, CC0 or Unlicense
+      lane: code
+      source: github-code-clean
+      licence: LicenseRef-per-repo
+      tokens: 16500000
+      pools: [code.python, code.javascript, code.typescript, code.java, code.go, code.rust, code.cpp, code.sql]
+    - {name: finemath, lane: math_stem, source: finemath, licence: ODC-By-1.0, tokens: 8250000, pools: [math]}
+    - name: pes2o # a new sample of about 40M characters, at the registry's revision
+      lane: math_stem
+      source: pes2o
+      licence: ODC-By-1.0
+      tokens: 8250000
+      sample: {max_chars: 40000000, seed: 1234}
+  # one pack per Indic language, fineweb-2.<lang>: 16.5M tokens split by E4's alpha 0.3 shares (indic_shares)
+  indic: {lane: indic, source: fineweb-2, licence: ODC-By-1.0, tokens: 16500000}
+
+# Eval slices hold no train document, no document half of whose 8-word shingles are in one train document, and no near
+# duplicate (Jaccard 0.8) of another eval document; see bda.proxy.pools.
+eval:
+  docs_per_slice: 500 # each document is scored in full; fewer only where a source runs out after those drops
+  slices:
+    # FineWeb-2 test split, without E5's indic_web and stopwords documents
+    - name: indic
+      kind: fineweb2
+      lane: indic
+      source: fineweb-2
+      licence: ODC-By-1.0
+      hf_id: HuggingFaceFW/fineweb-2
+      revision: af9c13333eb981300149d5ca60a8e9d659b276b9
+      files: "data/{split}/test/*.parquet"
+      splits: {hi: hin_Deva, bn: ben_Beng, mr: mar_Deva, te: tel_Telu, ta: tam_Taml, gu: guj_Gujr, ur: urd_Arab,
+               kn: kan_Knda, or: ory_Orya, ml: mal_Mlym, pa: pan_Guru, as: asm_Beng}
+      exclude: ["data/E5/slices/indic_web.{lang}.parquet", "data/E5/slices/stopwords.{lang}.parquet"]
+    # E5's spare FineWeb documents (experiments/E5/slices.yaml); licence as published on the FineWeb dataset card
+    - {name: en_global, kind: spare, lane: english, lang: en, source: fineweb, licence: ODC-By-1.0,
+       spare_ids: experiments/E5/results/manifests/spare_ids.json, slices: data/E5/slices}
+    - {name: en_indian, kind: spare, lane: english, lang: en, source: fineweb, licence: ODC-By-1.0,
+       spare_ids: experiments/E5/results/manifests/spare_ids.json, slices: data/E5/slices}
+    # Wikipedia articles whose first paragraph names India or one of the 28 states and 8 union territories. CC BY-SA:
+    # the text is not committed to the public repo; it is uploaded only to the private Kaggle dataset, with licence
+    # notices, in batch 0 after owner approval.
+    - name: india_knowledge
+      kind: wikipedia
+      lane: english
+      lang: en
+      source: wikipedia
+      licence: CC-BY-SA-3.0
+      hf_id: wikimedia/wikipedia
+      revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa
+      files: "20231101.en/train-*.parquet"
+      scan_files: 6 # of 41, evenly spaced by file number, with an equal share of the slice each
+      places: [Andhra Pradesh, Arunachal Pradesh, Assam, Bihar, Chhattisgarh, Goa, Gujarat, Haryana, Himachal Pradesh,
+               Jharkhand, Karnataka, Kerala, Madhya Pradesh, Maharashtra, Manipur, Meghalaya, Mizoram, Nagaland,
+               Odisha, Punjab, Rajasthan, Sikkim, Tamil Nadu, Telangana, Tripura, Uttar Pradesh, Uttarakhand,
+               West Bengal, Andaman and Nicobar Islands, Chandigarh, Dadra and Nagar Haveli and Daman and Diu, Delhi,
+               Jammu and Kashmir, Ladakh, Lakshadweep, Puducherry]
+    - name: code # E3's documents, equal over the eight languages; the train pools leave them out
+      kind: parquet
+      lane: code
+      source: github-code-clean
+      licence: LicenseRef-per-repo
+      paths: [data/E3/code.python.parquet, data/E3/code.javascript.parquet, data/E3/code.typescript.parquet,
+              data/E3/code.java.parquet, data/E3/code.go.parquet, data/E3/code.rust.parquet,
+              data/E3/code.cpp.parquet, data/E3/code.sql.parquet]
+    - {name: math, kind: parquet, lane: math_stem, lang: en, source: finemath, licence: ODC-By-1.0,
+       paths: [data/E3/finemath.parquet]}
+    # research use only (atlas/cards/xlam-60k.md); evaluation only, no train pool has tool-call JSON
+    - {name: agentic_json, kind: parquet, lane: agentic, source: xlam-60k, licence: CC-BY-4.0, research_only: true,
+       paths: [data/E3/xlam-60k.calls.parquet]}

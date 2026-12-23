@@ -401,10 +401,10 @@ Expected defaults; where datatrove differs, datatrove wins and the test follows 
 - Tokenizer-training overlap with these pools does not bias bpb comparisons between arms; say so in NOTES.
 - About 111M tokens, about 222 MB.
 
-**Eval slices** (split `eval`; 500 documents each; a document is scored in full; 19 slices, about 10K documents):
+**Eval slices** (split `eval`; 500 documents each; a document is scored in full; 18 slices, 9,000 documents):
 - `indic.<lang>` × 12: FineWeb-2 test split, disjoint from E5's `indic_web` and `stopwords`.
 - `en_global`, `en_indian`: Task 4's spare 500.
-- `india_knowledge`: `wikimedia/wikipedia` `20231101.en`, rev `b04c8d1ceb2f5cd4588862100d08de323dccfbaa`, with the 36 states and UTs listed in `pools.yaml`. CC BY-SA; local only.
+- `india_knowledge`: `wikimedia/wikipedia` `20231101.en`, rev `b04c8d1ceb2f5cd4588862100d08de323dccfbaa`, with the 36 states and UTs listed in `pools.yaml`. CC BY-SA: the text is not committed to the public repo; it is uploaded only to the private Kaggle dataset, with licence notices, in batch 0 after owner approval.
 - `code`: E3's code documents, equal over its 8 languages.
 - `math`: E3's FineMath documents.
 - `agentic_json`: E3's xLAM calls (research use, eval only).
@@ -418,7 +418,7 @@ Expected defaults; where datatrove differs, datatrove wins and the test follows 
   - `test_slices_have_500_docs_or_fail_loudly`: a source with too few documents raises, naming the slice.
 - [ ] **Step 2: Run.** Expected: FAIL. **Step 3: Implement.** **Step 4: Run.** Expected: PASS.
 - [ ] **Step 5: Build** with `df -h` first, then `caffeinate -ims experiments/B0/run_pools.sh`.
-  - Expected: `pools.json` lists 15 train shards (≈ 111M tokens, each lane at least its target) and 19 eval shards, all with the proxy tokenizer's sha256.
+  - Expected: `pools.json` lists 16 train shards (≈ 111M tokens, each lane at least its target) and 18 eval shards, all with the proxy tokenizer's sha256.
   - The intersection check prints `0`.
   - Write the NOTES table: tokens, documents and bytes per pack and slice, tagged measured.
 - [ ] **Step 6: Commit and open a PR** (Refs the M4 issue). Only manifests are committed, never shards.
@@ -612,7 +612,7 @@ The spec's cross-check, "reproduce D6's B0 seed-1234 bpb within seed noise", can
 | Batch | Runs | Estimated session-hours | Outputs |
 |---|---|---|---|
 | 0: dataset upload | `kaggle datasets create` for `bda-b0-shards` (private, about 0.3 GB) | – | dataset id |
-| 1: E0 probe | `probe.py`: fp16 segment-mask self-test on both GPUs; `measure_throughput` (vocab 65,536, rows 16, seq 1,024, 60 steps) on cuda:0 and cuda:1 at once; 300 real B0 steps per GPU with the loader; eval timing on all 19 slices | ≤ 0.75 | `kaggle_t4.json` → `calibration.json["kaggle_t4"]` |
+| 1: E0 probe | `probe.py`: fp16 segment-mask self-test on both GPUs; `measure_throughput` (vocab 65,536, rows 16, seq 1,024, 60 steps) on cuda:0 and cuda:1 at once; 300 real B0 steps per GPU with the loader; eval timing on all 18 slices | ≤ 0.75 | `kaggle_t4.json` → `calibration.json["kaggle_t4"]` |
 | 2: B0 × 3 | Session A: B0 seeds 1234 (GPU 0) and 1235 (GPU 1); session B: seed 1236. Each run is 100M tokens with checkpoints at steps 4,272 and 5,188, then eval | At 15–30k tok/s: 0.9–1.9 h + 0.1 h per run, so ≤ 2.0 h per session and **≤ 4.0 in all** [estimate]; worst case with `max_hours=2.5` per session: 5.0 | 3 run folders (≈ 1.2 GB each: two checkpoints with optimizer state, final model, eval) saved as a dataset version for E11/E18 branching; then `analyze --fix-delta` on the Mac writes `delta.json` |
 
 - Batch 2 starts only after batch 1's numbers are in. If T4 < 15k tok/s, apply the spec's cut order before any study. Under 20k, warn and propose cuts.

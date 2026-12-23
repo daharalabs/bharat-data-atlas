@@ -1,0 +1,1407 @@
+{
+  "setup": {
+    "what": "B0 train pools and held-out eval slices as bda-shard-v1 shards",
+    "data": "E4's pools, a new peS2o sample, E5's spare documents, FineWeb-2 test, English Wikipedia and E3's documents; revisions per shard under sources",
+    "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3",
+    "seed": 1234,
+    "docs_per_slice": 500,
+    "hardware": "Apple M6",
+    "date": "2026-12-23",
+    "run": "experiments/B0/run_pools.sh",
+    "tag": "measured"
+  },
+  "train_eval_intersection": 0,
+  "train_distinct_documents": 94516,
+  "train_tokens_by_lane": {
+    "english": 60501912,
+    "code": 16532704,
+    "math_stem": 16516265,
+    "indic": 16517342
+  },
+  "indic_shares": {
+    "hi": 0.15374737253548448,
+    "bn": 0.12855593091857354,
+    "mr": 0.08486122233304903,
+    "te": 0.07199738480446305,
+    "ta": 0.09087931568370627,
+    "gu": 0.07302569063066787,
+    "ur": 0.10077028686480398,
+    "kn": 0.06833814331222639,
+    "or": 0.05362560381633832,
+    "ml": 0.07572189397147037,
+    "pa": 0.061354300388532096,
+    "as": 0.03712285474068461
+  },
+  "shard_set_sha256": {
+    "train": "aa44390f2025c2ea69906f778569b07367214df963e4bcc4945cf4509e2d28fc",
+    "eval": "82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95"
+  },
+  "shards": [
+    {
+      "split": "train",
+      "name": "fineweb-edu",
+      "lane": "english",
+      "tokens": 60501912,
+      "docs": 53023,
+      "bytes": 121003824,
+      "manifest_sha256": "e2d0096115178b3fd6cda5f6bbb64c84df95bcf4a5a29fb7648f18364c3244c6",
+      "path": "shards/train/fineweb-edu",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-edu",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 60500000,
+          "pool": "en.txt",
+          "sample_sha256": "d484bba35b122771298edb79104595fbcd2d6d9e788ef683321bac345c100532",
+          "hf_id": "HuggingFaceFW/fineweb-edu",
+          "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+          "config": "default",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 60500000
+    },
+    {
+      "split": "train",
+      "name": "code",
+      "lane": "code",
+      "tokens": 16532704,
+      "docs": 11344,
+      "bytes": 33065408,
+      "manifest_sha256": "a4eb1b87faf23468864788982cf29e7ce2f08c5f45c92c1b4e553fefccefd126",
+      "path": "shards/train/code",
+      "licence": "LicenseRef-per-repo",
+      "research_only": false,
+      "status": "amber",
+      "sources": [
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.python.txt",
+          "sample_sha256": "eea53eeb102059aeb9bf9fdc89115a28c10be9428eafa76622bfaf2f3b788db5",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.javascript.txt",
+          "sample_sha256": "8188a83d9a937380079d5981ef65fbeeb0869b0e6c1a9df0aa5efd0a705d60ff",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.typescript.txt",
+          "sample_sha256": "166f4b572b05b4a504a88846eab013667ec5ee4dccc0d32830f2ec2250056289",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.java.txt",
+          "sample_sha256": "9af5a6337970caa4b62700cb35dfbb405127227cb02918c3427676a9b5b5b4bc",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.go.txt",
+          "sample_sha256": "f7fe1547221c29dec57349f88985dd51aae624808d8c7d7403955b9fa404c663",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.rust.txt",
+          "sample_sha256": "2cdca59d3da48a63df99cc6b21e5e3f2e150aa542a532aa69e9cd393de82e3fd",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.cpp.txt",
+          "sample_sha256": "05675261d4516cbc4d0355400d8edeae03126ea47b57c643248e55b0d492a85a",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "need_tokens": 16500000,
+          "pool": "code.sql.txt",
+          "sample_sha256": "31806fe1072da2bdfd17f65ffa7955147a013f48f2b9bd807b1e02ec6c5ebe60",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0"
+        }
+      ],
+      "need_tokens": 16500000
+    },
+    {
+      "split": "train",
+      "name": "finemath",
+      "lane": "math_stem",
+      "tokens": 8250133,
+      "docs": 5451,
+      "bytes": 16500266,
+      "manifest_sha256": "3d22d58a62b8ca51f5079dd6ab3e482be169bb7e64d1e7b70d9a9fa15e8c662e",
+      "path": "shards/train/finemath",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "finemath",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 8250000,
+          "pool": "math.txt",
+          "sample_sha256": "a954ebb56a25f8afa9d84496fc60d3deab04f62352decca3541c481d30a8dd0e",
+          "hf_id": "HuggingFaceTB/finemath",
+          "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+          "config": "finemath-4plus",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 8250000
+    },
+    {
+      "split": "train",
+      "name": "pes2o",
+      "lane": "math_stem",
+      "tokens": 8266132,
+      "docs": 2866,
+      "bytes": 16532264,
+      "manifest_sha256": "4cd386f31b42883a0d06b3fcf60747d66a616160dd4d350d7b8e937323365618",
+      "path": "shards/train/pes2o",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "pes2o",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 8250000,
+          "hf_id": "allenai/peS2o",
+          "revision": "636a503e44a3ca1b58e01fb61eab0825cd574de0",
+          "files": [
+            "data/v2/train-*.json.gz"
+          ],
+          "seed": 1234,
+          "max_chars": 40000000,
+          "rows": 3398,
+          "chars": 39982555,
+          "sha256": "2a9c6050f22e90083efb580cce04d1c96b22a67424f942b5185e830711051495"
+        }
+      ],
+      "need_tokens": 8250000
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.hi",
+      "lane": "indic",
+      "tokens": 2537169,
+      "docs": 3786,
+      "bytes": 5074338,
+      "manifest_sha256": "3f48b1d579fe3cabe48f4ebd442f3ecbddbabad7adeece3db371a01f5de2e48d",
+      "path": "shards/train/fineweb-2.hi",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 2536832,
+          "pool": "hi.txt",
+          "sample_sha256": "fe4983ebc1f50456af60b108a08e02be2452d0a0495842c5246b8283da7518ec",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "hin_Deva",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 2536832
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.bn",
+      "lane": "indic",
+      "tokens": 2121287,
+      "docs": 3058,
+      "bytes": 4242574,
+      "manifest_sha256": "b0c6ba5af6bb8ae553b9463729c22c434c85ba5ce3d0924f2b7eca1f50ec6e35",
+      "path": "shards/train/fineweb-2.bn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 2121173,
+          "pool": "bn.txt",
+          "sample_sha256": "4a9a1a9b2afb216eeaa20dd4f699057dd19354c94063961b59258f3081f95df9",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "ben_Beng",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 2121173
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.mr",
+      "lane": "indic",
+      "tokens": 1400568,
+      "docs": 1831,
+      "bytes": 2801136,
+      "manifest_sha256": "69dacec0e1eb4532b11f769afed16409376092defc66253f8b285b42e4c441ae",
+      "path": "shards/train/fineweb-2.mr",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1400211,
+          "pool": "mr.txt",
+          "sample_sha256": "7cd6a804e66d8757d5d185a09de524bc0b4eed70e5eec706847b4a95243f6134",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "mar_Deva",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1400211
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.te",
+      "lane": "indic",
+      "tokens": 1188071,
+      "docs": 1031,
+      "bytes": 2376142,
+      "manifest_sha256": "3ead6ddb71c0ff38df2948ebfcaec58d02365cf2b3809c42eee16285be01d9f2",
+      "path": "shards/train/fineweb-2.te",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1187957,
+          "pool": "te.txt",
+          "sample_sha256": "b304aa781cc6ba3bcc46951d37dcc5fdcddda5634d415e8b062377ca8031ead3",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "tel_Telu",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1187957
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.ta",
+      "lane": "indic",
+      "tokens": 1506123,
+      "docs": 2000,
+      "bytes": 3012246,
+      "manifest_sha256": "c25640c24c20d4dd6c5e5f37829f590a43a310194bf3f5f30ef7ff7055ca3c47",
+      "path": "shards/train/fineweb-2.ta",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1499509,
+          "pool": "ta.txt",
+          "sample_sha256": "89425cd9abfddb8b9b91573eb2d97c043c804eecfc83f8db4299b447d0aaf739",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "tam_Taml",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1499509
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.gu",
+      "lane": "indic",
+      "tokens": 1205074,
+      "docs": 1295,
+      "bytes": 2410148,
+      "manifest_sha256": "ca62dd60eac6474796b60775d02d7912caf133593bf4f7ec4767b3a64d61bfd5",
+      "path": "shards/train/fineweb-2.gu",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1204924,
+          "pool": "gu.txt",
+          "sample_sha256": "6a51c348908661ab02755c49571d6b74bf53012bfb739104d0041c46d7f25400",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "guj_Gujr",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1204924
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.ur",
+      "lane": "indic",
+      "tokens": 1663733,
+      "docs": 2055,
+      "bytes": 3327466,
+      "manifest_sha256": "b6b1a056a7586261c6bede3917d8ff304128f05e6bf5da4593347b008cfdfcd1",
+      "path": "shards/train/fineweb-2.ur",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1662710,
+          "pool": "ur.txt",
+          "sample_sha256": "ffafd452c9b10ff0408a60402bab182d24dc2c8969475fd9dc0014ed46d5ce01",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "urd_Arab",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1662710
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.kn",
+      "lane": "indic",
+      "tokens": 1134173,
+      "docs": 1381,
+      "bytes": 2268346,
+      "manifest_sha256": "048b5cb5c36851e489da902de0f8bda9e116d3846c5f9af8813c2624b445915d",
+      "path": "shards/train/fineweb-2.kn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1127580,
+          "pool": "kn.txt",
+          "sample_sha256": "67538659dbac68a495d43b15656af90b8a110cd2073e24f183ac7353ec5b1108",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "kan_Knda",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1127580
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.or",
+      "lane": "indic",
+      "tokens": 885514,
+      "docs": 1817,
+      "bytes": 1771028,
+      "manifest_sha256": "aa154b674a6bc65a8687f8e219a60bbd8650c60e266f746236f806cdfd0c46bc",
+      "path": "shards/train/fineweb-2.or",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 884823,
+          "pool": "or.txt",
+          "sample_sha256": "e2620b540163239e0a91d044aeda48999ff34e6d6650090926ad65330cd5821d",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "ory_Orya",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 884823
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.ml",
+      "lane": "indic",
+      "tokens": 1249603,
+      "docs": 1582,
+      "bytes": 2499206,
+      "manifest_sha256": "4dd53e5116f1f36540df4a5fcb680abaa7dd495a1c2a02aeac597cd5045483b0",
+      "path": "shards/train/fineweb-2.ml",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1249412,
+          "pool": "ml.txt",
+          "sample_sha256": "0592506cadec746112c2bebb2d85de60d87164565ddc57afd5885bca737f1a5f",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "mal_Mlym",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1249412
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.pa",
+      "lane": "indic",
+      "tokens": 1013128,
+      "docs": 1165,
+      "bytes": 2026256,
+      "manifest_sha256": "e3c738c6c964997997fdc502013e1c906b06cb61b20a5d3b2c5d866c970a8f0c",
+      "path": "shards/train/fineweb-2.pa",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1012346,
+          "pool": "pa.txt",
+          "sample_sha256": "a608f0bb7b406c26f5530c9c9b24a473561ebc6d4adc0bd2c7ddd5ec6930554e",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "pan_Guru",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 1012346
+    },
+    {
+      "split": "train",
+      "name": "fineweb-2.as",
+      "lane": "indic",
+      "tokens": 612899,
+      "docs": 846,
+      "bytes": 1225798,
+      "manifest_sha256": "cdeb43c9873daacf90be18f2cd11eaefedfc09e91e7b729bb5b1de4bd66938a7",
+      "path": "shards/train/fineweb-2.as",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 612528,
+          "pool": "as.txt",
+          "sample_sha256": "6181233d92eef1322b3f53832d063932108a2e41fa7329e9cac0c50b4ab88eee",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "asm_Beng",
+          "split": "train"
+        }
+      ],
+      "need_tokens": 612528
+    },
+    {
+      "split": "eval",
+      "name": "indic.hi",
+      "lane": "indic",
+      "tokens": 391185,
+      "docs": 500,
+      "bytes": 782370,
+      "manifest_sha256": "619fd529c110179e91e3fcf2d0f54d8100cac97819ecfda5fcc7d2ddee0a18cc",
+      "path": "shards/eval/indic.hi",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/hin_Deva/test/000_00000.parquet"
+          ],
+          "rows": 55242,
+          "left_after_e5": 51242
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 2,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.hi": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.bn",
+      "lane": "indic",
+      "tokens": 354834,
+      "docs": 500,
+      "bytes": 709668,
+      "manifest_sha256": "a2ad43d153cd006fe01fd38801d612134ae8bbb472f85d630d8f915553638e7a",
+      "path": "shards/eval/indic.bn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/ben_Beng/test/000_00000.parquet"
+          ],
+          "rows": 59078,
+          "left_after_e5": 55078
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.bn": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.mr",
+      "lane": "indic",
+      "tokens": 355606,
+      "docs": 500,
+      "bytes": 711212,
+      "manifest_sha256": "1f21d4355ee7755a6f6e0fa18a234b9ba666810a80264865d793adfaa9cb4cf2",
+      "path": "shards/eval/indic.mr",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/mar_Deva/test/000_00000.parquet"
+          ],
+          "rows": 38137,
+          "left_after_e5": 34137
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.mr": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.te",
+      "lane": "indic",
+      "tokens": 463325,
+      "docs": 500,
+      "bytes": 926650,
+      "manifest_sha256": "e9b2b9886366ec5cd303578a2e7d4732c6c309ae6d009e0162fdf65650111c32",
+      "path": "shards/eval/indic.te",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/tel_Telu/test/000_00000.parquet"
+          ],
+          "rows": 18933,
+          "left_after_e5": 14933
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.te": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.ta",
+      "lane": "indic",
+      "tokens": 342058,
+      "docs": 500,
+      "bytes": 684116,
+      "manifest_sha256": "dad8be671e03d5e6607e0833522ac8b8d1f6367e8030a768feb3cdb3b5a7f032",
+      "path": "shards/eval/indic.ta",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/tam_Taml/test/000_00000.parquet"
+          ],
+          "rows": 41100,
+          "left_after_e5": 37100
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.ta": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.gu",
+      "lane": "indic",
+      "tokens": 358951,
+      "docs": 500,
+      "bytes": 717902,
+      "manifest_sha256": "d9e789bb2cc30fd7278db829938042def87a911c05f6945748bf72a5741bde3c",
+      "path": "shards/eval/indic.gu",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/guj_Gujr/test/000_00000.parquet"
+          ],
+          "rows": 20231,
+          "left_after_e5": 16231
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.gu": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.ur",
+      "lane": "indic",
+      "tokens": 328313,
+      "docs": 500,
+      "bytes": 656626,
+      "manifest_sha256": "41478f6f316b68c5b4d183e4fb229f341ec472bc28f98e2833ff2d34bfb9e9f1",
+      "path": "shards/eval/indic.ur",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/urd_Arab/test/000_00000.parquet"
+          ],
+          "rows": 49136,
+          "left_after_e5": 45136
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.ur": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.kn",
+      "lane": "indic",
+      "tokens": 307141,
+      "docs": 500,
+      "bytes": 614282,
+      "manifest_sha256": "68f9d30d39c9fac2716e36a35f757f4abea8795e75dac6de96aa2269c90ab64c",
+      "path": "shards/eval/indic.kn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/kan_Knda/test/000_00000.parquet"
+          ],
+          "rows": 24196,
+          "left_after_e5": 20196
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 1,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.kn": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.or",
+      "lane": "indic",
+      "tokens": 226426,
+      "docs": 500,
+      "bytes": 452852,
+      "manifest_sha256": "e21da6548419d616f9405d24391f69f1c077758782bed3a1ca2f42bd528a2489",
+      "path": "shards/eval/indic.or",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/ory_Orya/test/000_00000.parquet"
+          ],
+          "rows": 13449,
+          "left_after_e5": 9449
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.or": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.ml",
+      "lane": "indic",
+      "tokens": 378341,
+      "docs": 500,
+      "bytes": 756682,
+      "manifest_sha256": "156e3e4888b4161633f85fd3225d205f982fb7fd38bf956be4b4eaca89d692ad",
+      "path": "shards/eval/indic.ml",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/mal_Mlym/test/000_00000.parquet"
+          ],
+          "rows": 34542,
+          "left_after_e5": 30542
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.ml": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.pa",
+      "lane": "indic",
+      "tokens": 357117,
+      "docs": 500,
+      "bytes": 714234,
+      "manifest_sha256": "b5a1cf3c51932dabb36701ee187ebd10e360def44d054aa42282503f862c60d9",
+      "path": "shards/eval/indic.pa",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/pan_Guru/test/000_00000.parquet"
+          ],
+          "rows": 9653,
+          "left_after_e5": 5653
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.pa": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "indic.as",
+      "lane": "indic",
+      "tokens": 341979,
+      "docs": 500,
+      "bytes": 683958,
+      "manifest_sha256": "ca31b6b2e830d724a706be14fb274236cd2dbd5bb6388a2168ff2ae5360e5ec1",
+      "path": "shards/eval/indic.as",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "files": [
+            "data/asm_Beng/test/000_00000.parquet"
+          ],
+          "rows": 2681,
+          "left_after_e5": 681
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "indic.as": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "en_global",
+      "lane": "english",
+      "tokens": 336053,
+      "docs": 500,
+      "bytes": 672106,
+      "manifest_sha256": "db28811e92d1ce91434aa5904014e195f419aab4af0f0543d4fa2bd23b950251",
+      "path": "shards/eval/en_global",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": null,
+      "sources": [
+        {
+          "source": "fineweb",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": null,
+          "hf_id": "HuggingFaceFW/fineweb",
+          "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+          "file": "en_global_spare.parquet",
+          "sha256": "59b6aee2149fb4dc42571be60d16c26c2ed10714a959256e05e9faa26b26d979"
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "en_global": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "en_indian",
+      "lane": "english",
+      "tokens": 350995,
+      "docs": 500,
+      "bytes": 701990,
+      "manifest_sha256": "4c460ea3510380dedb033d67796174d196bad93b2427899763ee5b0ce995936d",
+      "path": "shards/eval/en_indian",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": null,
+      "sources": [
+        {
+          "source": "fineweb",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": null,
+          "hf_id": "HuggingFaceFW/fineweb",
+          "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+          "file": "en_indian_spare.parquet",
+          "sha256": "77568966d62b8deba3be22aa25cf584737bb3189aa8fc2c7e18b2c858d926025"
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "en_indian": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "india_knowledge",
+      "lane": "english",
+      "tokens": 570204,
+      "docs": 500,
+      "bytes": 1140408,
+      "manifest_sha256": "64924f58e47a81c3c81f79c7f3f731cdcacd04d296346595713501d38f304d98",
+      "path": "shards/eval/india_knowledge",
+      "licence": "CC-BY-SA-3.0",
+      "research_only": false,
+      "status": "amber",
+      "sources": [
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00003-of-00041.parquet",
+          "rows": 156289,
+          "matched": 2918
+        },
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00010-of-00041.parquet",
+          "rows": 156288,
+          "matched": 3985
+        },
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00017-of-00041.parquet",
+          "rows": 156288,
+          "matched": 4970
+        },
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00023-of-00041.parquet",
+          "rows": 156288,
+          "matched": 5336
+        },
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00030-of-00041.parquet",
+          "rows": 156288,
+          "matched": 4701
+        },
+        {
+          "source": "wikipedia",
+          "licence": "CC-BY-SA-3.0",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "wikimedia/wikipedia",
+          "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+          "file": "20231101.en/train-00037-of-00041.parquet",
+          "rows": 156288,
+          "matched": 2157
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 1,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "train-00003-of-00041.parquet": 84,
+          "train-00010-of-00041.parquet": 84,
+          "train-00017-of-00041.parquet": 83,
+          "train-00023-of-00041.parquet": 83,
+          "train-00030-of-00041.parquet": 83,
+          "train-00037-of-00041.parquet": 83
+        },
+        "village_first_paragraph": 118
+      }
+    },
+    {
+      "split": "eval",
+      "name": "code",
+      "lane": "code",
+      "tokens": 1091807,
+      "docs": 500,
+      "bytes": 2183614,
+      "manifest_sha256": "7ef5894ac1db83e2f784c5d71ff17d4567820101b1433a548bee1d3a47854d96",
+      "path": "shards/eval/code",
+      "licence": "LicenseRef-per-repo",
+      "research_only": false,
+      "status": "amber",
+      "sources": [
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.python.parquet",
+          "sha256": "24adf59a7f84e2d91f06e9ad965886a737aaec5898249466de5106265a883e5f"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.javascript.parquet",
+          "sha256": "d98e1b22858a41495a26cb4f3431f573d7582908abe75ae061d6e348fa6a8cd4"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.typescript.parquet",
+          "sha256": "444d4913c4282516e16389f1a54b7e4100a64b4f85988805f38776d4c2f0bfcf"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.java.parquet",
+          "sha256": "beeaf087b6b72df9172c00d137d0a55723d232e003c038786d2210a1b0427408"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.go.parquet",
+          "sha256": "da99caace8c40f75e88cad0a7134291bdba8ffaa763132123334fec1b98676e2"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.rust.parquet",
+          "sha256": "0a59ee656af6544c5726a1ea77aa023d5cdbb2331c7ebd3c6e41f06ac5ad2927"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.cpp.parquet",
+          "sha256": "023266b053a9d62d4638ecee629586275ad1c8df43d367dfa0934d5a3dbafae5"
+        },
+        {
+          "source": "github-code-clean",
+          "licence": "LicenseRef-per-repo",
+          "research_only": false,
+          "status": "amber",
+          "hf_id": "codeparrot/github-code-clean",
+          "revision": "c48d40f9e70f0196f8236901ee35807f7d6c44c0",
+          "file": "code.sql.parquet",
+          "sha256": "1c5e7d7b0ff782d8868d7f2144bbf5f69cd2852ca96f97172c5a2ec766ab351c"
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 38,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "code.python.parquet": 63,
+          "code.javascript.parquet": 63,
+          "code.typescript.parquet": 63,
+          "code.java.parquet": 63,
+          "code.go.parquet": 62,
+          "code.rust.parquet": 62,
+          "code.cpp.parquet": 62,
+          "code.sql.parquet": 62
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "math",
+      "lane": "math_stem",
+      "tokens": 759986,
+      "docs": 500,
+      "bytes": 1519972,
+      "manifest_sha256": "4a71b00a2fdc97572b0cdfb9f11842a60c1b287cfe62675dcd9ac0884db09098",
+      "path": "shards/eval/math",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "finemath",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "hf_id": "HuggingFaceTB/finemath",
+          "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+          "file": "finemath.parquet",
+          "sha256": "3c7c05e3874ec2c8e3cc1599e6cc30e5449a958c7197ca44818a95ceaa22f330"
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 5,
+        "dropped_dup_in_slice": 0,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "finemath.parquet": 500
+        }
+      }
+    },
+    {
+      "split": "eval",
+      "name": "agentic_json",
+      "lane": "agentic",
+      "tokens": 170989,
+      "docs": 500,
+      "bytes": 341978,
+      "manifest_sha256": "b6f2d80633d5c7579cae082666eedcbd25c36fa539cee03e3c663a5a150ca73d",
+      "path": "shards/eval/agentic_json",
+      "licence": "CC-BY-4.0",
+      "research_only": true,
+      "status": "amber",
+      "sources": [
+        {
+          "source": "xlam-60k",
+          "licence": "CC-BY-4.0",
+          "research_only": true,
+          "status": "amber",
+          "hf_id": "Salesforce/xlam-function-calling-60k",
+          "revision": "26d14ebfe18b1f7b524bd39b404b50af5dc97866",
+          "file": "xlam-60k.calls.parquet",
+          "sha256": "b2ba0436bee47af4cfef338bd4e75072f50a8e1afdd4f055c476601feb207843"
+        }
+      ],
+      "screening": {
+        "wanted": 500,
+        "n": 500,
+        "dropped_in_train": 0,
+        "dropped_near_train": 0,
+        "dropped_dup_in_slice": 10,
+        "dropped_dup_cross_slice": 0,
+        "taken_by_file": {
+          "xlam-60k.calls.parquet": 500
+        }
+      }
+    }
+  ]
+}

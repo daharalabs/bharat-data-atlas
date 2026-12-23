@@ -473,7 +473,7 @@
   reason: About 40M scientific papers. Rights of individual papers still need care.
   course_ref: transcript L68; widget 22
   languages: [en]
-  sample: null
+  sample: {config: null, split: train, text_field: text, data_files: data/v2/train-*.json.gz, revision: 636a503e44a3ca1b58e01fb61eab0825cd574de0}
 - id: arxiv
   name: arXiv papers
   url: https://arxiv.org
