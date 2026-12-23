@@ -290,9 +290,11 @@ SUMMARY = (
 
 
 def _write_summary(path: Path, audits: dict) -> None:
-    """One row per audited (source, language), the same numbers as ``audits.json`` in a flat table."""
+    """One row per audited (source, language), the same numbers as ``audits.json`` in a flat table. ``audit_version``
+    says which definitions a row was measured under; a result that records none is version 1 (``OLDER_DEFINITIONS``)."""
     types = ("aadhaar", "pan", "mobile", "email")
-    header = ["source", "lang", "origin", "status", *SUMMARY, *(f"{t}_per_1k_docs" for t in types),
+    header = ["source", "lang", "origin", "status", "tag", "audit_version", *SUMMARY,
+              *(f"{t}_per_1k_docs" for t in types),
               *(f"{t}_per_1m_chars" for t in types), "benchmarks_hit"]
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file, lineterminator="\n")
@@ -301,7 +303,8 @@ def _write_summary(path: Path, audits: dict) -> None:
             for lang, a in entry["languages"].items():
                 if "not sampled" in a:
                     continue
-                writer.writerow([source, lang, entry["origin"], entry["status"], *(a.get(k, "") for k in SUMMARY),
+                writer.writerow([source, lang, entry["origin"], entry["status"], "measured", a.get("audit_version", 1),
+                                 *(a.get(k, "") for k in SUMMARY),
                                  *(a["pii_per_1k_docs"][t] for t in types),
                                  *(a["pii_per_1m_chars"][t] for t in types), "; ".join(a["benchmarks_hit"])])
 

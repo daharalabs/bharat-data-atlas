@@ -1,4 +1,5 @@
 import argparse
+import csv
 import json
 import time
 from dataclasses import replace
@@ -150,6 +151,17 @@ def test_collate_marks_plain_text_samples_drawn_before_the_reader_was_recorded(t
     args, _ = committed(tmp_path)
     work_result(args.work, "alpha.hi", 4, files=("data/hi-1.txt",))
     assert collate([TWO], args)["alpha"]["languages"]["hi"]["reader"] == "datasets text loader (older reader)"
+
+
+def test_summary_tags_each_row_and_names_the_definitions_it_was_measured_under(tmp_path):
+    args, _ = committed(tmp_path)  # measured before results carried a version
+    work_result(args.work, "alpha.bn", 9)
+    collate([TWO], args)
+    with (args.results / "summary.csv").open(encoding="utf-8", newline="") as file:
+        rows = {(row["source"], row["lang"]): row for row in csv.DictReader(file)}
+    assert {row["tag"] for row in rows.values()} == {"measured"}
+    assert rows["alpha", "bn"]["audit_version"] == str(AUDIT_VERSION)
+    assert rows["alpha", "hi"]["audit_version"] == "1"
 
 
 @pytest.mark.parametrize(
