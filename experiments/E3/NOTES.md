@@ -59,8 +59,8 @@ never the text.
 | code | `codeparrot/github-code-clean` @ `c48d40f9` | GitHub repo-level, unverified per file | 4,000 (500 × 8) | 23,139,968 | 3,749,696 | measured |
 | math | `HuggingFaceTB/finemath`, `finemath-4plus` @ `e92b25a6` | ODC-By-1.0 | 2,000 | 10,385,090 | 2,702,898 | measured |
 | science | `allenai/peS2o`, v2 train @ `636a503e` | ODC-By-1.0 | 2,000 | 23,999,300 | 3,839,002 | measured |
-| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0 | 2,000 | 222,918 | 39,003 | measured |
-| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0 | 2,000 | 2,540,208 | 320,628 | measured |
+| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0, research use only per its card | 2,000 | 222,918 | 39,003 | measured |
+| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0, research use only per its card | 2,000 | 2,540,208 | 320,628 | measured |
 
 - **Code selection.** The Stack is gated and its terms are not accepted, so this is `github-code-clean`. One row group
   from each of 21 files (picked by the seed) gave the candidates. Kept: files whose `license` field is MIT, Apache-2.0,

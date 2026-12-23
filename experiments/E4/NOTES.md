@@ -156,6 +156,8 @@ best of E3's eight. Tag: measured. Compare along a row, not down a column.
 Code by language, tokens per lexeme, ours at 262,144 alpha 0.3 (measured): Python 1.58, JavaScript 1.59, TypeScript
 1.53, Java 1.77, Go 1.60, Rust 1.44, C++ 1.58, SQL 1.81.
 
+Our tokenizers here are for research use only: see the licence note under "Training corpus".
+
 ## Against Gemma 4 and the others
 
 Setup: the tables above; ours is 262,144 at alpha 0.3, **recommended, not rule-chosen**. Tag: measured.
@@ -180,6 +182,8 @@ mean Indic fertility 2.136, parity 1.391, code 1.761 tokens per lexeme (measured
 
 - sha256 `ff8846215575595609d5554d597fe60dd5c2577c8469b728421f688e43fd52f6`
 - rebuild: the command in `results/decision.json` (`proxy.rebuild`), after the corpus has been built.
+
+Research use only: see the licence note under "Training corpus".
 
 ## Training and memory
 
@@ -249,6 +253,10 @@ JSON 2. They add up to 98, so each share is its weight over 98. Alpha divides on
 FineWeb-2's published word counts. Code is equal over E3's 8 languages. Data: FineWeb-2 `af9c1333`, FineWeb-Edu
 `87f09149`, FineMath-4plus `e92b25a6`, github-code-clean `c48d40f9`, xLAM-60k `26d14ebf`; FLORES-200 dev+devtest left
 out. No tokenizer. Apple M6, 32 GB; code files read on Modal (CPU). 2026-12-22. Run: `experiments/E4/run.sh`.
+
+Licence note: the JSON share (2% of the corpus) comes from Salesforce/xlam-function-calling-60k, whose card is CC-BY-4.0
+but limits use to research purposes. The E4 tokenizers (every size and alpha, including the 64K proxy cut) are therefore
+for research use only; a release would retrain without xLAM or with a permissively licensed tool-call source.
 
 Characters written in millions (share), **measured**. The word counts are **published**
 ([per-language list](https://github.com/huggingface/fineweb-2/blob/d0defb24f193bb9a5a11b8b14524a03c4858e1b6/fineweb2-language-distribution.csv),

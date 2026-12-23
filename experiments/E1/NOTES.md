@@ -10,8 +10,8 @@ experiments/E1/run.sh          # builds the benchmark index, samples and audits 
 ```
 
 Results: `results/audits.json` (what the cards and `figures/atlas_map_*.svg` are built from), `results/summary.csv`
-(one row per audited pair, tagged, with its
-`audit_version`: 1 is the older definitions above, 2 the current ones), `results/manifests/` (sample sha256, rows, revision), `results/bench_index.json`.
+(one row per audited pair, tagged, with its `audit_version`: 1 is the older definitions below, 2 the current ones),
+`results/manifests/` (sample sha256, rows, revision), `results/bench_index.json`.
 Collating keeps a committed measurement unless there is a new result for that pair, so a fresh clone loses nothing.
 
 ## State of the run

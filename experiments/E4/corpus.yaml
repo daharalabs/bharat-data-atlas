@@ -37,5 +37,5 @@ streamed: # drawn with bda.fetch.sample
 code: # the E3 source and filters, from parquet files E3 did not read
   seed: 1235
 
-json: # tool-call JSON: the xLAM rows E3 did not draw
+json: # tool-call JSON: the xLAM rows E3 did not draw; research use only (see atlas/cards/xlam-60k.md)
   fields: [tools, answers]
