@@ -1,5 +1,6 @@
 """Kaggle kernel of batch 2: B0, three seeds, one a GPU (experiments/B0/BATCH_REQUEST.md). Push it only after the
-owner's approval, once batch 1's numbers are in. Session A runs seeds 1234 and 1235, session B seed 1236.
+owner's approval, once batch 1's numbers are in. Session A runs seeds 1234 and 1235, session B seed 1236. The session and
+the rate are set in a copy of this file, never here (BATCH_REQUEST.md). The kernel has internet on for git clone and pip.
 
 To go on after a session that died, attach its output to the kernel (or save it as a dataset and add that to
 dataset_sources) and push the same SESSION again: a finished run is skipped, a partial one resumed. Read
@@ -7,13 +8,14 @@ session_report.json first: the kernel can end normally with a failed run in it.
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 # The commit of github.com/daharalabs/bharat-data-atlas that the session installs. It must be pushed before the
 # kernel is, and moved after any later change to src/ or to the mix.
-COMMIT = "be7cd87e5bffa9df8b1de3c7157acc4e588be0da"
+COMMIT = "a1ffac71b6cc59dcb07f60b0b35db447cb81f41d"
 SESSION = "A"
 SEEDS = {"A": (1234, 1235), "B": (1236,)}
 TOK_S = 15_000  # replace with "tok_s_for_batch_2" of batch 1's kaggle_t4.json
@@ -35,6 +37,54 @@ if importlib.util.find_spec("torch"):
     out.update(torch=torch.__version__, muon=bool(muon) and "adjust_lr_fn" in inspect.signature(muon).parameters)
 print(json.dumps(out))
 """
+
+
+MIN_FREE_BYTES = 8 * 10**9  # two runs at the peak of a save take about 5 GB
+GPU_CHECK = """
+import json, torch
+out = {"cuda": torch.cuda.is_available(), "names": [], "matmul": []}
+if out["cuda"]:
+    for i in range(torch.cuda.device_count()):
+        out["names"].append(torch.cuda.get_device_name(i))
+        try:
+            a = torch.ones(8, 8, device=f"cuda:{i}", dtype=torch.float16)
+            out["matmul"].append(float((a @ a).sum()) == 512.0 or "wrong result")
+        except Exception as error:
+            out["matmul"].append(f"{type(error).__name__}: {error}")
+print(json.dumps(out))
+"""
+
+
+def check_gpus(python):
+    """What is wrong with the GPUs as ``python``'s torch sees them; an empty list if it is two T4s that compute."""
+    done = subprocess.run([python, "-c", GPU_CHECK], capture_output=True, text=True, check=False)
+    if done.returncode:
+        return [f"torch cannot be used: {done.stderr.strip()[-2000:]}"]
+    found = json.loads(done.stdout.splitlines()[-1])
+    if not found["cuda"]:
+        return ["torch.cuda.is_available() is False: is the GPU accelerator on?"]
+    problems = []
+    if len(found["names"]) != 2:
+        problems.append(f"expected 2 GPUs, found {len(found['names'])}: {found['names']}")
+    if other := [gpu for gpu in found["names"] if "T4" not in gpu]:
+        problems.append(f"not T4: {other}")
+    problems += [f"fp16 matmul on GPU {i}: {result}" for i, result in enumerate(found["matmul"]) if result is not True]
+    return problems
+
+
+def stop_on(problems):
+    if problems:
+        raise SystemExit("preflight failed, nothing was trained:\n- " + "\n- ".join(problems))
+
+
+def preflight():
+    """Fail in the first seconds, before anything is fetched or installed."""
+    problems = []
+    if sys.version_info < (3, 10):  # noqa: UP036 - the image's Python is not the project's
+        problems.append(f"Python {sys.version_info[0]}.{sys.version_info[1]}: the setup needs 3.10 or newer")
+    if (free := shutil.disk_usage(WORK).free) < MIN_FREE_BYTES:
+        problems.append(f"{free / 1e9:.1f} GB free in {WORK}, under {MIN_FREE_BYTES / 1e9:.0f} GB")
+    stop_on(problems + check_gpus(sys.executable))
 
 
 def run(*command):
@@ -69,6 +119,7 @@ def setup():
     after = check(python)
     if not after["muon"]:
         raise SystemExit(f"torch {after['torch']} has no Muon")
+    stop_on(check_gpus(python))  # again: the torch the run uses may not be the image's
     record = {"commit": COMMIT, "image_python": sys.version.split()[0], "image_torch": before["torch"],
               "torch": after["torch"], "installed_torch": not before["muon"]}
     (WORK / "environment.json").write_text(json.dumps(record, indent=1) + "\n")
@@ -86,6 +137,7 @@ def drive(python, *args):
 
 
 def main():
+    preflight()
     python = setup()
     jobs = ",".join(f"B0:{seed}" for seed in SEEDS[SESSION])
     code = drive(python, "--jobs", jobs, "--tok-s", str(TOK_S), "--max-hours", str(MAX_HOURS))

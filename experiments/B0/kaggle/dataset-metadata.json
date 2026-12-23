@@ -2,6 +2,7 @@
   "title": "bda-b0-shards",
   "id": "KAGGLE_USERNAME/bda-b0-shards",
   "licenses": [{"name": "other"}],
+  "isPrivate": true,
   "subtitle": "Private: B0 token shards, research use only",
-  "description": "Private. Token shards of the B0 train pools and eval slices, the proxy tokenizer (research use only) and pools.json. Per-source licences and notices are in LICENCES.md."
+  "description": "Private. Token shards of the B0 train pools and eval slices, the proxy tokenizer (research use only) and pools.json. Per-source licences and notices are in README.md."
 }
