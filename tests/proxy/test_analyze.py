@@ -30,7 +30,7 @@ def make_run(arm, seed, shift=0.0, noise=0.0, *, manifest=None, record=None):
             "tokenizer_sha256": "t" * 64, "model": {"n_layer": 8}, "params": {"total": 1}, "total_tokens": 100,
             "step_tokens": 10, "steps": 10, "schedule": {"warmup_steps": 1, "decay_start": 8}, "torch": "2.16.0",
             "git": {"commit": "c" * 40}} | (manifest or {})
-    ev = {"device": "cuda", "device_name": "Tesla T4", "precision": "fp16", "seq_len": 1024,
+    ev = {"device": "cuda", "device_name": "Tesla T4", "precision": "fp16", "window": 1024, "stride": 512,
           "eval_shard_set_sha256": "e" * 64, "tokenizer_sha256": full["tokenizer_sha256"]} | (record or {})
     return analyze.Run(arm, seed, d, full, ev, None)
 
@@ -152,7 +152,8 @@ def test_check_same_docs_refuses_mismatch():
     ({"total_tokens": 200}, None, "total_tokens"),
     (None, {"precision": "fp32"}, "precision"),
     (None, {"device_name": "cpu"}, "device_name"),
-    (None, {"seq_len": 512}, "seq_len"),
+    (None, {"window": 512}, "window"),
+    (None, {"stride": 1024}, "stride"),
     (None, {"eval_shard_set_sha256": "f" * 64}, "eval_shard_set_sha256"),
 ])
 def test_runs_of_another_setup_are_not_paired(manifest, record, key):
@@ -203,7 +204,8 @@ def test_cli_fix_delta_then_compare(tmp_path, capsys):
     assert written["tag"] == "measured"
     assert written["seeds"] == [1, 2, 3]
     assert set(written["delta"]) == {*SLICES, "indic_mean", "pooled"}
-    for part in ("seeds 1, 2, 3", "Tesla T4", "fp16", "100 tokens", "n_layer", "decay from step 8"):
+    for part in ("seeds 1, 2, 3", "Tesla T4", "fp16", "100 tokens", "n_layer", "decay from step 8",
+                 "windows of 1024, stride 512"):
         assert part in written["setup"]
     with pytest.raises(SystemExit, match="written once"):
         analyze.main(["--runs-dir", str(runs), "--fix-delta", "--out", str(out)])

@@ -68,23 +68,65 @@ def score(env, model, out, folder="eval", seq_len=16):
 
 
 # ------------------------------------------------------------------------------------------------------------ windows
+def _scored(targets):
+    return targets[targets != -100]
+
+
 def test_windows_context_and_no_eos():
     eos = 0
     text = np.arange(1, 2501)
     windows = eval_bpb.doc_windows(np.append(text, eos), 1024, eos)
-    assert [len(targets) for _, targets in windows] == [1024, 1024, 452]
+    assert [len(targets) for _, targets in windows] == [1024, 1024, 1024, 964]
+    assert [len(_scored(targets)) for _, targets in windows] == [1024, 512, 512, 452]
     assert all(len(inputs) == len(targets) for inputs, targets in windows)
     assert windows[0][0][0] == eos  # BOS
-    assert windows[1][0][0] == text[1023]
-    scored = np.concatenate([targets for _, targets in windows])
-    assert np.array_equal(scored, text)  # each text token once, in order, and no EOS
+    assert windows[1][0][0] == text[511]  # the one token before the window
+    for k, (inputs, targets) in enumerate(windows):
+        assert np.array_equal(inputs, np.concatenate([[eos if k == 0 else text[k * 512 - 1]],
+                                                      text[k * 512:k * 512 + len(targets) - 1]]))
+        assert k == 0 or (targets[:512] == -100).all()  # a later window scores only its last half
+
+
+@pytest.mark.parametrize("n", [1, 15, 16, 17, 24, 25, 3 * 16 + 7])
+def test_every_token_is_scored_exactly_once_with_its_left_context(n):
+    seq_len, eos = 16, 0
+    text = np.arange(1, n + 1)  # a token's id is its place in the document
+    windows = eval_bpb.doc_windows(np.append(text, eos), seq_len, eos)
+    assert np.array_equal(np.concatenate([_scored(t) for _, t in windows]), text)  # once each, in order, no EOS
     for inputs, targets in windows:
-        assert np.array_equal(inputs[1:], targets[:-1])
+        for j in np.flatnonzero(targets != -100):
+            if targets[j] > seq_len:  # past the first window
+                assert j + 1 >= seq_len // 2  # inputs[:j + 1] is what the token is predicted from
 
 
-def test_doc_windows_refuses_a_document_without_eos():
+@pytest.mark.parametrize(("n", "lengths", "scored"), [
+    (1024 + 1, [1024, 513], [1024, 1]),
+    (3 * 1024 + 7, [1024, 1024, 1024, 1024, 1024, 519], [1024, 512, 512, 512, 512, 7]),
+])
+def test_windows_just_past_one_and_three_contexts(n, lengths, scored):
+    text = np.arange(1, n + 1)
+    windows = eval_bpb.doc_windows(np.append(text, 0), 1024, 0)
+    assert [len(t) for _, t in windows] == lengths
+    assert [len(_scored(t)) for _, t in windows] == scored
+    assert np.array_equal(np.concatenate([_scored(t) for _, t in windows]), text)
+
+
+def test_stride_does_not_matter_for_a_document_of_one_window():
+    model, seq_len = tiny_model(), 16
+    rng = np.random.default_rng(0)
+    for n in (1, 7, seq_len):
+        document = np.append(rng.integers(1, VOCAB, n), 0)
+        half, one = (eval_bpb.score_windows(model, eval_bpb.doc_windows(document, seq_len, 0, stride), "cpu", "fp32")
+                     for stride in (seq_len // 2, 1))
+        assert np.array_equal(half, one)
+
+
+def test_doc_windows_refuses_a_document_without_eos_or_a_bad_stride():
     with pytest.raises(ValueError, match="does not end in"):
         eval_bpb.doc_windows(np.arange(1, 10), 4, 0)
+    for stride in (0, 5):
+        with pytest.raises(ValueError, match="stride"):
+            eval_bpb.doc_windows(np.array([1, 0]), 4, 0, stride)
 
 
 # ------------------------------------------------------------------------------------------------------------ scoring
@@ -105,19 +147,23 @@ def test_bpb_uniform_model(env, tmp_path):
     assert table.loc["en_global", "bpb"] == pytest.approx(part["bits"].sum() / part["bytes"].sum(), rel=1e-12)
 
 
-def test_long_document_equals_sum_over_windows(env, tmp_path):
+def test_long_document_equals_sum_over_scored_spans(env, tmp_path):
     model, seq_len, start = tiny_model(), 16, bos(env)
     docs = score(env, model, tmp_path, folder="long", seq_len=seq_len)
     tokens, offsets = open_shard(shards(env, "long")[0])
     text = [int(t) for t in tokens[offsets[0]:offsets[1] - 1]]
     assert len(text) > 10 * seq_len
-    nats, scored = 0.0, 0
-    for s in range(0, len(text), seq_len):
-        target = text[s:s + seq_len]
-        inputs = [start if s == 0 else text[s - 1], *target[:-1]]
-        nats += float(model.eval().token_nll(torch.tensor([inputs]), torch.tensor([target])).double().sum())
-        scored += len(target)
-    assert scored == len(text) == docs["tokens"].iloc[0]
+    stride, nats, scored, begin = seq_len // 2, 0.0, [], 0
+    while len(scored) < len(text):
+        window = text[begin:begin + seq_len]
+        inputs = [start if begin == 0 else text[begin - 1], *window[:-1]]
+        nll = model.eval().token_nll(torch.tensor([inputs]), torch.tensor([window]))[0]
+        new = range(len(scored) - begin, len(window))  # the positions no earlier window scored
+        nats += sum(float(nll[j]) for j in new)
+        scored += [begin + j for j in new]
+        begin += stride
+    assert scored == list(range(len(text)))
+    assert len(text) == docs["tokens"].iloc[0]
     assert docs["bits"].iloc[0] == pytest.approx(nats / math.log(2), rel=1e-6)
 
 
@@ -133,7 +179,8 @@ def test_score_slices_writes_the_groups(env, tmp_path):
     saved = pd.read_csv(tmp_path / "docs.csv.gz", dtype={"doc_id": str})
     pd.testing.assert_frame_equal(saved, docs, check_dtype=False)
     record = json.loads((tmp_path / "eval.json").read_text())
-    assert (record["precision"], record["seq_len"], record["device"]) == ("fp32", 16, "cpu")
+    assert (record["precision"], record["device"]) == ("fp32", "cpu")
+    assert (record["window"], record["stride"], record["min_left_context"]) == (16, 8, 8)
 
 
 def test_score_slices_refuses_ids_outside_the_model(env, tmp_path):

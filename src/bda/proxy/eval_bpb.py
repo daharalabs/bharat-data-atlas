@@ -12,11 +12,13 @@ Scores are pooled: summed bits over summed bytes, never a mean of per-document r
 of the Indic slices' bpb, unweighted.
 
 **Windows.** Every text token of every document is scored exactly once and the EOS is not; nothing crosses a document
-and nothing is cut off. A document is split into windows of ``seq_len`` targets (the training context), stride
-``seq_len``. A window's input is its targets moved right by one: the first window starts from BOS, a later one from the
-one token before it. So the windows share no target, and the left context of a token is the tokens of its own window
-before it, at least one token (BOS or the previous token): a window cut resets the context, as in D6. Every arm is
-scored with the same windows.
+and nothing is cut off. Windows are as long as the training context, L = ``seq_len``, and start every S = L/2 tokens
+(the stride). The first window of a document scores all its targets; every later window scores only the targets no
+earlier window reached, its last S (fewer in the last window of a document). So every token past a document's first L
+is predicted from at least L - S tokens of left context (512 at L = 1,024); the tokens of the first window from all
+that precede them in the document. A window's input is its targets moved right by one: the first window starts from
+BOS, a later one from the one token before it. ``eval.json`` records ``window``, ``stride`` and ``min_left_context``,
+and only runs scored with the same ones are paired.
 
 ``--run`` scores ``<run>/model.pt`` of a finished run into ``<run>/eval``; ``--step 0`` scores the untrained model that
 ``bda.proxy.train`` starts from with the same ``--seed`` and model size. Written to ``--out``: ``docs.csv.gz``
@@ -44,18 +46,31 @@ MAX_BATCH_TOKENS = 16_384
 
 
 # ---------------------------------------------------------------------------------------------------- windows
-def doc_windows(ids: np.ndarray, seq_len: int, bos_id: int) -> list[tuple[np.ndarray, np.ndarray]]:
+def default_stride(seq_len: int) -> int:
+    return max(1, seq_len // 2)
+
+
+def doc_windows(ids: np.ndarray, seq_len: int, bos_id: int,
+                stride: int | None = None) -> list[tuple[np.ndarray, np.ndarray]]:
     """``(inputs, targets)`` of each window of one document as a shard stores it: its text tokens, then EOS (the proxy
-    tokenizer's BOS). The targets of all windows, in order, are exactly the text tokens."""
+    tokenizer's BOS). A target an earlier window scored is -100; the other targets of all windows, in order, are
+    exactly the text tokens. ``stride`` is L/2 unless given."""
+    stride = default_stride(seq_len) if stride is None else stride
+    if not 1 <= stride <= seq_len:
+        raise ValueError(f"stride {stride} is not between 1 and the window length {seq_len}")
     ids = np.asarray(ids, dtype=np.int64)
     if not len(ids) or ids[-1] != bos_id:
         raise ValueError(f"a document does not end in <|endoftext|> (id {bos_id})")
     text = ids[:-1]
-    windows = []
-    for start in range(0, len(text), seq_len):
-        targets = text[start:start + seq_len]
+    windows, start, done = [], 0, 0  # done: the text tokens scored so far
+    while done < len(text):
+        targets = text[start:start + seq_len].copy()
         first = bos_id if start == 0 else text[start - 1]
-        windows.append((np.concatenate([[first], targets[:-1]]), targets))
+        inputs = np.concatenate([[first], targets[:-1]])
+        end = start + len(targets)
+        targets[:done - start] = -100
+        windows.append((inputs, targets))
+        start, done = start + stride, end
     return windows
 
 
@@ -137,7 +152,7 @@ def _shard_docs(shard: ShardInfo, seq_len: int, bos_id: int):
     for j, (doc_id, n_bytes) in enumerate(zip(meta["doc_id"], meta["n_bytes"], strict=True)):
         document = np.asarray(tokens[offsets[j]:offsets[j + 1]], dtype=np.int64)
         found = doc_windows(document, seq_len, bos_id)
-        scored = sum(len(targets) for _, targets in found)
+        scored = sum(int((targets != -100).sum()) for _, targets in found)
         if scored != len(document) - 1:
             raise ValueError(f"{shard.stem}: document {doc_id}: {scored} of {len(document) - 1} tokens in windows")
         rows.append({"slice": name, "doc_id": str(doc_id), "bytes": int(n_bytes), "tokens": scored})
@@ -159,6 +174,7 @@ def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: i
     train._check_out(out)
     precision = train.resolve_precision(device, precision)
     model.to(device)
+    stride = default_stride(seq_len)
     rows = []
     for shard in sorted(eval_shards, key=lambda s: s.stem.name):
         docs, windows, owner = _shard_docs(shard, seq_len, bos_id)
@@ -173,7 +189,8 @@ def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: i
     out.mkdir(parents=True, exist_ok=True)
     (out / "eval.json").unlink(missing_ok=True)  # the scores are whole only once it is back
     record = {
-        "step": step, "model_sha256": model_sha256, "seq_len": seq_len, "bos_id": bos_id, "device": device,
+        "step": step, "model_sha256": model_sha256, "window": seq_len, "stride": stride,
+        "min_left_context": seq_len - stride, "bos_id": bos_id, "device": device,
         "device_name": torch.cuda.get_device_name() if device == "cuda" else device, "precision": precision,
         "torch": str(torch.__version__), "tokenizer_sha256": eval_shards[0].tokenizer_sha256,
         "eval_shard_set_sha256": shard_set_sha256(eval_shards), "docs": len(frame),

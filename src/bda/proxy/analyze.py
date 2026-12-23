@@ -45,7 +45,8 @@ from bda.proxy.eval_bpb import group_value, slice_groups
 DELTA_FLOOR = 0.005  # bpb
 B0_SEEDS = 3
 SAME_TRAINING = ("platform", "device_name", "precision", "tokenizer_sha256", "model", "total_tokens", "step_tokens")
-SAME_SCORING = ("device", "device_name", "precision", "seq_len", "eval_shard_set_sha256", "tokenizer_sha256")
+SAME_SCORING = ("device", "device_name", "precision", "window", "stride", "eval_shard_set_sha256",
+                "tokenizer_sha256")
 FLAGS = {"agentic_json": "documents not independent: CI optimistic"}  # its documents share tool schemas
 COLUMNS = ["arm", "slice", "delta_mean", "ci_low", "ci_high", "seeds", "verdict", "delta_threshold", "note"]
 RESUME_RECORD = "resume_check.json"
@@ -131,7 +132,7 @@ def setup_line(runs: list[Run]) -> str:
             f"({m['steps']:,} steps of {m['step_tokens']:,}); {seeds}; WSD warmup {m['schedule']['warmup_steps']} steps, "
             f"decay from step {m['schedule']['decay_start']}; {m['device_name']} ({m['platform']}), "
             f"{m['precision']}, torch {m['torch']}; scored on {e['device_name']} in {e['precision']}: {len(docs):,} "
-            f"documents, {int(docs['tokens'].sum()):,} tokens, windows of {e['seq_len']}; tokenizer sha256 "
+            f"documents, {int(docs['tokens'].sum()):,} tokens, windows of {e['window']}, stride {e['stride']}; tokenizer sha256 "
             f"{m['tokenizer_sha256']}; code {', '.join(commits)}; {datetime.now(UTC).date().isoformat()}")
 
 
