@@ -101,7 +101,7 @@ def save(tokenizer: Tokenizer, out: Path) -> Path:
     return out
 
 
-def _train(documents: Iterable[str], vocab_size: int, min_frequency: int) -> Tokenizer:
+def train_raw(documents: Iterable[str], vocab_size: int, min_frequency: int) -> Tokenizer:
     """A byte-level BPE with ``vocab_size`` tokens at most, the 256 bytes among them and no special tokens."""
     tokenizer = Tokenizer(models.BPE())
     tokenizer.normalizer = normalizers.NFC()
@@ -114,6 +114,9 @@ def _train(documents: Iterable[str], vocab_size: int, min_frequency: int) -> Tok
                                   initial_alphabet=pre_tokenizers.ByteLevel.alphabet())
     tokenizer.train_from_iterator(documents, trainer)
     return tokenizer
+
+
+_train = train_raw
 
 
 def train_bpe(corpus_dir: Path, vocab_size: int, out: Path, *, specials: list[str], min_frequency: int = 2) -> Path:
