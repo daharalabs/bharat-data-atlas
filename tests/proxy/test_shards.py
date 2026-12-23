@@ -2,6 +2,7 @@ import hashlib
 import json
 import shutil
 import unicodedata
+from datetime import datetime
 from itertools import pairwise
 
 import numpy as np
@@ -10,7 +11,8 @@ import pyarrow.parquet as pq
 import pytest
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers
 
-from bda.proxy.shards import discover_shards, open_shard, shard_set_sha256, write_shard
+from bda.proxy import shards
+from bda.proxy.shards import discover_shards, open_shard, shard_set_sha256, verify_shard, write_shard
 
 SUFFIXES = (".bin", ".docs.parquet", ".idx.npy", ".json")
 DOCS = [("d0", "the quick brown fox"), ("d1", "আমি বাংলায় গান গাই।"), ("d2", "def f(x):\n    return x\n")]
@@ -27,6 +29,14 @@ def write(tokenizer, stem, docs=DOCS, **kwargs):
 
 def manifest_of(info):
     return json.loads(info.stem.with_name(info.stem.name + ".json").read_text(encoding="utf-8"))
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+
+
+IDENTITY = ("schema", "split", "pack_id", "lane", "slice", "tokenizer_sha256", "vocab_size", "eos_id",
+            "token_count", "doc_count", "bin_sha256", "docs_sha256")
 
 
 def encode(tokenizer_path, text):
@@ -58,6 +68,9 @@ def test_roundtrip_tokens_and_offsets(tiny_tokenizer, tmp_path):
     assert set(table["source_id"].to_pylist()) == {"fineweb-2"} and set(table["lang"].to_pylist()) == {"hi"}
 
     manifest = manifest_of(info)
+    identity = hashlib.sha256(canonical({key: manifest[key] for key in IDENTITY})).hexdigest()
+    columns = ("doc_id", "n_tokens", "n_bytes", "source_id", "lang")
+    lines = b"".join(canonical([row[name] for name in columns]) + b"\n" for row in table.to_pylist())
     created = manifest.pop("created_utc")
     assert created.endswith("+00:00")
     assert manifest == {
@@ -65,13 +78,14 @@ def test_roundtrip_tokens_and_offsets(tiny_tokenizer, tmp_path):
         "tokenizer_sha256": sha256(tiny_tokenizer),
         "vocab_size": Tokenizer.from_file(str(tiny_tokenizer)).get_vocab_size(with_added_tokens=True),
         "eos_id": eos, "token_count": sum(map(len, expected)), "doc_count": 3,
-        "bin_sha256": sha256(stem.parent / "fineweb-2.hi.bin"), "sources": sources, "skipped_empty": 0,
+        "bin_sha256": sha256(stem.parent / "fineweb-2.hi.bin"), "docs_sha256": hashlib.sha256(lines).hexdigest(),
+        "sources": sources, "skipped_empty": 0,
     }
     assert info.stem == stem and (info.pack_id, info.lane, info.split, info.slice) == (
         "fineweb-2.hi", "indic", "train", None)
     assert (info.token_count, info.doc_count) == (manifest["token_count"], 3)
     assert info.tokenizer_sha256 == manifest["tokenizer_sha256"]
-    assert info.manifest_sha256 == sha256(stem.parent / "fineweb-2.hi.json")
+    assert info.manifest_sha256 == identity
 
 
 def test_n_bytes_is_utf8_of_nfc_text(tiny_tokenizer, tmp_path):
@@ -221,3 +235,81 @@ def test_shard_set_sha256(tiny_tokenizer, tmp_path):
     lines = sorted([f"a {a.manifest_sha256}\n", f"a.b {b.manifest_sha256}\n"])
     expected = hashlib.sha256("".join(lines).encode()).hexdigest()
     assert shard_set_sha256([a, b]) == shard_set_sha256([b, a]) == expected
+
+
+def build_at(monkeypatch, moment, tokenizer, stem, docs=DOCS, **kwargs):
+    class Clock:
+        @staticmethod
+        def now(tz):
+            return datetime.fromisoformat(moment).astimezone(tz)
+
+    monkeypatch.setattr(shards, "datetime", Clock)
+    return write(tokenizer, stem, docs, **kwargs)
+
+
+def test_rebuilding_the_same_documents_gives_the_same_shard_set(tiny_tokenizer, tmp_path, monkeypatch):
+    first = build_at(monkeypatch, "2026-01-01T00:00:00+00:00", tiny_tokenizer, tmp_path / "one" / "s")
+    second = build_at(monkeypatch, "2026-02-02T00:00:00+00:00", tiny_tokenizer, tmp_path / "two" / "s",
+                      [*DOCS, ("empty", " ")], sources=[{"revision": "c" * 40}])
+    assert manifest_of(first)["created_utc"] != manifest_of(second)["created_utc"]
+    assert manifest_of(second)["skipped_empty"] == 1
+    assert shard_set_sha256([first]) == shard_set_sha256([second])
+
+
+@pytest.mark.parametrize("change", ["doc_id", "lang"])
+def test_a_changed_document_row_changes_the_shard_set(tiny_tokenizer, tmp_path, change):
+    first = write(tiny_tokenizer, tmp_path / "one" / "s")
+    if change == "doc_id":
+        second = write(tiny_tokenizer, tmp_path / "two" / "s", [("other", DOCS[0][1]), *DOCS[1:]])
+    else:
+        second = write(tiny_tokenizer, tmp_path / "two" / "s", lang="mr")
+    assert manifest_of(first)["bin_sha256"] == manifest_of(second)["bin_sha256"]
+    assert shard_set_sha256([first]) != shard_set_sha256([second])
+
+
+def test_verify_shard_passes_a_whole_shard(tiny_tokenizer, tmp_path):
+    assert verify_shard(write(tiny_tokenizer, tmp_path / "s")) is None
+
+
+def test_verify_shard_refuses_changed_tokens(tiny_tokenizer, tmp_path):
+    info = write(tiny_tokenizer, tmp_path / "s")
+    data = bytearray((tmp_path / "s.bin").read_bytes())
+    data[0] ^= 1  # the same size, so only the hash sees it
+    (tmp_path / "s.bin").write_bytes(data)
+    with pytest.raises(ValueError, match="bin_sha256"):
+        verify_shard(info)
+
+
+@pytest.mark.parametrize("edit", [
+    lambda table: table.slice(0, 2),
+    lambda table: table.set_column(0, "doc_id", pa.array(["d0", "x", "d2"])),
+])
+def test_verify_shard_refuses_changed_document_rows(tiny_tokenizer, tmp_path, edit):
+    info = write(tiny_tokenizer, tmp_path / "s")
+    pq.write_table(edit(pq.read_table(tmp_path / "s.docs.parquet")), tmp_path / "s.docs.parquet")
+    with pytest.raises(ValueError, match="docs"):
+        verify_shard(info)
+
+
+def test_verify_shard_refuses_moved_offsets(tiny_tokenizer, tmp_path):
+    info = write(tiny_tokenizer, tmp_path / "s")
+    offsets = np.load(tmp_path / "s.idx.npy")
+    offsets[1] -= 1  # the ends and the count still agree with the manifest
+    np.save(tmp_path / "s.idx.npy", offsets)
+    with pytest.raises(ValueError, match="offsets"):
+        verify_shard(info)
+
+
+def test_verify_shard_refuses_another_build_at_the_same_stem(tiny_tokenizer, tmp_path):
+    info = write(tiny_tokenizer, tmp_path / "s")
+    write(tiny_tokenizer, tmp_path / "s", DOCS[:2])
+    with pytest.raises(ValueError, match="manifest"):
+        verify_shard(info)
+
+
+def test_discover_refuses_tokens_without_a_manifest(tiny_tokenizer, tmp_path):
+    info = write(tiny_tokenizer, tmp_path / "train" / "a")
+    write(tiny_tokenizer, tmp_path / "train" / "b")
+    (tmp_path / "train" / "b.json").unlink()  # as a rebuild stopped between its renames leaves it
+    with pytest.raises(FileNotFoundError, match=r"b\.bin.*interrupted"):
+        discover_shards(tmp_path, "train", info.tokenizer_sha256)
