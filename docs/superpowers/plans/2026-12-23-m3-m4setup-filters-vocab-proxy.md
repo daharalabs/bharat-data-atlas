@@ -43,7 +43,7 @@
    - Tests: `test_resume_is_bit_for_bit` (Task 9) and `test_driver_resumes_partial_and_skips_finished` (Task 12).
 2. **fp16 on T4 overflows** (inf/NaN loss, GradScaler skipping steps).
    - Expected: the run stops with a clear message, instead of training silently on skipped steps.
-   - Test: `test_scaler_skip_guard` (Task 9): more than 1% skipped steps, or one non-finite loss, raises.
+   - Test: `test_scaler_skip_guard` (Task 9): 10 skips in a row, or more than 5 and more than 1% of the steps, or one non-finite loss, raises.
 3. **Shards, training and evaluation use different tokenizers** (E4's 64K cut against the E4b winner).
    - Expected: refusal by sha256, never a silent run.
    - Tests: `test_discover_refuses_other_tokenizer` (Task 6) and `test_train_refuses_tokenizer_mismatch` (Task 9).
@@ -485,18 +485,18 @@ packs:
   - `STEP_TOKENS = 16 * 1024`.
   - `OPTIM = {"muon_lr": 0.006, "adamw_lr": 0.001, "betas": (0.9, 0.999), "eps": 1e-8, "weight_decay": 0.0, "momentum": 0.95, "nesterov": True, "ns_steps": 5, "warmup_frac": 0.05, "decay_start_frac": 0.85}`.
   - `GRAD_CLIP = 1.0`.
-  - `build_optimizers(model) -> tuple[torch.optim.Muon, torch.optim.AdamW]`. Muon with `adjust_lr_fn="original"` (√max(1, rows/cols), as D6's Muon) takes **every 2D parameter, the tied embedding included**, as D6 did. AdamW takes the 0D and 1D parameters.
+  - `build_optimizers(model, ns_dtype) -> tuple[torch.optim.Muon, torch.optim.AdamW]`. Muon with `adjust_lr_fn="original"` (√max(1, rows/cols), as D6's Muon) takes **every 2D parameter, the tied embedding included**, as D6 did. AdamW takes the 0D and 1D parameters. torch's Muon always runs Newton–Schulz in bf16, so ours (`bda.proxy.muon`, a subclass) takes `ns_dtype`: bf16 where the device has its own (MPS, CUDA ≥ Ampere), where it is torch's code, and fp32 elsewhere (T4), with the same rates, Nesterov and scaling. The manifest records it; Task 12's probe compares the two on real gradients.
   - `lr_scale(step: int, *, total_steps: int, warmup_steps: int, decay_start: int) -> float`: `step / warmup_steps` up to the warmup, 1.0 until `decay_start`, then `(total_steps - step) / (total_steps - decay_start)`, which reaches 0.0 at `total_steps`.
-  - `schedule_for(total_tokens: int) -> dict` gives `total_steps = total_tokens // STEP_TOKENS`, `warmup_steps = max(1, round(0.05 * total_steps))`, `decay_start = round(0.85 * total_steps)`, and `checkpoint_steps = [round(t / STEP_TOKENS) for t in (70e6, 85e6)]` when `total_tokens == 100e6`.
-  - `check_scaler(skipped: int, steps: int, loss: float) -> None`. It raises `RuntimeError` if `loss` is not finite, or if `steps ≥ 100` and `skipped / steps > 0.01`.
+  - `schedule_for(total_tokens: int) -> dict` gives `total_steps = total_tokens // STEP_TOKENS`, `warmup_steps = max(1, round(0.05 * total_steps))`, `decay_start = round(0.85 * total_steps)`, and `checkpoint_steps = [round(70e6 / STEP_TOKENS), decay_start]` when `total_tokens == 100e6`.
+  - `check_scaler(skipped: int, steps: int, loss: float, consecutive: int = 0) -> None`, called at every step. It raises `RuntimeError` if `loss` is not finite, if `consecutive ≥ 10`, or if `skipped > max(5, 0.01 × steps)`. Every metrics row has the GradScaler's scale.
   - CLI `python -m bda.proxy.train` with flags:
     - `--mix --shards --eval-shards --seed --tokens --device {mps,cuda,cpu} --precision {auto,bf16,fp16,fp32} --out --save-every 500 --resume --branch-from <ckpt> --decay-start <step> --stop-after <step>`;
     - `--n-layer --d-model --n-head --ffn-hidden` (test sizes only).
-  - Precision `auto`: cuda gives fp16 if `not torch.cuda.is_bf16_supported()` (T4), else bf16; mps gives bf16; cpu gives fp32. fp16 uses `torch.amp.GradScaler("cuda")`, unscaling before clipping. fp16 on a non-cuda device exits with a message.
-  - Checkpoint `ckpt_<step>.pt`, written through tmp and rename, holds: model and both optimizer states, scaler state, step, schedule, `pack_cursors()`, mix sha256, shard-set sha256 and tokenizer sha256.
-  - Resume rebuilds the sampler with the same seed and calls `fast_forward(step)`: replay, no pickled sampler.
-  - Branch loads model, optimizers and scaler from `--branch-from`, builds the sampler for the new `--mix` with `start_cursors` = the checkpoint's cursors (B0's leftover pieces, under one piece per lane, are dropped and counted), and uses the schedule `(warmup 0, decay_start = --decay-start, total = checkpoint step + new tokens // STEP_TOKENS)`.
-  - Outputs (never inside the repo; D6's guard): `metrics.jsonl`, `composition.jsonl`, `model.pt`, `ckpt_<step>.pt`, `run_manifest.json`.
+  - Precision `auto`: cuda gives fp16 if `not torch.cuda.is_bf16_supported(including_emulation=False)` (T4; the default counts emulated bf16), else bf16; mps gives bf16; cpu gives fp32. fp16 uses `torch.amp.GradScaler("cuda")`, unscaling before clipping; an overflowed step moves neither optimizer. fp16 on a non-cuda device exits with a message.
+  - Checkpoint `ckpt_<step>.pt`, written through tmp and rename, holds: model and both optimizer states, scaler state, RNG state, global step, schedule, the sampler state (`batch.state`) of the last batch trained on (not of the prefetching sampler), mix sha256, shard-set sha256, per-pack shard hashes and tokenizer sha256, the skip counts, `torch.__version__` and the code hashes. A resume with another torch or other code warns and records it in the manifest. The newest two are kept, plus the branch points at 70M tokens and at `decay_start`. For B0 a checkpoint is about 0.47 GB, so a 100M run folder is about 2.1 GB with the final model (about 2.6 GB at its peak, during a save) [estimate].
+  - `--resume` rebuilds the sampler with the same seed and calls `load_state_dict` (replay, no pickled sampler), and truncates `metrics.jsonl` and `composition.jsonl` to the checkpoint's step.
+  - Branch loads model, optimizers and scaler from `--branch-from`, builds the sampler for the new `--mix` with `start_cursors` = the checkpoint's `pack_cursors`, and uses the schedule `(warmup 0, decay_start = --decay-start, total = checkpoint step + new tokens // STEP_TOKENS)`. Shared packs must have the parent's shard hashes. The tokens the parent had drawn but not trained on are dropped and recorded in the manifest; there is no fixed limit (real B0, seed 1234: 11,956 at step 4,272, 6,493 at step 5,188, at most 146,370 at any step). Every paired arm, the "continue B0" control too, goes through this path; a branched run's arm is `<mix>@<branch step>`.
+  - Outputs (outside the repo, or under its git-ignored `data/runs/`; D6's guard): `metrics.jsonl`, `composition.jsonl`, `model.pt`, `ckpt_<step>.pt`, `run_manifest.json`.
     - The manifest has D6's fields plus `platform` (`kaggle-t4` | `mac-mps` | `cpu`), `precision`, `scaler_skipped_steps` and `branch` (parent checkpoint sha256, or null).
     - `tokens_per_s_mean` excludes the first 20 steps.
 
@@ -508,7 +508,7 @@ packs:
   - `test_optimizer_groups`: the embedding weight is in Muon; norms are in AdamW; every parameter is in exactly one group.
   - `test_resume_is_bit_for_bit` (Review Focus 1): 40 steps straight against `--stop-after 20` then `--resume`. Every tensor of `state_dict` is equal (`torch.equal`), and so are the 40 losses.
   - `test_branch_continues_pack_cursors`: branch at step 20 to another mix. The first documents drawn from the shared packs are those the parent's sampler would draw next, and the manifest names the parent checkpoint's sha256.
-  - `test_scaler_skip_guard` (Review Focus 2): `check_scaler(2, 100, 3.0)` raises; `(1, 100, 3.0)` passes; `(0, 10, float("nan"))` raises.
+  - `test_scaler_skip_guard` (Review Focus 2): `check_scaler(5, 10, 3.0)` passes and `(6, 10, 3.0)` raises; `(10, 1000, 3.0)` passes and `(11, 1000, 3.0)` raises; `consecutive=10` raises; `(0, 10, float("nan"))` raises.
   - `test_train_refuses_tokenizer_mismatch` (Review Focus 3).
   - `test_refuses_out_inside_repo` / `test_fp16_needs_cuda`.
   - `test_first_loss_near_ln_vocab`: the first logged loss is within 0.3 of ln 300.
@@ -613,7 +613,7 @@ The spec's cross-check, "reproduce D6's B0 seed-1234 bpb within seed noise", can
 |---|---|---|---|
 | 0: dataset upload | `kaggle datasets create` for `bda-b0-shards` (private, about 0.3 GB) | – | dataset id |
 | 1: E0 probe | `probe.py`: fp16 segment-mask self-test on both GPUs; `measure_throughput` (vocab 65,536, rows 16, seq 1,024, 60 steps) on cuda:0 and cuda:1 at once; 300 real B0 steps per GPU with the loader; eval timing on all 18 slices | ≤ 0.75 | `kaggle_t4.json` → `calibration.json["kaggle_t4"]` |
-| 2: B0 × 3 | Session A: B0 seeds 1234 (GPU 0) and 1235 (GPU 1); session B: seed 1236. Each run is 100M tokens with checkpoints at steps 4,272 and 5,188, then eval | At 15–30k tok/s: 0.9–1.9 h + 0.1 h per run, so ≤ 2.0 h per session and **≤ 4.0 in all** [estimate]; worst case with `max_hours=2.5` per session: 5.0 | 3 run folders (≈ 1.2 GB each: two checkpoints with optimizer state, final model, eval) saved as a dataset version for E11/E18 branching; then `analyze --fix-delta` on the Mac writes `delta.json` |
+| 2: B0 × 3 | Session A: B0 seeds 1234 (GPU 0) and 1235 (GPU 1); session B: seed 1236. Each run is 100M tokens with checkpoints at steps 4,272 and 5,188, then eval | At 15–30k tok/s: 0.9–1.9 h + 0.1 h per run, so ≤ 2.0 h per session and **≤ 4.0 in all** [estimate]; worst case with `max_hours=2.5` per session: 5.0 | 3 run folders (≈ 2.1 GB each [estimate], ≈ 2.6 GB at the peak of a save: the 70M and decay-start checkpoints and two rolling ones, all with optimizer state, the final model, eval) saved as a dataset version for E11/E18 branching; then `analyze --fix-delta` on the Mac writes `delta.json` |
 
 - Batch 2 starts only after batch 1's numbers are in. If T4 < 15k tok/s, apply the spec's cut order before any study. Under 20k, warn and propose cuts.
 - Each batch is launched only after the owner's written yes. Before launch, log the hours in `experiments/BUDGET.md` (a weekly table: week, batch, session-hours estimated and actual, GPU; Modal spend 0).
