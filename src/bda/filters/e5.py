@@ -704,6 +704,7 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
       half B. As an extra comparison, ``en_indian`` and ``en_parliament`` against PIB English.
 
     ``result`` is True or False only where ``decidable``; else it is "not decidable" (see the module's note).
+    ``confounded`` marks a comparison of pre-filtered text with raw text.
     ``threshold_basis`` is "per-language thresholds" for the script-aware classifier, "same threshold" otherwise.
     """
     rows = []
@@ -726,6 +727,8 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
                 "n_docs": int(n_docs),
                 "retention": round(float(retention), 6),
                 "reference": reference_name,
+                "reference_source_filtering": source_filtering(reference_name),
+                "confounded": source_filtering(slice_name) != source_filtering(reference_name),
                 "reference_n": int(reference_n),
                 "reference_retention": round(float(reference_retention), 6),
                 "ratio": round(float(retention / reference_retention), 6) if reference_retention else None,
@@ -765,6 +768,35 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
                     by_slice[english],
                 )
     return rows
+
+
+def failed_rules(scores: pd.DataFrame) -> pd.DataFrame:
+    """The first failing rule of the dropped documents: per slice, filter and variant, how many and what share of the
+    slice's documents. Most frequent first."""
+    keys = ["slice", "lang", "filter", "variant"]
+    n_docs = scores.groupby(keys, sort=False).size().rename("n_docs")
+    dropped = scores[~scores["kept"].astype(bool)].groupby([*keys, "failed"], sort=False).size().rename("n_failed")
+    table = dropped.reset_index().join(n_docs, on=keys)
+    table["share_of_docs"] = table["n_failed"] / table["n_docs"]
+    table["source_filtering"] = [source_filtering(name) for name in table["slice"]]
+    return table.sort_values([*keys, "n_failed"], ascending=[True, True, True, True, False], ignore_index=True)
+
+
+def summary_line(rows: list[dict]) -> str:
+    """Material-bias rows before and after the script-aware fix, over the (filter, slice) pairs that can be decided both
+    ways: a pair with no script-aware row (an uncalibrated language) counts on neither side."""
+    results = {
+        (row["filter"], row["slice"], row["variant"]): row["result"]
+        for row in rows
+        if row["rule"] == "material_bias" and row["result"] != "not decidable"
+    }
+    pairs = {(f, name) for f, name, variant in results if variant == "script-aware"}
+    pairs &= {(f, name) for f, name, variant in results if variant == "english-original"}
+    before, after = (sum(results[*pair, variant] for pair in pairs) for variant in ("english-original", "script-aware"))
+    return (
+        f"material bias, over the {len(pairs)} (filter, slice) pairs decidable both ways: "
+        f"{before} before the script-aware fix, {after} after"
+    )
 
 
 # ---------------------------------------------------------------------------------------------------------------- runs
@@ -862,6 +894,8 @@ def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int
     half_b = retention_table(rows[(rows["half"] == "B") & rows["slice"].str.startswith("pralekha.")])
     table.to_csv(out / "retention.csv", index=False, float_format="%.6f")
     half_b.to_csv(out / "retention_half_b.csv", index=False, float_format="%.6f")
+    failed_rules(rows).to_csv(out / "failed_rules.csv", index=False, float_format="%.6f")
+    decisions = decide(table, half_b)
     setup = {
         "tag": "measured",
         "date": datetime.now(UTC).date().isoformat(),
@@ -894,9 +928,10 @@ def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int
             },
             "uncalibrated": [lang for lang, entry in thresholds.items() if entry["status"] != "calibrated"],
             "not_covered": list(NOT_COVERED),
-            "rows": decide(table, half_b),
+            "rows": decisions,
         },
     )
+    print(summary_line(decisions))
     print(f"{len(docs):,} documents, {len(table)} retention rows -> {out}", flush=True)
 
 

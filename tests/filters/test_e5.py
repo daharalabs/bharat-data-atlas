@@ -16,6 +16,7 @@ from bda.filters.e5 import (
     decide,
     draw_slices,
     edu_rows,
+    failed_rules,
     half_of,
     heuristic_rows,
     india_host,
@@ -26,6 +27,7 @@ from bda.filters.e5 import (
     retention_table,
     route,
     stop_word_lists,
+    summary_line,
 )
 
 
@@ -448,6 +450,39 @@ def test_decide_says_when_a_rule_cannot_be_decided(global_kept, material_decidab
 def test_decide_labels_the_threshold_basis(filter_name, variant, basis):
     rows = _rows(_table(variant, filter_name, en_global=80, indic_web__hi=60))
     assert rows["material_bias", "indic_web.hi", "en_global"]["threshold_basis"] == basis
+
+
+def test_decide_marks_comparisons_across_the_source_filtering_line():
+    table = _table("english-original", "gopher_quality", en_global=80, en_indian=80, en_parliament=40)
+    rows = {row["slice"]: row for row in decide(table, table.iloc[:0]) if row["rule"] == "material_bias"}
+    assert rows["en_indian"]["reference_source_filtering"] == "pre-filtered" and not rows["en_indian"]["confounded"]
+    assert rows["en_parliament"]["source_filtering"] == "raw" and rows["en_parliament"]["confounded"]
+
+
+def test_failed_rules_counts_the_first_failing_rule_per_slice_and_variant():
+    rows = _scores("indic_web.hi", "hi", kept=[True, False, False, False])
+    rows["failed"] = [None, "gopher_stop_words", "gopher_stop_words", "gopher_alpha_ratio"]
+    table = failed_rules(rows).set_index("failed")
+    assert list(table.index) == ["gopher_stop_words", "gopher_alpha_ratio"]  # most frequent first
+    assert table.loc["gopher_stop_words", ["n_failed", "n_docs", "share_of_docs"]].tolist() == [2, 4, 0.5]
+    assert set(table["slice"]) == {"indic_web.hi"} and set(table["source_filtering"]) == {"pre-filtered"}
+
+
+def test_summary_line_counts_material_bias_over_the_same_pairs_before_and_after():
+    def row(variant, slice_name, result, rule="material_bias"):
+        return {"rule": rule, "filter": "edu", "variant": variant, "slice": slice_name, "result": result}
+
+    rows = [
+        row("english-original", "a", True),
+        row("script-aware", "a", False),
+        row("english-original", "b", True),  # no script-aware row: an uncalibrated language is not "fixed"
+        row("english-original", "c", "not decidable"),
+        row("script-aware", "c", False),
+        row("english-original", "a", True, "recipe_acceptable"),
+    ]
+    assert summary_line(rows) == (
+        "material bias, over the 1 (filter, slice) pairs decidable both ways: 1 before the script-aware fix, 0 after"
+    )
 
 
 def test_first_failing_rule_is_saved_per_variant():
