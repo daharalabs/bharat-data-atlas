@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unicodedata
 from collections import Counter
@@ -6,6 +7,7 @@ from pathlib import Path
 import pytest
 from tokenizers import Tokenizer
 
+from bda.tokenizer import budget
 from bda.tokenizer.budget import (
     BUCKETS,
     _write_sidecar,
@@ -357,10 +359,15 @@ def test_interference_needs_the_report_of_that_combine(tmp_path):
     other = handmade(tmp_path / "other.json", ("c", "d"))
     with pytest.raises(ValueError, match="not a bucket of that combine"):
         interference(out, other, ["cd"])
-    copy = out.with_name("copy.json")
-    copy.write_bytes(out.read_bytes())
+    changed = out.with_name("tokenizer.json")
+    text = changed.read_text(encoding="utf-8")
+    changed.write_text(text + "\n", encoding="utf-8")  # same name and size in tokens, other bytes
     with pytest.raises(ValueError, match="not the tokenizer of that report"):
-        interference(copy, paths["Latin"], ["ab"])
+        interference(changed, paths["Latin"], ["ab"])
+    changed.write_text(text, encoding="utf-8")
+    copy = out.with_name("copy.json")
+    copy.write_bytes(out.read_bytes())  # the report vouches for the bytes, not the name
+    assert interference(copy, paths["Latin"], ["ab"]) == 0.0
 
 
 def test_interference_counts_pieces_read_differently(tmp_path):
@@ -382,3 +389,68 @@ def test_interference_compares_bytes_not_ids(combined, buckets, held_out):
     assert interference(path, buckets["Latin"], ascii_only) == 0.0
     # a joiner inside a Latin word is bytes the other buckets merge too
     assert 0 < interference(path, buckets["Latin"], latin) < 0.05
+
+
+# Hardening: what a sidecar and a report vouch for.
+
+
+def sha256(path) -> str:
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def test_train_buckets_drops_the_old_sidecar_before_training(tmp_path, monkeypatch):
+    path = handmade(tmp_path / "Latin.json", ("a", "b"))
+    assert path.with_suffix(".meta.json").exists()
+
+    def stop(*args, **kwargs):
+        raise RuntimeError("killed while training")
+
+    monkeypatch.setattr(budget, "train_raw", stop)
+    (tmp_path / "corpus" / "Latin").mkdir(parents=True)
+    with pytest.raises(RuntimeError, match="killed"):
+        train_buckets(tmp_path / "corpus", {"Latin": 100}, tmp_path)
+    assert not path.with_suffix(".meta.json").exists()  # a half-trained run must not be vouched for
+
+
+def test_sidecar_and_report_record_the_tokenizers_sha256(combined, buckets):
+    for path in buckets.values():
+        assert sidecar(path)["tokenizer_sha256"] == sha256(path)
+    out = combined(3000)
+    assert report(out)["sha256"] == sha256(out)
+
+
+def test_combine_refuses_a_changed_tokenizer_with_the_same_merge_count(tmp_path):
+    path = handmade(tmp_path / "Latin.json", ("a", "b"))
+    path.write_text(path.read_text(encoding="utf-8").replace('"b"]', '"c"]'), encoding="utf-8")
+    with pytest.raises(ValueError, match="does not match"):
+        combine({"Latin": path}, {"Latin": 1}, 300, tmp_path / "out" / "tokenizer.json", depths={"Latin": 100},
+                specials=["<s>"])
+
+
+def test_combine_refuses_buckets_of_other_min_frequency(tmp_path):
+    paths = {bucket: handmade(tmp_path / f"{bucket}.json", ("a", "b")) for bucket in ("Latin", "Bengali")}
+    _write_sidecar(paths["Bengali"], 100, 3)
+    with pytest.raises(ValueError, match="min_frequency"):
+        combine(paths, {"Latin": 1, "Bengali": 1}, 300, tmp_path / "tokenizer.json",
+                depths={"Latin": 100, "Bengali": 100}, specials=["<s>"])
+
+
+@pytest.mark.parametrize("spoil", ["depth", "sidecar", "budget", "vocab_size"])
+def test_combine_unlinks_an_older_output_on_any_refusal(tmp_path, spoil):
+    path = handmade(tmp_path / "Latin.json", ("a", "b"))
+    out = tmp_path / "out" / "tokenizer.json"
+    out.parent.mkdir()
+    out.write_text("an older tokenizer", encoding="utf-8")
+    (out.parent / "budget_report.json").write_text('{"written": true}', encoding="utf-8")
+    budgets, depths, size = {"Latin": 1}, {"Latin": 100}, 300
+    if spoil == "depth":
+        depths = {"Latin": 5}
+    elif spoil == "sidecar":
+        path.with_suffix(".meta.json").unlink()
+    elif spoil == "budget":
+        budgets = {"Latin": -1}
+    else:
+        size = 100
+    with pytest.raises(ValueError):
+        combine({"Latin": path}, budgets, size, out, depths=depths, specials=["<s>"])
+    assert not out.exists() and not (out.parent / "budget_report.json").exists()
