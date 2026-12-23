@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (atlas, tokenizer), with the E1 source audits still partial; M3–M7 in progress.
+Status: M0–M2 done (atlas, tokenizer), with the E1 source audits still partial; M3–M7 planned (see the board).
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
