@@ -150,7 +150,8 @@ You need Python 3.12 and [uv](https://docs.astral.sh/uv/). From a clone:
 ```bash
 uv venv --python 3.12
 uv pip install -e '.[dev]'
-# the filter-bias experiment (E5) and its tests also need datatrove and spaCy; no model or data download
+# the filter-bias experiment (E5) and its tests also need datatrove, spaCy and transformers
+# (E5 downloads the ~440 MB FineWeb-Edu classifier on first use; so does the `net` test of it)
 uv pip install -e '.[filters]'
 .venv/bin/pytest -q -m "not net and not slow"
 ```
