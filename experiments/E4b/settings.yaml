@@ -1,0 +1,19 @@
+# E4b settings: frozen, and posted on issue #26, before any training.
+# Every setting has 262,144 tokens: 256 bytes, 256 special tokens and the merges, split between the script buckets.
+# base = where E4's alpha 0.3, 262,144 tokenizer put its ids (bda.tokenizer.e4b allocate).
+total_tokens: 262144
+e4_alpha: 0.3
+corpus: data/E4/alpha0.3
+e4_tokenizer: data/E4/tok/alpha0.3/tokenizer_262144.json
+e4_proxy: data/E4/tok/alpha0.3/tokenizer_65536.json # the proxy if no setting is adopted
+depth_margin: 1.1 # each bucket is trained to ceil(1.1 x its largest budget over the settings)
+min_frequency: 2 # as E4; 3 for every bucket only if the Latin memory check needs it
+
+settings: # boost: multiplied by factor; the extra is taken from take_from in proportion to base
+  S0: {boost: [], factor: 1.0, take_from: []} # control: does bucketing alone reproduce E4? never adoptable
+  S1: {boost: [Arabic, Gurmukhi], factor: 1.5, take_from: all_other}
+  S2: {boost: [Arabic, Gurmukhi], factor: 2.0, take_from: all_other}
+  S3: # the 8 other Indic-script buckets only, so that code and math keep theirs
+    boost: [Arabic, Gurmukhi]
+    factor: 2.0
+    take_from: [Devanagari, Bengali, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam]
