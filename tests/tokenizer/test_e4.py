@@ -1,13 +1,14 @@
 import json
 import re
 from argparse import Namespace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 from tokenizers import Tokenizer, models, pre_tokenizers
 
-from bda.tokenizer import e4
+from bda.tokenizer import e4, flores
 from bda.tokenizer.corpus import MANIFEST, NEWLINE, read_corpus
 from bda.tokenizer.e4 import (
     decide,
@@ -213,3 +214,31 @@ def test_rule_variants_include_no_next_size_counting_as_the_knee():
 
 def test_digit_bound_counts_what_three_digit_groups_save():
     assert digit_bound(["a 12345 b 7", "99", "none"]) == (8, 4)
+
+
+E4_ALPHA_03 = Path("data/E4/alpha0.3")
+E4_TOKENIZER = Path("data/E4/tok/alpha0.3/tokenizer_262144.json")
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(not (E4_TOKENIZER.exists() and Path("data/E3").exists() and Path("data/flores200").exists()),
+                    reason="needs data/E4, data/E3 and data/flores200")
+def test_measure_tokenizer_matches_committed_row():
+    """The body of ``sweep`` for one tokenizer: the committed row, to the CSV's six decimals."""
+    sweep_rows = pd.read_csv("experiments/E4/results/sweep.csv", dtype=str)
+    committed = sweep_rows[(sweep_rows.alpha == "0.3") & (sweep_rows.vocab == "262144")].iloc[0]
+    references = pd.read_csv("experiments/E4/results/references.csv").set_index("tokenizer")
+    sets = e4.domain_sets(Path("data/E3"), Path("experiments/E3/results"), Path("experiments/E3/sources.yaml"))
+    held = e4.held_out_parts(E4_ALPHA_03, Path("data/E4/pool"), Path("data/E3"))
+    sentences = flores.load_flores(Path("data/flores200"), list(flores.LANGS))
+    row, long = e4.measure_tokenizer(E4_TOKENIZER, "ours-0.3-262144", sentences, sets, held,
+                                     references.loc["o200k"].to_dict())
+    shared = [column for column in sweep_rows.columns if column not in ("alpha", "vocab", "chosen")]
+    assert list(row) == shared
+    for column in shared:
+        value = row[column]
+        if isinstance(value, float):
+            assert value == pytest.approx(float(committed[column]), abs=5e-7), column
+        else:
+            assert str(value) == committed[column], column
+    assert {r["domain"] for r in long} == {"flores", "code", "math", "science", "agentic"}

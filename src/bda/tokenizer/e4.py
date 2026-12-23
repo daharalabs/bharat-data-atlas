@@ -280,6 +280,45 @@ def _size(name: str) -> int:
     return Tokenizer.from_file(path).get_vocab_size(with_added_tokens=True)
 
 
+def measure_tokenizer(path: Path, name: str, sentences: dict, sets: list[dict], held: tuple[dict, dict, dict],
+                      o200k: dict) -> tuple[dict, list[dict]]:
+    """Everything the sweep measures about one ``tokenizer.json``: the wide row (``sweep.csv`` without ``alpha``,
+    ``vocab`` and ``chosen``) and the long rows (``fertility.csv`` without ``alpha`` and ``vocab``).
+
+    ``sentences`` is FLORES by code (``flores.load_flores``), ``sets`` is ``domain_sets``, ``held`` is
+    ``held_out_parts`` of the training corpus, and ``o200k`` has o200k's ``code_tpu`` and ``math_tpu``.
+    """
+    tokenizer = Tokenizer.from_file(str(path))
+    vocab = tokenizer.get_vocab_size(with_added_tokens=True)
+    counter = counter_from_file(name, Path(path))
+    flores_rows = [{"tokenizer": counter.name, "revision": counter.revision, "lang": code,
+                    "short": flores.LANGS[code], **fertility(counter, texts, "word")}
+                   for code, texts in sentences.items()]
+    fert = {row["short"]: row["fertility"] for row in flores_rows}
+    parity = {row["short"]: row["parity"] for row in parity_rows(flores_rows)}
+    domains = domain_rows(lambda texts, t=tokenizer: int(token_counts(t, texts).sum()), sets)
+    tpu = {(row["domain"], row["part"]): row["fertility"] for row in domains}
+    row = {"merges": vocab - 256 - len(SPECIALS),
+           "tokenizer_sha256": counter.revision.removeprefix("sha256:"),
+           "mean_indic_fertility": float(np.mean([fert[lang] for lang in INDIC])),
+           "mean_indic_parity": float(np.mean([parity[lang] for lang in INDIC])),
+           "fertility_en": fert["en"], **{f"fertility_{lang}": fert[lang] for lang in INDIC},
+           **{f"parity_{lang}": parity[lang] for lang in INDIC},
+           "code_tpu": tpu["code", "all"], "math_tpu": tpu["math", "finemath"],
+           "science_tpu": tpu["science", "pes2o"], "query_tpu": tpu["agentic", "query"],
+           "calls_tpu": tpu["agentic", "calls"],
+           "o200k_code_tpu": o200k["code_tpu"], "o200k_math_tpu": o200k["math_tpu"],
+           **undertrained(tokenizer, *held),
+           "embedding_share": embedding_share(vocab), "embedding_share_tag": "estimate",
+           "tag": "measured"}
+    long = [{"domain": "flores", "part": r["short"], "unit": "word",
+             **{key: r[key] for key in ("tokens", "units", "fertility", "tokens_per_char")},
+             "tag": "measured"} for r in flores_rows]
+    long += [{**{key: r[key] for key in ("domain", "part", "unit", "tokens", "units", "fertility",
+                                         "tokens_per_char")}, "tag": "measured"} for r in domains]
+    return row, long
+
+
 def sweep(args) -> None:
     """Cut every alpha's tokenizer to every size and measure it: ``sweep.csv``, ``fertility.csv``, ``references.csv``."""
     results = args.exp / "results"
@@ -294,40 +333,14 @@ def sweep(args) -> None:
     wide, long = [], []
     for alpha in args.alphas:
         folder = args.data / "tok" / f"alpha{alpha}"
-        documents, chars, shares = held_out_parts(args.corpus[alpha], args.data / "pool", e3_data)
-        print(f"alpha {alpha}: held out " + ", ".join(f"{n} {c / 1e6:.1f}M" for n, c in chars.items()), flush=True)
+        held = held_out_parts(args.corpus[alpha], args.data / "pool", e3_data)
+        print(f"alpha {alpha}: held out " + ", ".join(f"{n} {c / 1e6:.1f}M" for n, c in held[1].items()), flush=True)
         for vocab in VOCABS:
             path = truncate(folder / f"tokenizer_{VOCABS[-1]}.json", vocab, folder / f"tokenizer_{vocab}.json")
-            tokenizer = Tokenizer.from_file(str(path))
-            counter = counter_from_file(f"ours-{alpha}-{vocab}", path)
-            flores_rows = [{"tokenizer": counter.name, "revision": counter.revision, "lang": code,
-                            "short": flores.LANGS[code], **fertility(counter, texts, "word")}
-                           for code, texts in sentences.items()]
-            fert = {row["short"]: row["fertility"] for row in flores_rows}
-            parity = {row["short"]: row["parity"] for row in parity_rows(flores_rows)}
-            domains = domain_rows(
-                lambda texts, t=tokenizer: int(token_counts(t, texts).sum()), sets)
-            tpu = {(row["domain"], row["part"]): row["fertility"] for row in domains}
-            row = {"alpha": alpha, "vocab": vocab, "merges": vocab - 256 - len(SPECIALS),
-                   "tokenizer_sha256": counter.revision.removeprefix("sha256:"),
-                   "mean_indic_fertility": float(np.mean([fert[lang] for lang in INDIC])),
-                   "mean_indic_parity": float(np.mean([parity[lang] for lang in INDIC])),
-                   "fertility_en": fert["en"], **{f"fertility_{lang}": fert[lang] for lang in INDIC},
-                   **{f"parity_{lang}": parity[lang] for lang in INDIC},
-                   "code_tpu": tpu["code", "all"], "math_tpu": tpu["math", "finemath"],
-                   "science_tpu": tpu["science", "pes2o"], "query_tpu": tpu["agentic", "query"],
-                   "calls_tpu": tpu["agentic", "calls"],
-                   "o200k_code_tpu": o200k["code_tpu"], "o200k_math_tpu": o200k["math_tpu"],
-                   **undertrained(tokenizer, documents, chars, shares),
-                   "embedding_share": embedding_share(vocab), "embedding_share_tag": "estimate",
-                   "tag": "measured", "chosen": 0}
+            measured, rows = measure_tokenizer(path, f"ours-{alpha}-{vocab}", sentences, sets, held, o200k)
+            row = {"alpha": alpha, "vocab": vocab, **measured, "chosen": 0}
             wide.append(row)
-            long += [{"alpha": alpha, "vocab": vocab, "domain": "flores", "part": r["short"], "unit": "word",
-                      **{key: r[key] for key in ("tokens", "units", "fertility", "tokens_per_char")},
-                      "tag": "measured"} for r in flores_rows]
-            long += [{"alpha": alpha, "vocab": vocab,
-                      **{key: r[key] for key in ("domain", "part", "unit", "tokens", "units", "fertility",
-                                                 "tokens_per_char")}, "tag": "measured"} for r in domains]
+            long += [{"alpha": alpha, "vocab": vocab, **r} for r in rows]
             print(f"alpha {alpha} vocab {vocab}: mean Indic fertility {row['mean_indic_fertility']:.4f}, parity "
                   f"{row['mean_indic_parity']:.3f}, code {row['code_tpu']:.4f}, math {row['math_tpu']:.4f}, "
                   f"under-trained {row['undertrained_share']:.3%}", flush=True)
