@@ -36,17 +36,22 @@ Where this is not datatrove:
   them, and the "#", ellipsis and alpha ratios have fewer tokens under them.
 - "All punctuation" means all characters in Unicode categories P or S, not datatrove's own list (T:13-18, 181), which
   lacks the bullet sign among others.
-- C4 sentences are runs of terminal punctuation, not spaCy's sentencizer. C4's bad-words filter is a separate
+- C4 sentences are counted by a rule, not by spaCy's sentencizer: a line holds one, plus one for each run of
+  ``. ! ? । ॥ ۔ ؟`` that has more text after it, ellipses not counted. spaCy splits on the same marks, in every
+  language, but not after an abbreviation or a double danda stuck to a word. C4's bad-words filter is a separate
   datatrove step and is left out (English only).
-- Every failed rule is reported, in datatrove's order; datatrove stops at the first. Nothing is rewritten.
+- Every failed rule is reported, in datatrove's order; datatrove stops at the first.
 
-The script-aware variant is this project's: its own stop words, matched after NFC and lower-casing; letters and marks
-as alphabetic; the danda and Arabic marks as sentence ends. Word length and all bounds are the same.
+The script-aware variant is this project's. Its stop words are words with at least one letter, looked up after NFC,
+lower-casing and stripping punctuation from both ends of each token, so that "है।" is "है". That stripping is a
+tokenizer difference from datatrove, not a script rule: E5 reports the ``ENGLISH`` profile as its own column to keep
+the two apart. It also takes letters and marks as alphabetic, and lines ending in the danda or the Arabic marks.
+Word length and all bounds are the same.
 """
 
 from collections import Counter
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 import regex
@@ -88,12 +93,17 @@ THRESHOLDS: dict[str, float | int | tuple] = {
 _ALPHA = {"isalpha": lambda word: any(map(str.isalpha, word)), "letters_marks": regex.compile(r"[\p{L}\p{M}]").search}
 _NOT_PUNCTUATION = regex.compile(r"[^\p{P}\p{S}]")
 _CITATION = regex.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
+_EDGE_PUNCTUATION = regex.compile(r"^[\p{P}\p{S}]+|[\p{P}\p{S}]+$")
+_LETTER = regex.compile(r"\p{L}")
+_SENTENCE_END = regex.compile(r"""[.!?।॥۔؟]+["']*(?=\s+\S)""")  # marks with more of the line after them
 
 
 @dataclass(frozen=True)
 class Verdict:
     keep: bool
     failed: tuple[str, ...]
+    # C4 only, for a document it keeps: the lines it retains, joined. Retention by lines or characters comes from this.
+    kept_text: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -102,7 +112,7 @@ class LangProfile:
     stop_words: frozenset[str]
     terminal_punct: tuple[str, ...]
     alpha_word: Literal["isalpha", "letters_marks"]
-    fold_case: bool  # NFC and lower-case a word before looking it up in stop_words
+    clean_tokens: bool  # look a token up in stop_words NFC, lower-cased and without punctuation at its ends
 
 
 ENGLISH = LangProfile(
@@ -114,19 +124,26 @@ ENGLISH = LangProfile(
 )
 
 
+def _stop_token(word: str) -> str:
+    """The word as a stop word is matched: NFC, lower case, no punctuation at its ends; "" if it has no letter."""
+    token = _EDGE_PUNCTUATION.sub("", normalise(word))
+    return token if _LETTER.search(token) else ""
+
+
 def script_aware(lang: str, stop_words: Iterable[str]) -> LangProfile:
     """The profile for ``lang``: its own stop words, Indic and Arabic sentence ends, any letter or mark."""
-    stops = frozenset(normalise(word) for word in stop_words)
+    stops = frozenset(map(_stop_token, stop_words)) - {""}
     if len(stops) < THRESHOLDS["min_stop_words"]:
         raise ValueError(f"{lang}: {len(stops)} stop words; every document would fail the stop-word rule")
     return LangProfile(lang, stops, (*ENGLISH.terminal_punct, "।", "॥", "۔", "؟"), "letters_marks", True)
 
 
 def derive_stop_words(texts: Iterable[str], k: int = 8) -> list[str]:
-    """The ``k`` most frequent NFC, lower-cased whitespace words; ties go alphabetically."""
+    """The ``k`` most frequent whitespace words that have a letter, as ``_stop_token`` reads them; ties go
+    alphabetically."""
     counts = Counter()
     for text in texts:
-        counts.update(normalise(text).split())
+        counts.update(token for token in map(_stop_token, text.split()) if token)
     return sorted(counts, key=lambda word: (-counts[word], word))[:k]
 
 
@@ -143,7 +160,7 @@ def gopher_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     lines = text.splitlines()
     mean_length = sum(map(len, real_words)) / len(real_words)
     is_alpha = _ALPHA[profile.alpha_word]
-    looked_up = map(normalise, words) if profile.fold_case else words
+    looked_up = map(_stop_token, words) if profile.clean_tokens else words
     checks = {
         "min_words": len(real_words) < t["min_words"],
         "max_words": len(real_words) > t["max_words"],
@@ -211,15 +228,14 @@ def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     return _verdict(failed)
 
 
-def _count_sentences(line: str, profile: LangProfile) -> int:
-    """Runs of terminal punctuation before a space or the line's end; a bare closing quote counts only at the end."""
-    marks = "".join(regex.escape(mark) for mark in profile.terminal_punct if mark not in "\"'")
-    return len(regex.findall(rf"""(?:[{marks}]+["']*|["']+$)(?=\s|$)""", line))
+def _count_sentences(line: str) -> int:
+    """How many sentences a line of text holds: see the module's note on C4."""
+    return 1 + sum(not end.startswith("..") for end in _SENTENCE_END.findall(line))
 
 
 def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     t = THRESHOLDS
-    sentences, dropped = 0, set()
+    sentences, dropped, kept = 0, {}, []  # dropped: the document rules hit, in the order met
     for line in text.splitlines():
         line = line.strip()
         words = line.split()
@@ -232,14 +248,15 @@ def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
             continue
         lowered = line.lower()
         if "lorem ipsum" in lowered:
-            dropped.add("lorem_ipsum")
+            dropped["lorem_ipsum"] = None
         elif any(phrase in lowered for phrase in t["c4_line_phrases"]):
             continue
         elif "{" in line:
-            dropped.add("curly_bracket")
+            dropped["curly_bracket"] = None
         elif not any(phrase in lowered for phrase in t["c4_policy_phrases"]):
-            sentences += _count_sentences(line, profile)
-    failed = [rule for rule in ("lorem_ipsum", "curly_bracket") if rule in dropped]
+            sentences += _count_sentences(line)
+            kept.append(line)
+    failed = list(dropped)
     if sentences < t["c4_min_sentences"]:
         failed.append("min_sentences")
-    return _verdict(failed)
+    return Verdict(not failed, tuple(failed), None if failed else "\n".join(kept).strip())

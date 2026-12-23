@@ -7,11 +7,11 @@ import pytest
 pytest.importorskip("datatrove")
 pytest.importorskip("spacy")
 
-from datatrove.utils.word_tokenizers import WordTokenizer
+from datatrove.utils.text import split_into_sentences
+from datatrove.utils.word_tokenizers import SpaCyTokenizer
 
 from bda.filters.datatrove_ref import DATATROVE_VERSION, FILTERS, datatrove_verdicts
 from bda.filters.heuristics import (
-    ENGLISH,
     Verdict,
     _count_sentences,
     c4_quality,
@@ -151,18 +151,130 @@ def _boundaries() -> list[str]:
 
 DOCS = FIXTURES + _boundaries() + [_document(seed) for seed in range(60)]
 
+# language -> (subjects, times, places, predicates, full stop, question mark)
+INDIC = {
+    "hi": (
+        ["किसान", "बच्चा", "दुकानदार", "शिक्षक"],
+        ["रोज़", "आज", "अब", "सुबह"],
+        ["खेत में", "गाँव में", "बाज़ार में", "नदी पर"],
+        ["काम करता है", "खेलता रहता है", "गाना गाता है", "पानी भरता है"],
+        "।",
+        "?",
+    ),
+    "bn": (
+        ["কৃষক", "ছেলেটি", "দোকানদার", "শিক্ষক"],
+        ["রোজ", "আজ", "এখন", "সকালে"],
+        ["মাঠে", "গ্রামে", "বাজারে", "নদীতে"],
+        ["কাজ করে", "খেলা করে", "গান গায়", "জল ভরে"],
+        "।",
+        "?",
+    ),
+    "ur": (
+        ["کسان", "بچہ", "دکاندار", "استاد"],
+        ["روز", "آج", "اب", "صبح"],
+        ["کھیت میں", "گاؤں میں", "بازار میں", "دریا پر"],
+        ["کام کرتا ہے", "کھیلتا رہتا ہے", "گانا گاتا ہے", "پانی بھرتا ہے"],
+        "۔",
+        "؟",
+    ),
+}
 
-class Whitespace(WordTokenizer):
-    """Our tokenisation and sentence count, handed to datatrove so that only the rules themselves can differ."""
+
+# sentences that share little, so that a document of them passes the repetition filter
+PROSE = {
+    "hi": [
+        "भारत एक विशाल देश है जहाँ अनेक भाषाएँ बोली जाती हैं",
+        "गाँव के किसान सुबह जल्दी उठकर खेत जाते हैं",
+        "बच्चे स्कूल से लौटकर दोस्तों के साथ मैदान में खेलते हैं",
+        "बारिश के मौसम में नदियाँ पानी से भर जाती हैं",
+        "त्योहार की रात घरों को दीयों से सजाया जाता है",
+        "पुस्तकालय में बैठकर पढ़ने से ज्ञान बढ़ता रहता है",
+        "माँ ने रसोई में गरम रोटी और दाल बनाई",
+        "शाम होते ही बाज़ार की दुकानें रोशनी से चमक उठती हैं",
+        "पहाड़ पर बना पुराना मंदिर दूर से दिखाई देता है",
+        "सर्दियों की धूप आँगन में देर तक ठहरती नहीं",
+    ],
+    "bn": [
+        "আমাদের গ্রামের পাশে একটি ছোট নদী বয়ে চলে",
+        "সকালে কৃষকেরা লাঙল নিয়ে মাঠের দিকে রওনা দেয়",
+        "বিকেলে ছেলেমেয়েরা স্কুল থেকে ফিরে খেলতে বেরোয়",
+        "বর্ষাকালে চারদিক সবুজ হয়ে ওঠে আর পুকুর ভরে যায়",
+        "সন্ধ্যা নামলে সবাই নিজের ঘরে ফিরে আসে",
+        "রাতে পরিষ্কার আকাশে অসংখ্য তারা দেখা যায়",
+        "বাজারে টাটকা শাকসবজি আর মাছ পাওয়া যায়",
+        "গ্রন্থাগারে বসে বই পড়তে অনেকেই ভালোবাসে",
+        "মা রান্নাঘরে গরম ভাত ও ডাল রেঁধেছেন",
+        "শীতের রোদ উঠোনে বেশিক্ষণ থাকে না",
+    ],
+    "ur": [
+        "ہمارے گاؤں کے پاس ایک چھوٹی ندی بہتی ہے",
+        "کسان صبح سویرے کھیتوں کی طرف روانہ ہوتے ہیں",
+        "بچے اسکول سے لوٹ کر میدان میں کھیلتے نظر آتے ہیں",
+        "برسات کے موسم میں ہر طرف سبزہ پھیل جاتا ہے",
+        "شام ہوتے ہی لوگ اپنے گھروں کو واپس آنے لگتے ہیں",
+        "رات کو آسمان پر بے شمار ستارے چمکتے دکھائی دیتے ہیں",
+        "بازار میں تازہ پھل اور سبزیاں آسانی سے مل جاتی ہیں",
+        "کتب خانے میں بیٹھ کر مطالعہ کرنا سب کو اچھا لگتا ہے",
+        "ماں نے باورچی خانے میں گرم روٹی اور دال پکائی",
+        "تہوار کی رات گلیاں روشنیوں سے جگمگا اٹھتی ہیں",
+    ],
+}
+
+
+def _sentences(lang: str) -> list[str]:
+    subjects, times, places, predicates, _, _ = INDIC[lang]
+    sentences = [f"{a} {t} {b} {c}" for c in predicates for b in places for t in times for a in subjects]
+    random.Random(lang).shuffle(sentences)  # so that neighbours seldom share a phrase
+    return sentences
+
+
+def _indic(lang: str) -> list[str]:
+    """Sweeps in one language: how lines end, how many sentences they hold, repeats, and English words mixed in."""
+    stop, ask = INDIC[lang][4:]
+    s = _sentences(lang)
+    docs = []
+    for n in (3, 4, 5, 6, 12, 16, 40):  # short ones repeat themselves by datatrove's n-gram rules, long ones not
+        for mark in (stop, ask, "!"):
+            docs.append("\n".join(x + mark for x in s[:n]))
+        docs.append("\n".join(f"{x} and the {y}!" for x, y in zip(s[:n], s[n : 2 * n])))  # code-mixed
+    for n in (2, 3, 4):  # two and three sentences a line: 4 to 12 sentences on a few lines
+        docs.append("\n".join(f"{x}{stop} {y}!" for x, y in zip(s[:n], s[n : 2 * n])))
+        docs.append("\n".join(f"{x}{ask} {y}{stop} {x} {y}?" for x, y in zip(s[:n], s[n : 2 * n])))
+    for k in (2, 6, 9):  # one line said k times
+        docs.append("\n".join([f"{s[0]} and the {s[1]}!"] * k + [f"{x} and the {x}!" for x in s[2 : 14 - k]]))
+    docs.append(" ".join(x + stop for x in s[:14]) + " and the end!")
+    prose = PROSE[lang]
+    docs += ["\n".join(x + mark for x in prose) for mark in (stop, ask, "!")]
+    docs.append("\n".join(f"{x} and the rest!" if i % 4 == 0 else x + "!" for i, x in enumerate(prose)))
+    return docs
+
+
+INDIC_DOCS = {lang: _indic(lang) for lang in INDIC}
+INDIC_DOCS["mixed"] = (
+    [
+        "\n".join([*GOOD[:n], *(x + INDIC[lang][4] for x in _sentences(lang)[:m])])
+        for n in (0, 4, 5, 8)
+        for m in (2, 12)
+        for lang in INDIC
+    ]
+    + ["\n".join(_sentences(lang)[i] + INDIC[lang][5] for i in range(5) for lang in INDIC)]
+    + DOCS[1:3]
+)
+ALL_DOCS = DOCS + [text for docs in INDIC_DOCS.values() for text in docs]
+
+
+class Whitespace(SpaCyTokenizer):
+    """datatrove's own English tokenizer with one thing replaced: words are ours, split on whitespace.
+
+    Gopher quality and repetition are compared with this, so that only the rules can differ. The sentences C4 counts are
+    still spaCy's: nothing of ours is injected into them, and C4 does not use word tokens at all.
+    """
+
+    def __init__(self):
+        super().__init__("en")
 
     def word_tokenize(self, text):
         return text.split()
-
-    def sent_tokenize(self, text):
-        raise NotImplementedError
-
-    def span_tokenize(self, text):
-        return [(0, 0)] * _count_sentences(text, ENGLISH)
 
 
 def test_pinned_version_and_filter_names():
@@ -207,17 +319,45 @@ def test_the_synthetic_documents_exercise_the_rules():
     assert expected <= fired, expected - fired
 
 
-def test_rules_agree_with_datatrove_given_the_same_tokens():
-    for i, (text, theirs) in enumerate(zip(DOCS, datatrove_verdicts(DOCS, language=Whitespace()), strict=True)):
+@pytest.mark.parametrize("group", ["hi", "bn", "ur", "mixed"])
+def test_indic_documents_both_pass_and_fail_every_datatrove_filter(group):
+    verdicts = datatrove_verdicts(INDIC_DOCS[group])
+    for name in FILTERS:
+        assert {row[name].keep for row in verdicts} == {True, False}, name
+
+
+def test_rules_agree_with_datatrove_given_the_same_words():
+    theirs = datatrove_verdicts(ALL_DOCS, language=Whitespace())
+    as_is = datatrove_verdicts(ALL_DOCS)
+    for i, (text, row, default) in enumerate(zip(ALL_DOCS, theirs, as_is, strict=True)):
         for name, check in OURS.items():
             ours = check(text)
-            assert ours.keep == theirs[name].keep, (i, name, ours.failed, theirs[name].failed, text)
-            # datatrove stops at its first failing rule; we list them all, in its order. C4 is the exception: its two
-            # document rules stop at whichever line comes first
-            if not ours.keep:
-                first = RULES[theirs[name].failed[0]]
-                allowed = ours.failed if name == "c4_quality" else ours.failed[:1]
-                assert first in allowed, (i, name, ours.failed, first, text)
+            reference = default[name] if name == "c4_quality" else row[name]  # C4: datatrove exactly as it ships
+            assert ours.keep == reference.keep, (i, name, ours.failed, reference.failed, text)
+            if not ours.keep:  # datatrove stops at its first failing rule; we list them all, in its order
+                assert ours.failed[0] == RULES[reference.failed[0]], (i, name, ours.failed, reference.failed, text)
+            assert ours.kept_text == reference.kept_text, (i, name, text)
+
+
+def test_sentence_counts_agree_with_spacy_line_by_line():
+    lines = {line.strip() for text in ALL_DOCS for line in text.splitlines()}
+    counted = [line for line in lines if len(line.split()) >= 3 and line.endswith(("!", "?", ".", '"', "'"))]
+    assert len(counted) > 200
+    assert any("।" in line for line in counted) and any("۔" in line for line in counted)
+    assert any("؟ " in line for line in counted)
+    wrong = {line: (_count_sentences(line), len(split_into_sentences(line))) for line in counted}
+    assert not {line: pair for line, pair in wrong.items() if pair[0] != pair[1]}
+
+
+@pytest.mark.parametrize(
+    ("line", "ours", "theirs"),
+    [
+        ("We met Mr. Rao and Dr. Das.", 3, 1),  # spaCy keeps an abbreviation's dot in its token
+        ("यह घर है॥ वह खेत है?", 2, 1),  # and a double danda stuck to a word
+    ],
+)
+def test_difference_in_sentence_counts(line, ours, theirs):
+    assert (_count_sentences(line), len(split_into_sentences(line))) == (ours, theirs)
 
 
 def _compare(text, name):
@@ -269,9 +409,23 @@ def test_difference_punctuation_tokens_shorten_ngrams():
     assert ours == Verdict(False, ("top_4gram",))
 
 
-def test_original_drops_danda_text():
-    # no danda in datatrove's terminal punctuation or stop words in its list: the "English original" on Hindi
-    hindi = "\n".join(["भारत एक विशाल देश है और यहाँ के लोग अनेक भाषाएँ बोलते हैं।"] * 6)
-    (verdicts,) = datatrove_verdicts([hindi])
-    assert verdicts["c4_quality"] == Verdict(False, ("too_few_sentences",))
-    assert verdicts["gopher_quality"] == Verdict(False, ("gopher_enough_stop_words",))
+@pytest.mark.parametrize("mark", ["।", "۔", "؟"])
+def test_original_removes_every_danda_and_urdu_line(mark):
+    english = "\n".join(GOOD[:5])
+    lang = "hi" if mark == "।" else "ur"
+    indic = "\n".join(sentence + mark for sentence in _sentences(lang)[:12])
+    mixed, alone = datatrove_verdicts([f"{indic}\n{english}\n{indic}", indic])
+    # five English lines carry the document; every line in the other script is gone from what is retained
+    assert mixed["c4_quality"].keep
+    assert mixed["c4_quality"].kept_text == english
+    assert c4_quality(f"{indic}\n{english}\n{indic}").kept_text == english
+    # on its own, no line survives and the document is dropped
+    assert alone["c4_quality"] == Verdict(False, ("too_few_sentences",))
+    assert alone["c4_quality"].kept_text is None
+    assert alone["gopher_quality"] == Verdict(False, ("gopher_enough_stop_words",))
+
+
+def test_only_c4_returns_kept_text():
+    (row,) = datatrove_verdicts(["\n\n".join(GOOD[:5]) + "[3]\nShort line."])
+    assert row["c4_quality"].kept_text == "\n".join(GOOD[:5])  # blank lines, the citation and the short line are gone
+    assert row["gopher_quality"].kept_text is None and row["gopher_repetition"].kept_text is None

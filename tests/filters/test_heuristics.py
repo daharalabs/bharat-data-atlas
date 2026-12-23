@@ -110,6 +110,38 @@ def test_c4_sentence_boundaries():
     four = 'Pi is about 3.14 in value. He said "go now." We then left. They called it "home"'
     assert c4_quality(four).failed == ("min_sentences",)
     assert c4_quality(four + "\nAnd that was that.").keep
+    # an ellipsis is not a boundary; the danda and the Urdu marks are, in both variants, as they are to spaCy
+    assert c4_quality("\n".join(["He waited... and then he left."] * 4)).failed == ("min_sentences",)
+    assert c4_quality("\n".join(["क्या यह है। वह कौन है?"] * 3)).keep
+    assert c4_quality("\n".join(["یہ گھر ہے۔ کیا وہ کھیت ہے؟ جی ہاں!"] * 2)).keep
+
+
+def test_c4_returns_the_lines_it_keeps():
+    text = "\n\n".join(ENGLISH_DOC.split("\n")) + "[1]\nShort line."
+    assert c4_quality(text).kept_text == ENGLISH_DOC
+    assert c4_quality("Short line.").kept_text is None
+    assert gopher_quality(ENGLISH_DOC).kept_text is None
+
+
+def test_c4_reports_the_first_document_rule_met_first():
+    text = f"{ENGLISH_DOC}\nfunction () {{ return }}.\nLorem ipsum dolor sit."
+    assert c4_quality(text).failed == ("curly_bracket", "lorem_ipsum")
+
+
+def test_stop_words_are_only_words_with_a_letter():
+    texts = ["। - है। है, के के (के) 2024 2024 2024 2024 ... । ।"]
+    assert derive_stop_words(texts) == ["के", "है"]
+    assert script_aware("hi", ["।", "-", "है।", "के"]).stop_words == frozenset({"है", "के"})
+    with pytest.raises(ValueError, match="stop words"):
+        script_aware("hi", ["।", "-", "है"])
+
+
+def test_script_aware_stop_words_ignore_attached_punctuation():
+    text = " ".join(["घर है। खेत के, नदी"] * 12)
+    assert "stop_words" not in gopher_quality(text, script_aware("hi", ["है", "के"])).failed
+    english = " ".join(["the, (and) river"] * 20)
+    assert "stop_words" in gopher_quality(english, ENGLISH).failed
+    assert "stop_words" not in gopher_quality(english, script_aware("en", ["the", "and"])).failed
 
 
 @pytest.mark.parametrize(
