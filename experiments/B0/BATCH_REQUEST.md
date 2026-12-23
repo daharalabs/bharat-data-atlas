@@ -81,6 +81,8 @@ Checklist:
 - [ ] The owner's written yes for batch 1, ceiling 1.0 h; logged in `BUDGET.md`; weekly GPU quota checked on kaggle.com.
 - [ ] The general checklist below.
 
+Run each block below as a script, for example by pasting it into `bash` (start `bash`, paste, then `exit`), not straight into your login shell: `set -euo pipefail` stops at the first failed line, and in an interactive login shell it would close that shell.
+
 ```bash
 set -euo pipefail
 rm -rf data/kaggle/e0-probe && mkdir -p data/kaggle/e0-probe                           # no stale file can be pushed
