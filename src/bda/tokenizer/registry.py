@@ -47,14 +47,20 @@ def load_counter(name: str) -> ResolvedCounter:
         encoding = tiktoken.get_encoding(entry["encoding"])
         return ResolvedCounter(name, lambda s: len(encoding.encode_ordinary(s)), f"tiktoken-{tiktoken.__version__}")
     if entry["kind"] == "file":
-        path = Path(entry["path"])
-        revision = f"sha256:{hashlib.sha256(path.read_bytes()).hexdigest()}"
-    else:
-        try:
-            path = Path(hf_hub_download(entry["repo"], "tokenizer.json", revision=entry["revision"]))
-        except Exception as error:
-            raise RuntimeError(f"{name}: cannot fetch tokenizer.json from {entry['repo']}: {error}") from error
-        revision = path.parent.name  # the cache keeps each file under snapshots/<commit>/
+        return counter_from_file(name, Path(entry["path"]))
+    try:
+        path = Path(hf_hub_download(entry["repo"], "tokenizer.json", revision=entry["revision"]))
+    except Exception as error:
+        raise RuntimeError(f"{name}: cannot fetch tokenizer.json from {entry['repo']}: {error}") from error
+    return _counter(name, path, path.parent.name)  # the cache keeps each file under snapshots/<commit>/
+
+
+def counter_from_file(name: str, path: Path) -> ResolvedCounter:
+    """The counter of a ``tokenizer.json`` on disk, its revision the file's sha256."""
+    return _counter(name, path, f"sha256:{hashlib.sha256(Path(path).read_bytes()).hexdigest()}")
+
+
+def _counter(name: str, path: Path, revision: str) -> ResolvedCounter:
     tokenizer = Tokenizer.from_file(str(path))
     tokenizer.no_truncation()
     tokenizer.no_padding()

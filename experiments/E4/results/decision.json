@@ -1,0 +1,59 @@
+{
+  "vocab": null,
+  "alpha": null,
+  "reasons": [
+    "65536 (alpha 0.3): parity over 1.25 in 11 of 12 languages and next size gains 7.87%; code tokens per unit +11.9% against o200k, over +2%; math tokens per unit +8.6% against o200k, over +2%",
+    "65536 (alpha 0.5): parity over 1.25 in 11 of 12 languages and next size gains 8.05%; code tokens per unit +11.6% against o200k, over +2%; math tokens per unit +8.4% against o200k, over +2%",
+    "65536 (alpha 0.7): parity over 1.25 in 10 of 12 languages and next size gains 8.22%; code tokens per unit +11.4% against o200k, over +2%; math tokens per unit +8.2% against o200k, over +2%",
+    "98304 (alpha 0.3): parity over 1.25 in 10 of 12 languages and next size gains 5.72%; code tokens per unit +8.1% against o200k, over +2%; math tokens per unit +6.2% against o200k, over +2%",
+    "98304 (alpha 0.5): parity over 1.25 in 10 of 12 languages and next size gains 5.72%; code tokens per unit +7.9% against o200k, over +2%; math tokens per unit +6.1% against o200k, over +2%",
+    "98304 (alpha 0.7): parity over 1.25 in 9 of 12 languages and next size gains 5.88%; code tokens per unit +7.7% against o200k, over +2%; math tokens per unit +5.9% against o200k, over +2%",
+    "131072 (alpha 0.3): parity over 1.25 in 9 of 12 languages and next size gains 3.80%; code tokens per unit +5.8% against o200k, over +2%; math tokens per unit +4.9% against o200k, over +2%",
+    "131072 (alpha 0.5): parity over 1.25 in 8 of 12 languages and next size gains 4.00%; code tokens per unit +5.7% against o200k, over +2%; math tokens per unit +4.8% against o200k, over +2%",
+    "131072 (alpha 0.7): parity over 1.25 in 8 of 12 languages and next size gains 4.08%; code tokens per unit +5.4% against o200k, over +2%; math tokens per unit +4.6% against o200k, over +2%",
+    "163840 (alpha 0.3): parity over 1.25 in 8 of 12 languages and next size gains 3.05%; code tokens per unit +4.4% against o200k, over +2%; math tokens per unit +3.9% against o200k, over +2%",
+    "163840 (alpha 0.5): parity over 1.25 in 7 of 12 languages and next size gains 3.11%; code tokens per unit +4.2% against o200k, over +2%; math tokens per unit +3.8% against o200k, over +2%",
+    "163840 (alpha 0.7): parity over 1.25 in 8 of 12 languages and next size gains 3.18%; code tokens per unit +4.0% against o200k, over +2%; math tokens per unit +3.7% against o200k, over +2%",
+    "196608 (alpha 0.3): parity over 1.25 in 4 of 12 languages and next size gains 2.43%; code tokens per unit +3.3% against o200k, over +2%; math tokens per unit +3.3% against o200k, over +2%",
+    "196608 (alpha 0.5): parity over 1.25 in 7 of 12 languages and next size gains 2.45%; code tokens per unit +3.1% against o200k, over +2%; math tokens per unit +3.2% against o200k, over +2%",
+    "196608 (alpha 0.7): parity over 1.25 in 7 of 12 languages and next size gains 2.63%; code tokens per unit +2.9% against o200k, over +2%; math tokens per unit +3.1% against o200k, over +2%",
+    "229376 (alpha 0.3): parity over 1.25 in 2 of 12 languages and next size gains 1.97%; code tokens per unit +2.4% against o200k, over +2%; math tokens per unit +2.8% against o200k, over +2%",
+    "229376 (alpha 0.5): parity over 1.25 in 5 of 12 languages and next size gains 2.05%; code tokens per unit +2.3% against o200k, over +2%; math tokens per unit +2.7% against o200k, over +2%",
+    "229376 (alpha 0.7): parity over 1.25 in 7 of 12 languages and next size gains 2.08%; code tokens per unit +2.1% against o200k, over +2%; math tokens per unit +2.6% against o200k, over +2%",
+    "262144 (alpha 0.3): parity over 1.25 in 2 of 12 languages and next size gains 3.04%; math tokens per unit +2.5% against o200k, over +2%",
+    "262144 (alpha 0.5): parity over 1.25 in 2 of 12 languages and next size gains 3.14%; math tokens per unit +2.4% against o200k, over +2%",
+    "262144 (alpha 0.7): parity over 1.25 in 6 of 12 languages and next size gains 3.30%; math tokens per unit +2.3% against o200k, over +2%",
+    "327680 (alpha 0.3): parity over 1.25 in 2 of 12 languages and no next size",
+    "327680 (alpha 0.5): parity over 1.25 in 2 of 12 languages and no next size",
+    "327680 (alpha 0.7): parity over 1.25 in 3 of 12 languages and no next size",
+    "no size in the table passes the rule at any alpha"
+  ],
+  "rule": {
+    "vocabs": [
+      65536,
+      98304,
+      131072,
+      163840,
+      196608,
+      229376,
+      262144,
+      327680
+    ],
+    "parity_max": 1.25,
+    "gain_min": 0.01,
+    "undertrained_max": 0.05,
+    "code_slack": 0.02,
+    "budget_tokens": 10000000000000.0,
+    "min_count": 100000.0
+  },
+  "proxy": {
+    "alpha": 0.3,
+    "alpha_is_fallback": true,
+    "alpha_basis": "fallback, the rule chose none: best mean Indic parity at 327680",
+    "vocab": 65536,
+    "bytes": 6036403,
+    "sha256": "ff8846215575595609d5554d597fe60dd5c2577c8469b728421f688e43fd52f6",
+    "committed": false,
+    "rebuild": "python -m bda.tokenizer.e4 train --corpus data/E4/alpha0.3 --out data/E4/tok/alpha0.3/tokenizer_327680.json && python -c \"from bda.tokenizer.truncate import truncate; truncate('data/E4/tok/alpha0.3/tokenizer_327680.json', 65536, 'data/E4/tok/alpha0.3/tokenizer_65536.json')\""
+  }
+}

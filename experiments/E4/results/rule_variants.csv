@@ -1,0 +1,9 @@
+change,vocab,alpha,tag
+none (as frozen),,,measured
+parity limit 1.30,,,measured
+parity limit 1.35,327680,0.3,measured
+no parity clause,327680,0.3,measured
+code and math slack 2.5%,,,measured
+parity 1.35 and slack 2.5%,262144,0.3,measured
+knee at 3.5% and slack 2.5%,262144,0.3,measured
+no next size counts as meeting the knee clause,327680,0.3,measured
