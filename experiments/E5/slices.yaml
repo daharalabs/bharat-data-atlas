@@ -1,0 +1,53 @@
+# E5 slices (issue #6). Read by `python -m bda.filters.e5 draw --config experiments/E5/slices.yaml --out data/E5`.
+# Hub revisions are pinned; local samples are E1's (data/E1/samples, never committed). Paths are relative to the repo.
+# `files` is a glob inside the repo at `revision`; `{split}` is each entry of `splits`.
+seed: 1234
+
+# Matched quality: the same PIB document in English and in the Indic language. A pair is taken only if the two sides
+# differ, the English side is mostly Latin and the other mostly in its language's script. 11 languages, no Assamese.
+pralekha:
+  hf_id: ai4bharat/Pralekha
+  revision: 4c16a270141891dd5c3e98f6f4f207f11bd11236
+  files: "train/{split}-*.parquet"
+  pairs_per_language: 1000
+  buffer: 5000
+  splits: {bn: eng_ben, gu: eng_guj, hi: eng_hin, kn: eng_kan, ml: eng_mal, mr: eng_mar, or: eng_ori, pa: eng_pan,
+           ta: eng_tam, te: eng_tel, ur: eng_urd}
+
+# The FineWeb-2 test split (already passed FineWeb-2's own language-tuned filters). `stopwords.<lang>` are documents of
+# the same split that are in no scored slice. The Assamese test split has 2,681 rows, too few for both slices and the
+# 500 documents Task 7 takes later, so its stop words come from E1's sample of the train split.
+indic_web:
+  hf_id: HuggingFaceFW/fineweb-2
+  revision: af9c13333eb981300149d5ca60a8e9d659b276b9
+  files: "data/{split}/test/*.parquet"
+  docs_per_language: 2000
+  stopword_docs_per_language: 2000
+  buffer: 10000
+  splits: {hi: hin_Deva, bn: ben_Beng, mr: mar_Deva, te: tel_Telu, ta: tam_Taml, gu: guj_Gujr, ur: urd_Arab,
+           kn: kan_Knda, or: ory_Orya, ml: mal_Mlym, pa: pan_Guru, as: asm_Beng}
+  stopword_files: {as: data/E1/samples/fineweb-2.as.parquet}
+
+# FineWeb sample/10BT, columns text and url. en_indian: URL host `in` or ending in `.in` (English pages served from
+# Indian domains, not proof of Indian authorship). Each of the two takes 2,500 documents; the last 500 are spares for
+# Task 7's held-out evaluation and are never scored here. The scan stops at 3,000,000 rows or 9.5 GB, whichever first.
+english:
+  hf_id: HuggingFaceFW/fineweb
+  revision: 9bb295ddab0e05d785b879661af7260fed5140fc
+  files: "sample/10BT/*.parquet"
+  docs_per_slice: 2500
+  e5_docs: 2000
+  buffer: 10000
+  max_rows: 3000000
+  max_bytes: 9500000000
+
+en_parliament: {sample: data/E1/samples/lok-sabha-qa.parquet, docs: 2000, min_latin: 0.9}
+hinglish: {sample: data/E1/samples/hinglish-everyday.parquet, docs: 2000}
+
+# A small end-to-end check (`draw --smoke`), about 1,300 documents. Its numbers are never committed or reported as E5's.
+smoke:
+  pralekha: {pairs_per_language: 8, buffer: 100, interleave: 2}
+  indic_web: {docs_per_language: 15, stopword_docs_per_language: 60, buffer: 100}
+  english: {docs_per_slice: 50, e5_docs: 40, buffer: 1000, max_rows: 40000, interleave: 2}
+  en_parliament: {docs: 40}
+  hinglish: {docs: 40}

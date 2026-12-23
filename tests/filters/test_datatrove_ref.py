@@ -351,15 +351,40 @@ def test_sentence_counts_agree_with_spacy_line_by_line():
     assert not {line: pair for line, pair in wrong.items() if pair[0] != pair[1]}
 
 
-@pytest.mark.parametrize(
-    ("line", "ours", "theirs"),
-    [
-        ("We met Mr. Rao and Dr. Das.", 3, 1),  # spaCy keeps an abbreviation's dot in its token
-        ("यह घर है॥ वह खेत है?", 2, 1),  # and a double danda stuck to a word
-    ],
-)
-def test_difference_in_sentence_counts(line, ours, theirs):
-    assert (_count_sentences(line), len(split_into_sentences(line))) == (ours, theirs)
+# Lines on which a punctuation-run counter and spaCy disagree. Ours now counts with datatrove's own sentencizer.
+PROBES = [
+    "He said \u201cstop.\u201d Then we left.",  # curly quotes
+    "He asked, \u2018why?\u2019 Nobody answered.",
+    "(This is true.) Another one follows.",  # parentheses
+    "It works (see Fig. 2). We are done.",
+    "We met Mr. Rao and Dr. Das near St. Mary road.",  # abbreviations
+    "\u092f\u0939 \u0918\u0930 \u0939\u0948\u0964\u0935\u0939 \u0916\u0947\u0924 \u0939\u0948\u0964",  # danda with no space after it
+    "\u092f\u0939 \u0918\u0930 \u0939\u0948\u0965 \u0935\u0939 \u0916\u0947\u0924 \u0939\u0948?",  # double danda stuck to a word
+    "We waited for hours --",  # trailing dashes
+    "Is it done? Yes. \u2014",
+    "The path ends here. - - -",
+    "He waited... and then he left.",
+    "IS_ALPHA breaks spaCy. So we drop it.",
+]
+
+
+@pytest.mark.parametrize("line", PROBES)
+def test_sentence_count_is_datatroves_on_probe_lines(line):
+    assert _count_sentences(line) == len(split_into_sentences(line))
+
+
+@pytest.mark.parametrize("c4_config", ["c4-default", "fineweb"])
+def test_c4_agrees_with_datatrove_on_probe_lines(c4_config):
+    docs = ["\n".join([line] * 2) for line in PROBES] + ["\n".join(PROBES)]
+    for text, row in zip(docs, datatrove_verdicts(docs, c4_config=c4_config), strict=True):
+        ours = c4_quality(text, c4_config=c4_config)
+        theirs = row["c4_quality"]
+        assert (ours.keep, ours.kept_text) == (theirs.keep, theirs.kept_text), text
+
+
+def test_filters_can_be_chosen():
+    (row,) = datatrove_verdicts(["\n".join(GOOD)], filters=("c4_quality",))
+    assert list(row) == ["c4_quality"]
 
 
 def _compare(text, name):
@@ -374,8 +399,8 @@ def test_english_fixtures_agree_with_datatrove_proper():
             assert theirs.keep == ours.keep, (name, theirs, ours, text)
 
 
-# The intended differences. All come from datatrove's spaCy tokens and sentences against our whitespace words and
-# punctuation runs, except the last, which is which characters count as punctuation.
+# The intended differences. All come from datatrove's spaCy word tokens against our whitespace words, except the last,
+# which is which characters count as punctuation. C4 sentences are spaCy's in both.
 
 
 def test_difference_stop_word_followed_by_a_comma():
@@ -388,12 +413,6 @@ def test_difference_punctuation_tokens_count_against_alphabetic_words():
     theirs, ours = _compare(" ".join(["the, and, river, boat, field,"] * 12), "gopher_quality")
     assert theirs == Verdict(False, ("gopher_below_alpha_threshold",))
     assert ours.failed == ("stop_words",)
-
-
-def test_difference_abbreviations_are_not_sentence_ends():
-    theirs, ours = _compare("We met Mr. Rao and Dr. Das near St. Mary road.\nThen we left for home.", "c4_quality")
-    assert theirs == Verdict(False, ("too_few_sentences",))
-    assert ours == Verdict(True, ())
 
 
 def test_difference_bullet_sign_is_a_word_to_datatrove():

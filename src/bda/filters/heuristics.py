@@ -40,11 +40,12 @@ Where this is not datatrove:
   them, and the "#", ellipsis and alpha ratios have fewer tokens under them.
 - "All punctuation" means all characters in Unicode categories P or S, not datatrove's own list (T:13-18, 181), which
   lacks the bullet sign among others.
-- C4 sentences are counted by a rule, not by spaCy's sentencizer: a line holds one, plus one for each run of
-  ``. ! ? । ॥ ۔ ؟`` that has more text after it, ellipses not counted. spaCy splits on the same marks, in every
-  language, but not after an abbreviation or a double danda stuck to a word. C4's bad-words filter is a separate
-  datatrove step and is left out (English only).
+- C4's bad-words filter is a separate datatrove step and is left out (English only).
 - Every failed rule is reported, in datatrove's order; datatrove stops at the first.
+
+C4 sentences are not a difference: both profiles count them with the sentencizer datatrove uses for "eng", a blank
+spaCy English pipeline with the rule-based ``sentencizer`` (``utils/word_tokenizers.py``), so both variants and
+datatrove agree line by line, whatever the script. This needs the ``filters`` extra (spaCy).
 
 The script-aware variant is this project's. Its stop words are words with at least one letter, looked up after NFC,
 lower-casing and stripping punctuation from both ends of each token, so that "है।" is "है". That stripping is a
@@ -56,6 +57,7 @@ Word length and all bounds are the same.
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from functools import cache, lru_cache
 from typing import Literal
 
 import regex
@@ -102,7 +104,6 @@ _NOT_PUNCTUATION = regex.compile(r"[^\p{P}\p{S}]")
 _CITATION = regex.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
 _EDGE_PUNCTUATION = regex.compile(r"^[\p{P}\p{S}]+|[\p{P}\p{S}]+$")
 _LETTER = regex.compile(r"\p{L}")
-_SENTENCE_END = regex.compile(r"""[.!?।॥۔؟]+["']*(?=\s+\S)""")  # marks with more of the line after them
 
 
 @dataclass(frozen=True)
@@ -236,9 +237,29 @@ def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     return _verdict(failed)
 
 
+@cache
+def _sentencizer():
+    """datatrove's English sentence splitter: a blank spaCy pipeline and the rule-based sentencizer."""
+    import spacy  # the ``filters`` extra
+
+    nlp = spacy.blank("en")
+    nlp.add_pipe("sentencizer")
+    return nlp
+
+
+@lru_cache(maxsize=1 << 16)  # the variants and C4 presets read the same lines
 def _count_sentences(line: str) -> int:
-    """How many sentences a line of text holds: see the module's note on C4."""
-    return 1 + sum(not end.startswith("..") for end in _SENTENCE_END.findall(line))
+    """How many sentences a line of text holds, as datatrove's ``split_into_sentences`` counts them."""
+    nlp = _sentencizer()
+    nlp.max_length = max(nlp.max_length, len(line) + 10)
+    with nlp.memory_zone():
+        try:
+            doc = nlp(line)
+        except Exception:
+            if "IS_ALPHA" not in line:  # datatrove's workaround for a string that breaks spaCy
+                raise
+            doc = nlp(line.replace("IS_ALPHA", ""))
+        return max(1, sum(1 for _ in doc.sents))
 
 
 def c4_args(c4_config: str) -> dict[str, bool]:

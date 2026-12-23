@@ -2,6 +2,8 @@
 
 import pytest
 
+pytest.importorskip("spacy")  # C4 counts sentences with datatrove's spaCy sentencizer (the ``filters`` extra)
+
 from bda.filters.heuristics import (
     ENGLISH,
     THRESHOLDS,
