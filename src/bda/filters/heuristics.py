@@ -6,22 +6,37 @@ Sources:
   Training Gopher", App. A.1.1.
 - C4: Raffel et al. 2020, "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
   section 2.2.
-- The thresholds are the defaults of datatrove (Apache-2.0, huggingface/datatrove,
-  ``pipeline/filters/{gopher_quality_filter,gopher_repetition_filter,c4_filters}.py``) as recorded in this project's
-  plan. They have not been compared with datatrove's source at a pinned commit, and the counting details below are
-  this implementation's own: results are not promised to match datatrove document for document.
+- Thresholds and counting rules follow datatrove 0.11.0 (Apache-2.0, huggingface/datatrove, tag v0.11.0, commit
+  9c0691e8a4f7f394046075fcb287875725cd6580). The line numbers below are in that commit's ``src/datatrove/``:
+  ``pipeline/filters/gopher_quality_filter.py`` (GQ), ``pipeline/filters/gopher_repetition_filter.py`` (GR),
+  ``pipeline/filters/c4_filters.py`` (C4) and ``utils/text.py`` (T).
 
-Where this differs, or makes a choice the sources leave open:
+Gopher quality (GQ:18-26 defaults, GQ:10 stop words): a word count and a mean word length, in code points, over the
+tokens that are not all punctuation (GQ:75-89); "#" and ellipses each against all tokens (GQ:92-95); lines, blank
+ones included, that start with "•" or "-", or end in an ellipsis (GQ:99-111); tokens with any ``str.isalpha``
+character, so any script (GQ:117); distinct stop words, matched case-sensitively (GQ:122).
 
-- A word is a whitespace-separated token, so punctuation stays attached to it (datatrove uses a word tokenizer).
-  Stop words are matched after NFC and lower-casing, and count once each however often they occur.
-- Bullet-start and ellipsis-end shares are over the non-blank lines.
-- A duplicate line or paragraph is each copy after the first. The top n-gram share needs the n-gram to occur twice.
-  Duplicated n-gram characters are those of each later occurrence, without overlap.
-- C4 is applied to a whole document: it fails if fewer than 5 sentences are in the lines that survive. Sentences are
-  counted by terminal punctuation (not nltk punkt). C4's bad-words list is left out, since it is English only.
+Gopher repetition (GR:78-83 defaults): the empty string is dropped (GR:112-113); paragraphs come from the stripped
+text and lines from the unstripped one (GR:106-107, 115, 122); a duplicate is each copy after the first (GR:35-46);
+the top n-gram counts even if it occurs once (GR:49-54, 131-137); duplicated n-grams are joined without spaces and
+stepped over whole (GR:57-70).
 
-The filters only read the text; they never change it.
+C4 (C4:66-68 defaults), line by line (C4:89-129): a line with a word over 1,000 characters is dropped; citation marks
+are removed (C4:14); it must end in terminal punctuation but not "..." and have 3 words (C4:15-16, 106-112); then
+"lorem ipsum" drops the document, "javascript" the line, "{" the document and a policy phrase the line
+(C4:17-24, 115-127). A document needs 5 sentences (C4:132).
+
+Where this is not datatrove:
+
+- A word is a whitespace token, by this project's plan; datatrove uses nltk's ``word_tokenize``, which makes
+  punctuation marks tokens of their own. Here they stay attached: a word followed by a comma does not match a stop
+  word, mean word length includes them, and the "#", ellipsis and alpha ratios have fewer tokens under them.
+- "All punctuation" means all characters in Unicode categories P or S, not datatrove's own list (T:13-18, 181).
+- C4 sentences are runs of terminal punctuation, not nltk punkt. C4's bad-words filter is left out (English only).
+- Every failed rule is reported; datatrove stops at the first. Nothing is rewritten.
+
+The script-aware variant is this project's: its own stop words, matched after NFC and lower-casing; letters and marks
+as alphabetic; the danda and Arabic marks as sentence ends. Word length and all bounds are the same.
 """
 
 from collections import Counter
@@ -39,8 +54,8 @@ THRESHOLDS: dict[str, float | int | tuple] = {
     "min_mean_word_length": 3,
     "max_mean_word_length": 10,
     "max_symbol_word_ratio": 0.1,
-    "symbols": ("#", "...", "…"),
-    "bullets": ("•", "‣", "◦", "⁃", "∙", "▪", "▫", "●", "-", "*"),
+    "symbols": (("#",), ("...", "…")),  # each group has its own ratio
+    "bullets": ("•", "-"),
     "max_bullet_lines": 0.9,
     "max_ellipsis_lines": 0.3,
     "min_alpha_words": 0.8,
@@ -54,8 +69,8 @@ THRESHOLDS: dict[str, float | int | tuple] = {
     "c4_min_words_per_line": 3,
     "c4_min_sentences": 5,
     "c4_max_word_chars": 1000,
-    "c4_line_phrases": (
-        "javascript",
+    "c4_line_phrases": ("javascript",),
+    "c4_policy_phrases": (
         "terms of use",
         "privacy policy",
         "cookie policy",
@@ -63,11 +78,11 @@ THRESHOLDS: dict[str, float | int | tuple] = {
         "use of cookies",
         "use cookies",
     ),
-    "c4_document_phrases": (("lorem_ipsum", "lorem ipsum"), ("curly_bracket", "{")),
 }
 
-_ALPHA = {"ascii_alpha": regex.compile(r"[A-Za-z]"), "letters_marks": regex.compile(r"[\p{L}\p{M}]")}
-_GRAPHEME = regex.compile(r"\X")
+_ALPHA = {"isalpha": lambda word: any(map(str.isalpha, word)), "letters_marks": regex.compile(r"[\p{L}\p{M}]").search}
+_NOT_PUNCTUATION = regex.compile(r"[^\p{P}\p{S}]")
+_CITATION = regex.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
 
 
 @dataclass(frozen=True)
@@ -81,25 +96,25 @@ class LangProfile:
     name: str
     stop_words: frozenset[str]
     terminal_punct: tuple[str, ...]
-    word_length: Literal["codepoints", "graphemes"]
-    alpha_word: Literal["ascii_alpha", "letters_marks"]
+    alpha_word: Literal["isalpha", "letters_marks"]
+    fold_case: bool  # NFC and lower-case a word before looking it up in stop_words
 
 
 ENGLISH = LangProfile(
     "en",
     frozenset({"the", "be", "to", "of", "and", "that", "have", "with"}),
-    (".", "!", "?", '"'),
-    "codepoints",
-    "ascii_alpha",
+    (".", "!", "?", '"', "'"),
+    "isalpha",
+    False,
 )
 
 
 def script_aware(lang: str, stop_words: Iterable[str]) -> LangProfile:
-    """The profile for ``lang``: its own stop words, Indic and Arabic sentence ends, grapheme lengths, any letter."""
+    """The profile for ``lang``: its own stop words, Indic and Arabic sentence ends, any letter or mark."""
     stops = frozenset(normalise(word) for word in stop_words)
     if len(stops) < THRESHOLDS["min_stop_words"]:
         raise ValueError(f"{lang}: {len(stops)} stop words; every document would fail the stop-word rule")
-    return LangProfile(lang, stops, (".", "!", "?", '"', "।", "॥", "۔", "؟"), "graphemes", "letters_marks")
+    return LangProfile(lang, stops, (*ENGLISH.terminal_punct, "।", "॥", "۔", "؟"), "letters_marks", True)
 
 
 def derive_stop_words(texts: Iterable[str], k: int = 8) -> list[str]:
@@ -116,24 +131,27 @@ def _verdict(failed: list[str]) -> Verdict:
 
 def gopher_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     words = text.split()
-    if not words:
+    real_words = [word for word in words if _NOT_PUNCTUATION.search(word)]
+    if not real_words:
         return Verdict(False, ("min_words",))
     t, n = THRESHOLDS, len(words)
-    lines = [line.strip() for line in text.split("\n") if line.strip()]
-    if profile.word_length == "graphemes":
-        length = sum(len(_GRAPHEME.findall(word)) for word in words)
-    else:
-        length = sum(map(len, words))
-    alpha = _ALPHA[profile.alpha_word]
+    lines = text.splitlines()
+    mean_length = sum(map(len, real_words)) / len(real_words)
+    is_alpha = _ALPHA[profile.alpha_word]
+    looked_up = map(normalise, words) if profile.fold_case else words
     checks = {
-        "min_words": n < t["min_words"],
-        "max_words": n > t["max_words"],
-        "mean_word_length": not t["min_mean_word_length"] <= length / n <= t["max_mean_word_length"],
-        "symbol_word_ratio": sum(text.count(symbol) for symbol in t["symbols"]) / n > t["max_symbol_word_ratio"],
-        "bullet_lines": sum(line.startswith(t["bullets"]) for line in lines) / len(lines) > t["max_bullet_lines"],
-        "ellipsis_lines": sum(line.endswith(("...", "…")) for line in lines) / len(lines) > t["max_ellipsis_lines"],
-        "alpha_words": sum(bool(alpha.search(word)) for word in words) / n < t["min_alpha_words"],
-        "stop_words": len(profile.stop_words.intersection(map(normalise, words))) < t["min_stop_words"],
+        "min_words": len(real_words) < t["min_words"],
+        "max_words": len(real_words) > t["max_words"],
+        "mean_word_length": not t["min_mean_word_length"] <= mean_length <= t["max_mean_word_length"],
+        "symbol_word_ratio": any(
+            sum(map(text.count, group)) / n > t["max_symbol_word_ratio"] for group in t["symbols"]
+        ),
+        "bullet_lines": sum(line.lstrip().startswith(t["bullets"]) for line in lines) / len(lines)
+        > t["max_bullet_lines"],
+        "ellipsis_lines": sum(line.rstrip().endswith(("...", "…")) for line in lines) / len(lines)
+        > t["max_ellipsis_lines"],
+        "alpha_words": sum(bool(is_alpha(word)) for word in words) / n < t["min_alpha_words"],
+        "stop_words": len(profile.stop_words.intersection(looked_up)) < t["min_stop_words"],
     }
     return _verdict([rule for rule, failed in checks.items() if failed])
 
@@ -150,15 +168,11 @@ def _duplicates(parts: list[str]) -> tuple[int, int]:
     return count, chars
 
 
-def _ngrams(words: list[str], n: int) -> Iterable[str]:
-    return (" ".join(words[i : i + n]) for i in range(len(words) - n + 1))
-
-
 def _duplicated_ngram_chars(words: list[str], n: int) -> int:
     """Characters of the n-grams seen before; a repeat is stepped over whole, so none is counted twice."""
     seen, chars, i = set(), 0, 0
     while i <= len(words) - n:
-        gram = " ".join(words[i : i + n])
+        gram = "".join(words[i : i + n])
         if gram in seen:
             chars += len(gram)
             i += n
@@ -170,12 +184,11 @@ def _duplicated_ngram_chars(words: list[str], n: int) -> int:
 
 def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     """``profile`` changes nothing here: both variants split on whitespace and the rules need no language."""
-    words = text.split()
-    if not words:
-        return Verdict(True, ())
-    t, size, stripped, failed = THRESHOLDS, len(text), text.strip(), []
-    for unit, label, separator in (("line", "line", r"\n+"), ("para", "paragraph", r"\n{2,}")):
-        parts = regex.split(separator, stripped)
+    if not text:
+        return Verdict(False, ("empty",))
+    t, size, words, failed = THRESHOLDS, len(text), text.split(), []
+    paragraphs, lines = regex.split(r"\n{2,}", text.strip()), regex.split(r"\n+", text)
+    for unit, label, parts in (("line", "line", lines), ("para", "paragraph", paragraphs)):
         count, chars = _duplicates(parts)
         if count / len(parts) > t[f"max_dup_{unit}_frac"]:
             failed.append(f"dup_{unit}_frac")
@@ -184,8 +197,8 @@ def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     for n, limit in t["top_ngrams"]:
         if len(words) < n:
             continue
-        gram, count = Counter(_ngrams(words, n)).most_common(1)[0]
-        if count > 1 and len(gram) * count / size > limit:
+        gram, count = Counter(" ".join(words[i : i + n]) for i in range(len(words) - n + 1)).most_common(1)[0]
+        if len(gram) * count / size > limit:
             failed.append(f"top_{n}gram")
     for n, limit in t["dup_ngrams"]:
         if _duplicated_ngram_chars(words, n) / size > limit:
@@ -195,25 +208,33 @@ def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
 
 def _count_sentences(line: str, profile: LangProfile) -> int:
     """Runs of terminal punctuation before a space or the line's end; a bare closing quote counts only at the end."""
-    marks = "".join(regex.escape(mark) for mark in profile.terminal_punct if mark != '"')
-    return len(regex.findall(rf'(?:[{marks}]+"*|"+$)(?=\s|$)', line))
+    marks = "".join(regex.escape(mark) for mark in profile.terminal_punct if mark not in "\"'")
+    return len(regex.findall(rf"""(?:[{marks}]+["']*|["']+$)(?=\s|$)""", line))
 
 
 def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     t = THRESHOLDS
-    lowered = text.lower()
-    failed = [rule for rule, phrase in t["c4_document_phrases"] if phrase in lowered]
-    if any(len(word) > t["c4_max_word_chars"] for word in text.split()):
-        failed.append("max_word_length")
-    sentences = 0
-    for line in text.split("\n"):
+    sentences, dropped = 0, set()
+    for line in text.splitlines():
         line = line.strip()
-        if (
-            line.endswith(profile.terminal_punct)
-            and len(line.split()) >= t["c4_min_words_per_line"]
-            and not any(phrase in line.lower() for phrase in t["c4_line_phrases"])
-        ):
+        words = line.split()
+        if any(len(word) > t["c4_max_word_chars"] for word in words):
+            continue
+        line = _CITATION.sub("", line)
+        if not line.endswith(profile.terminal_punct) or line.endswith("..."):
+            continue
+        if len(words) < t["c4_min_words_per_line"]:
+            continue
+        lowered = line.lower()
+        if "lorem ipsum" in lowered:
+            dropped.add("lorem_ipsum")
+        elif any(phrase in lowered for phrase in t["c4_line_phrases"]):
+            continue
+        elif "{" in line:
+            dropped.add("curly_bracket")
+        elif not any(phrase in lowered for phrase in t["c4_policy_phrases"]):
             sentences += _count_sentences(line, profile)
+    failed = [rule for rule in ("lorem_ipsum", "curly_bracket") if rule in dropped]
     if sentences < t["c4_min_sentences"]:
         failed.append("min_sentences")
     return _verdict(failed)

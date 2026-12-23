@@ -1,7 +1,6 @@
 """Gopher and C4 heuristics. All fixture text is written here, never taken from FLORES or a benchmark."""
 
 import pytest
-import regex
 
 from bda.filters.heuristics import (
     ENGLISH,
@@ -46,8 +45,8 @@ def test_thresholds_match_datatrove():
         "min_mean_word_length": 3,
         "max_mean_word_length": 10,
         "max_symbol_word_ratio": 0.1,
-        "symbols": ("#", "...", "…"),
-        "bullets": ("•", "‣", "◦", "⁃", "∙", "▪", "▫", "●", "-", "*"),
+        "symbols": (("#",), ("...", "…")),
+        "bullets": ("•", "-"),
         "max_bullet_lines": 0.9,
         "max_ellipsis_lines": 0.3,
         "min_alpha_words": 0.8,
@@ -61,8 +60,8 @@ def test_thresholds_match_datatrove():
         "c4_min_words_per_line": 3,
         "c4_min_sentences": 5,
         "c4_max_word_chars": 1000,
-        "c4_line_phrases": (
-            "javascript",
+        "c4_line_phrases": ("javascript",),
+        "c4_policy_phrases": (
             "terms of use",
             "privacy policy",
             "cookie policy",
@@ -70,7 +69,6 @@ def test_thresholds_match_datatrove():
             "use of cookies",
             "use cookies",
         ),
-        "c4_document_phrases": (("lorem_ipsum", "lorem ipsum"), ("curly_bracket", "{")),
     }
 
 
@@ -86,14 +84,13 @@ def test_stop_word_rule_drops_hindi_under_english():
     assert "stop_words" not in gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).failed
 
 
-@pytest.mark.xfail(strict=True, reason="natural Hindi averages under 3 grapheme clusters a word, below the minimum")
 def test_hindi_is_kept_under_script_aware():
-    assert gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).keep
+    assert gopher_quality(HINDI, script_aware("hi", HINDI_STOP)) == Verdict(True, ())
 
 
-def test_grapheme_minimum_rejects_natural_hindi():
-    """Pins the consequence of measuring the 3-10 bounds, set for English characters, in grapheme clusters."""
-    assert gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).failed == ("mean_word_length",)
+def test_bengali_is_kept_under_script_aware():
+    text = "\n".join(BENGALI * 2)
+    assert gopher_quality(text, script_aware("bn", ["আমাদের", "মাঠে"])) == Verdict(True, ())
 
 
 def test_c4_danda_lines():
@@ -117,38 +114,75 @@ def test_c4_sentence_boundaries():
 
 @pytest.mark.parametrize(
     "bad",
-    ["Please enable javascript to read this page.", "Read our privacy policy before you go.", "Short line.", "No end"],
+    [
+        "Please enable javascript to read this page.",
+        "Read our privacy policy before you go.",
+        "Short line.",
+        "This line has no end",
+        "This line only trails off...",
+        "y" * 1001 + " is a long word.",
+    ],
+    ids=["javascript", "policy", "two-words", "no-punctuation", "ellipsis", "long-word"],
 )
 def test_c4_drops_lines(bad):
     lines = ENGLISH_DOC.split("\n")[:4]
-    text = "\n".join([*lines, bad])
-    assert c4_quality(text).failed == ("min_sentences",)
+    assert c4_quality("\n".join([*lines, bad])).failed == ("min_sentences",)
+    # only the line goes: five good lines around it are still a document
+    assert c4_quality(f"{ENGLISH_DOC}\n{bad}") == Verdict(True, ())
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["They call the place 'home'", "The river floods every year.[12]", "It was built long ago.[citation needed]"],
+)
+def test_c4_keeps_single_quote_and_cited_lines(line):
+    assert c4_quality("\n".join([*ENGLISH_DOC.split("\n")[:4], line])) == Verdict(True, ())
 
 
 @pytest.mark.parametrize(
     ("extra", "rule"),
-    [
-        ("Lorem Ipsum dolor sit.", "lorem_ipsum"),
-        ("function () { return }", "curly_bracket"),
-        ("x" * 1001, "max_word_length"),
-    ],
+    [("Lorem Ipsum dolor sit.", "lorem_ipsum"), ("function () { return }.", "curly_bracket")],
 )
 def test_c4_document_rules(extra, rule):
     assert c4_quality(f"{ENGLISH_DOC}\n{extra}").failed == (rule,)
 
 
-def test_word_length_graphemes():
-    word = "വിദ്യാർത്ഥികളെ"
-    assert (len(word), len(regex.findall(r"\X", word))) == (14, 6)
+@pytest.mark.parametrize("unseen", ["lorem ipsum", "{ a bare brace }", "Run this javascript { now }."])
+def test_c4_document_rules_see_only_surviving_lines(unseen):
+    assert c4_quality(f"{ENGLISH_DOC}\n{unseen}") == Verdict(True, ())
+
+
+def test_word_length_is_code_points_in_both_variants():
+    word = "വിദ്യാർത്ഥികളെ"  # 14 code points, 6 grapheme clusters
+    assert len(word) == 14
     text = " ".join([word] * 60)
-    assert "mean_word_length" in gopher_quality(text, ENGLISH).failed
-    assert "mean_word_length" not in gopher_quality(text, script_aware("ml", ["ഒരു", "ഈ"])).failed
+    for profile in (ENGLISH, script_aware("ml", ["ഒരു", "ഈ"])):
+        assert "mean_word_length" in gopher_quality(text, profile).failed
 
 
-def test_alpha_word_rule_by_profile():
-    text = " ".join(["भारत"] * 60)
-    assert "alpha_words" in gopher_quality(text, ENGLISH).failed
-    assert "alpha_words" not in gopher_quality(text, script_aware("hi", HINDI_STOP)).failed
+def test_alpha_words_are_any_script_in_both_variants():
+    profiles = (ENGLISH, script_aware("hi", HINDI_STOP))
+    for profile in profiles:
+        assert "alpha_words" not in gopher_quality(" ".join(["भारत"] * 60), profile).failed
+        assert "alpha_words" in gopher_quality(" ".join(["2024"] * 60), profile).failed
+
+
+def test_stop_words_are_case_sensitive_only_under_english():
+    text = " ".join(["The", "And", "river"] * 20)
+    assert "stop_words" in gopher_quality(text, ENGLISH).failed
+    assert "stop_words" not in gopher_quality(text, script_aware("en", ["the", "and"])).failed
+
+
+def test_punctuation_only_tokens_are_not_words():
+    assert gopher_quality("the and " * 24 + "- " * 100).failed[0] == "min_words"
+    assert "mean_word_length" not in gopher_quality("the and " * 30 + "| " * 60).failed
+    assert gopher_quality("- - | ... ।") == Verdict(False, ("min_words",))
+
+
+def test_hashes_and_ellipses_are_counted_apart():
+    words = " ".join(["the", "and", "river", "boat"] * 25)
+    assert "symbol_word_ratio" not in gopher_quality(words + " #" * 8 + " ..." * 8).failed
+    assert "symbol_word_ratio" in gopher_quality(words + " …" * 12).failed
 
 
 @pytest.mark.parametrize(
@@ -164,6 +198,12 @@ def test_gopher_quality_line_and_word_rules(text, rule):
     assert rule in gopher_quality(text).failed
 
 
+def test_only_two_bullet_marks_and_blank_lines_count():
+    lines = ENGLISH_DOC.split("\n")
+    assert "bullet_lines" not in gopher_quality("\n".join(f"* {line}" for line in lines)).failed
+    assert "bullet_lines" not in gopher_quality("\n\n".join(f"• {line}" for line in lines)).failed
+
+
 def test_word_count_bounds():
     assert gopher_quality("the and " * 24).failed == ("min_words",)
     assert "min_words" not in gopher_quality("the and " * 25).failed
@@ -176,14 +216,12 @@ def _ten_lines(copies):
 
 
 def test_repetition_flags_duplicated_lines():
+    """The plan's example, 4 identical lines of 10, is 3 copies after the first: 0.3, which is not above the limit.
+
+    datatrove counts duplicates this way (gopher_repetition_filter.py:35-46), so the fixture that fails has 5.
+    """
     assert "dup_line_frac" in gopher_repetition(_ten_lines(5)).failed
-    # 4 copies are 3 duplicates of the first: 0.3, which is not above the limit
     assert "dup_line_frac" not in gopher_repetition(_ten_lines(4)).failed
-
-
-@pytest.mark.xfail(strict=True, reason="only the copies after the first count as duplicates: 3 of 10 is not above 0.3")
-def test_repetition_flags_four_identical_of_ten_lines():
-    assert "dup_line_frac" in gopher_repetition(_ten_lines(4)).failed
 
 
 def test_repetition_flags_paragraphs_and_ngrams():
@@ -194,8 +232,26 @@ def test_repetition_flags_paragraphs_and_ngrams():
     assert set(gopher_repetition("buy now " * 30).failed) >= {"top_2gram", "top_3gram", "top_4gram"}
 
 
-def test_a_single_occurrence_is_not_a_top_ngram():
-    assert gopher_repetition("alpha beta gamma delta") == Verdict(True, ())
+def test_top_ngram_needs_no_repeat():
+    # as datatrove: in a very short text the commonest n-gram is a large share even if it occurs once
+    assert "top_4gram" in gopher_repetition("alpha beta gamma delta").failed
+
+
+def test_repetition_drops_only_the_empty_string():
+    assert gopher_repetition("") == Verdict(False, ("empty",))
+    assert gopher_repetition("   \n") == Verdict(True, ())
+
+
+def test_line_duplicates_include_the_blank_ends():
+    # lines are split from the unstripped text, so a leading and a trailing newline give two equal empty lines
+    assert "dup_line_frac" in gopher_repetition("\none two three\n").failed
+
+
+def test_duplicated_ngram_characters_leave_out_spaces():
+    # the repeat of "a b c d e" is 5 characters joined without spaces: 5 of 40 is under 0.15, with spaces 9 is over
+    text = "a b c d e a b c d e " + "z" * 20
+    assert len(text) == 40
+    assert "dup_5gram" not in gopher_repetition(text).failed
 
 
 @pytest.mark.parametrize(
