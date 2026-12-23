@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (atlas, tokenizer), with the E1 source audits still partial; M3–M7 planned (see the board).
+Status: M0–M2 done (atlas, tokenizer), M3–M7 planned (see the board).
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -71,13 +71,14 @@ comes from xLAM. [E4 notes](experiments/E4/NOTES.md) · [decision](experiments/E
 
 *Fertility is still falling at the largest size tried; no size is marked, because none passes the rule.*
 
-### 4. The first source audits find what exact deduplication misses (partial)
+### 4. The source audits find what exact deduplication misses
 
-**Partial: 104 of 141 (source, language) pairs are audited, all under older audit definitions (marked ‡), and a resume
-is running.** In the sampled Gujarati Wikipedia, 53% of articles are near duplicates of an earlier one, against 0.2%
-exact duplicates. The translated Sangraha set has a lower type-token ratio than every human source compared in 11 of 12
-languages, and lower unigram entropy in 11 of 12 (the sources are not topic-matched, so genre is mixed in). Verbatim
-benchmark overlap is at most 0.21% of documents. [E1 notes](experiments/E1/NOTES.md) ·
+**138 of 141 (source, language) pairs are audited, from 30 of 32 sampleable sources (2.55B characters, 20M characters
+per pair); 3 failed and are listed in the notes.** In the sampled Gujarati Wikipedia, 53% of articles are near
+duplicates of an earlier one, against 0.2% exact duplicates. The translated Sangraha set has a lower type-token ratio
+than every human source compared in 11 of 12 languages, and lower unigram entropy in 11 of 12 (the sources are not
+topic-matched, so genre is mixed in). Verbatim benchmark overlap is highest in `kanoongpt-legal-documents`: 6 of 407
+documents (1.47%) share a 13-gram with MILU-1.5, not yet checked by hand. [E1 notes](experiments/E1/NOTES.md) ·
 [per-pair results](experiments/E1/results/summary.csv)
 
 <picture>
