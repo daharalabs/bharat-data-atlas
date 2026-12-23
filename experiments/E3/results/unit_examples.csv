@@ -1,0 +1,6 @@
+example,text,lexer,words,lexemes,tokens,tokenizer,revision,tag
+spacing,total=sum(prices[0:n]),python,1,11,8,o200k,tiktoken-0.14.0,measured
+spacing,total = sum( prices[ 0 : n ] ),python,9,11,12,o200k,tiktoken-0.14.0,measured
+json,"{""city"":""Pune"",""days"":3}",json,1,9,10,o200k,tiktoken-0.14.0,measured
+include,#include <iostream>,cpp,2,3,4,o200k,tiktoken-0.14.0,measured
+comment,# a long comment that says many things about the code,python,11,1,11,o200k,tiktoken-0.14.0,measured

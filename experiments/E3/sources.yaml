@@ -1,0 +1,92 @@
+# E3 samples. Revisions are pinned, so a later run draws the same documents.
+seed: 1234
+
+code:
+  id: github-code-clean
+  hf_id: codeparrot/github-code-clean
+  revision: c48d40f9e70f0196f8236901ee35807f7d6c44c0
+  split: train
+  field: code
+  unit: code
+  docs_per_language: 500
+  max_row_groups: 120 # one from each file, about 27 MB each; stops as soon as every language has enough
+  # The licence is GitHub's repository-level licence, repeated on each file and unverified per file.
+  # Copyleft and weak copyleft are left out. The StarCoder-style quality filters are FILTERS in bda/tokenizer/e3.py.
+  licences_kept: [mit, apache-2.0, bsd-2-clause, bsd-3-clause, isc, cc0-1.0, unlicense]
+  languages: # name is the dataset's `language` value, lexer the pygments name
+    python: {name: Python, lexer: python}
+    javascript: {name: JavaScript, lexer: javascript}
+    typescript: {name: TypeScript, lexer: typescript}
+    java: {name: Java, lexer: java}
+    go: {name: GO, lexer: go}
+    rust: {name: Rust, lexer: rust}
+    cpp: {name: C++, lexer: cpp}
+    sql: {name: SQL, lexer: sql}
+
+math:
+  id: finemath
+  name: FineMath
+  url: https://huggingface.co/datasets/HuggingFaceTB/finemath
+  hf_id: HuggingFaceTB/finemath
+  revision: e92b25a616738fe95dc186b64dfb19f9c8525594
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  reason: Filtered maths web text.
+  config: finemath-4plus
+  split: train
+  field: text
+  unit: latex
+  docs: 2000
+
+science:
+  id: pes2o
+  name: peS2o v2
+  url: https://huggingface.co/datasets/allenai/peS2o
+  hf_id: allenai/peS2o
+  revision: 636a503e44a3ca1b58e01fb61eab0825cd574de0
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  reason: Scientific papers.
+  config: null
+  split: train
+  data_files: data/v2/train-*.json.gz # v2 is the version the dataset card calls latest
+  field: text
+  unit: word
+  docs: 2000
+
+agentic:
+  id: xlam-60k
+  hf_id: Salesforce/xlam-function-calling-60k # gated (automatic): accept the terms and set HF_TOKEN
+  revision: 26d14ebfe18b1f7b524bd39b404b50af5dc97866
+  file: xlam_function_calling_60k.json
+  docs: 2000
+  parts:
+    query: {fields: [query], unit: word}
+    calls: {fields: [tools, answers], unit: json}
+
+# Evaluation sets: tokens per character only. Never written under data/, never committed, never trained on.
+eval:
+  humaneval:
+    hf_id: openai/openai_humaneval
+    revision: 7dce6050a7d6d172f3cc5c32aa97f52fa1a2e544
+    file: openai_humaneval/test-00000-of-00001.parquet
+    fields: [prompt, canonical_solution]
+  mbpp:
+    hf_id: google-research-datasets/mbpp
+    revision: 4bb6404fdc6cacfda99d4ac4205087b89d32030c
+    file: sanitized/test-00000-of-00001.parquet
+    fields: [code]
+  gsm8k:
+    hf_id: openai/gsm8k
+    revision: 740312add88f781978c0658806c59bc2815b9866
+    file: main/test-00000-of-00001.parquet
+    fields: [question, answer]
+    join: "\n"
+  gsm8k-train: # the lab's GSM8K row is the train split; measured to check this run against it
+    hf_id: openai/gsm8k
+    revision: 740312add88f781978c0658806c59bc2815b9866
+    file: main/train-00000-of-00001.parquet
+    fields: [question, answer]
+    join: "\n"

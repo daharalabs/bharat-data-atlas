@@ -1,0 +1,61 @@
+name: Data source
+description: Propose or update an entry in the source atlas
+title: "Source: "
+labels: ["source"]
+body:
+  - type: input
+    id: id
+    attributes:
+      label: id
+      description: Short unique slug, as used in atlas/sources.yaml.
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: URL
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence
+      description: SPDX id, or LicenseRef-<slug> if there is none.
+    validations:
+      required: true
+  - type: dropdown
+    id: gated
+    attributes:
+      label: Gated
+      options: ["no", "auto", "manual"]
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Human / synthetic
+      options: ["human", "synthetic", "mixed", "ocr", "translated"]
+    validations:
+      required: true
+  - type: dropdown
+    id: stages
+    attributes:
+      label: Stages
+      multiple: true
+      options: ["PT", "MID", "SFT", "PREF", "RL", "EVAL"]
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: Status
+      options: ["green", "amber", "red", "hold"]
+    validations:
+      required: true
+  - type: textarea
+    id: reason
+    attributes:
+      label: Reason
+      description: Why this status, with links to the licence or terms.
+    validations:
+      required: true

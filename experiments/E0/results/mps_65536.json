@@ -1,0 +1,15 @@
+{
+ "tok_per_s": 8840.673903309933,
+ "peak_mem_bytes": 10889134080,
+ "params": {
+  "total": 58466816,
+  "embedding": 33554432,
+  "non_embedding": 24912384
+ },
+ "device": "mps",
+ "vocab": 65536,
+ "torch": "2.16.0",
+ "rows": 16,
+ "seq_len": 1024,
+ "steps": 60
+}
