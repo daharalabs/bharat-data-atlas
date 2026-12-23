@@ -1,6 +1,9 @@
+import huggingface_hub
 import pytest
 
-from bda.audit.contam import NgramIndex
+from bda.audit import contam
+from bda.audit.contam import NgramIndex, build_index, missing_sets
+from bda.tokenizer.flores import LANGS
 
 CANARY = "3f2b9c1e-7d4a-4bbb-8ccc-123456789abc"
 SENTENCE = f"the secret canary {CANARY} must never appear in any training corpus we build"
@@ -48,3 +51,42 @@ def test_save_and_load_keep_hits_and_store_no_text(tmp_path):
 def test_unknown_kind():
     with pytest.raises(ValueError, match="poem"):
         NgramIndex().add(SENTENCE, "poem")
+
+
+def test_a_benchmark_that_cannot_be_loaded_is_recorded_as_not_indexed(tmp_path, monkeypatch):
+    class GatedRepoError(Exception):
+        pass
+
+    def refuse(*args, **kwargs):
+        raise GatedRepoError("token and path must not be recorded")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", refuse)
+    monkeypatch.setattr(contam, "BENCHMARKS", {"MBPP": ("org/mbpp", "0" * 40, ["x.parquet"])})
+    devtest = tmp_path / "flores200_dataset" / "devtest"
+    devtest.mkdir(parents=True)
+    for code in LANGS:
+        (devtest / f"{code}.devtest").write_text(SENTENCE + "\n", encoding="utf-8")
+    index, record = build_index(tmp_path / "cache", tmp_path)
+    assert record["MBPP"]["not indexed"] == "GatedRepoError"
+    assert index.not_indexed == {"MBPP": "GatedRepoError"}
+    assert missing_sets(index) == ["MBPP"]
+    index.save(tmp_path / "index.pkl")
+    assert NgramIndex.load(tmp_path / "index.pkl").not_indexed == {"MBPP": "GatedRepoError"}
+
+
+def test_missing_sets_lists_what_an_index_lacks(monkeypatch):
+    monkeypatch.setattr(contam, "BENCHMARKS", {"MBPP": None, "HumanEval": None})
+    index = NgramIndex()
+    index.add(SENTENCE, "prose", name="MBPP")
+    index.add(SENTENCE, "prose", name="FLORES-200 devtest")
+    assert missing_sets(index) == ["HumanEval"]
+
+
+def test_build_is_skipped_only_when_every_set_is_there(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(contam, "BENCHMARKS", {})
+    index = NgramIndex()
+    index.add(SENTENCE, "prose", name="FLORES-200 devtest")
+    index.save(tmp_path / "index.pkl")
+    monkeypatch.setattr(contam, "build_index", lambda *a: pytest.fail("rebuilt a complete index"))
+    contam.main(["--out", str(tmp_path / "index.pkl"), "--if-incomplete"])
+    assert "complete" in capsys.readouterr().out

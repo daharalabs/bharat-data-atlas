@@ -93,3 +93,11 @@ def test_cli_keeps_measured_audits(tmp_path):
     audits.write_text('{"alpha": {"docs": 7}}', encoding="utf-8")
     assert main(["--registry", str(registry), "--out", str(tmp_path / "cards")]) == 0
     assert "| docs | 7 |" in (tmp_path / "cards" / "alpha.md").read_text(encoding="utf-8")
+
+
+def test_card_flags_a_sample_drawn_with_the_older_reader():
+    measured = {"docs": 1, "manifest_sha256": "ab" * 32}
+    old = {"languages": {"hi": {**measured, "reader": "datasets text loader (older reader)"}}}
+    new = {"languages": {"hi": {**measured, "reader": "text-lines/1"}}}
+    assert "Sampled with an older text reader (hi)" in render_card(SOURCE, old)
+    assert "older text reader" not in render_card(SOURCE, new)

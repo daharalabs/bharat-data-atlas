@@ -19,8 +19,9 @@ _P = (
     (2, 7, 9, 3, 8, 0, 6, 4, 1, 5), (7, 0, 4, 6, 9, 1, 3, 2, 5, 8),
 )
 
-# 12 digits, plain or 4-4-4 with one kind of separator, and not part of a longer run of digit groups
-_AADHAAR = re.compile(r"(?<![0-9])(?<![0-9][ -])([0-9]{4})([ -]?)([0-9]{4})\2([0-9]{4})(?![ -]?[0-9])")
+# 12 digits, the first 2-9 (UIDAI issues none starting 0 or 1), plain or 4-4-4 with one kind of separator, and not part
+# of a longer run of digit groups
+_AADHAAR = re.compile(r"(?<![0-9])(?<![0-9][ -])([2-9][0-9]{3})([ -]?)([0-9]{4})\2([0-9]{4})(?![ -]?[0-9])")
 _PAN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{5}[0-9]{4}[A-Z](?![A-Za-z0-9])")
 _MOBILE = re.compile(r"(?<![0-9])(?:\+91[\s-]?)?[6-9][0-9]{9}(?![0-9])")
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}")

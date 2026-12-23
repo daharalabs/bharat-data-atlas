@@ -48,3 +48,9 @@ def test_no_false_hits_on_near_misses():
     assert pii_hits("abcde1234f XABCDE1234F 1234567890 98765432100 a@b @example.com") == {
         "aadhaar": 0, "pan": 0, "mobile": 0, "email": 0
     }
+
+
+def test_aadhaar_never_starts_with_0_or_1():
+    assert pii_hits(with_check_digit("12345678901"))["aadhaar"] == 0
+    assert pii_hits(with_check_digit("02345678901"))["aadhaar"] == 0
+    assert pii_hits(with_check_digit("92345678901"))["aadhaar"] == 1

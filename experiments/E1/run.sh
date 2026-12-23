@@ -5,7 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 PYTHON=${PYTHON:-.venv/bin/python}
 [ -f data/flores200/flores200_dataset.tar.gz ] || "$PYTHON" -c "from pathlib import Path; from bda.tokenizer.flores import fetch_flores; fetch_flores(Path('data/flores200'))"
-[ -f data/bench_index.pkl ] || "$PYTHON" -m bda.audit.contam
+# builds the index, or rebuilds it while a benchmark is missing from it
+"$PYTHON" -m bda.audit.contam --if-incomplete
 "$PYTHON" -m bda.audit.run "$@"
 "$PYTHON" -m bda.atlas.cards --registry atlas/sources.yaml --out atlas/cards
 "$PYTHON" -m bda.figures.atlas_map
+"$PYTHON" -m bda.audit.run --tables

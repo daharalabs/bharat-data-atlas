@@ -9,6 +9,9 @@ Sampling is deterministic but not uniform over the split. ``.shuffle`` of ``data
 passes them through a 10,000-row buffer (``SHUFFLE_BUFFER``). A sample much smaller than the split therefore comes from
 the starts of a few files. The groups are read on Python threads that ``datasets`` starts.
 
+The manifest's ``reader`` names what decoded the rows (``parquet-rows/1``, ``text-lines/1`` or ``datasets-<version>``);
+the number goes up when a change could make the same settings draw different documents.
+
 ``lang_values`` maps our language code to the value the dataset's ``lang_field`` uses (``hi`` to ``Hindi``), and
 ``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it.
 
@@ -28,6 +31,7 @@ from datetime import UTC, datetime
 from itertools import batched
 from pathlib import Path
 
+import datasets
 import fsspec
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -73,8 +77,9 @@ def _text_rows(paths: list[str]) -> Iterator[dict]:
 
 def _open_stream(
     src: Source, config: str | None, split: str, columns: tuple[str, ...]
-) -> tuple[IterableDataset, str | None, list[str]]:
-    """Return the stream, the repo commit it is pinned to (None if nothing comes from the repo) and its files."""
+) -> tuple[IterableDataset, str | None, list[str], str]:
+    """Return the stream, the repo commit it is pinned to (None if nothing comes from the repo), its files and the
+    name of the reader that decodes them."""
     data_files = src.sample.get("data_files")
     entries = [data_files] if isinstance(data_files, str) else list(data_files or [])
     revision = None
@@ -92,12 +97,12 @@ def _open_stream(
         files = [file.removeprefix(root) for file in builder.config.data_files[split]]
     if isinstance(builder.config, TextConfig):
         kwargs = {"paths": list(builder.config.data_files[split])}
-        return IterableDataset.from_generator(_text_rows, gen_kwargs=kwargs), revision, files
+        return IterableDataset.from_generator(_text_rows, gen_kwargs=kwargs), revision, files, "text-lines/1"
     if isinstance(builder.config, ParquetConfig):
         # the file list is what .shuffle() reorders; a tuple is passed through whole
         kwargs = {"paths": list(builder.config.data_files[split]), "columns": columns}
-        return IterableDataset.from_generator(_parquet_rows, gen_kwargs=kwargs), revision, files
-    return builder.as_streaming_dataset(split=split), revision, files
+        return IterableDataset.from_generator(_parquet_rows, gen_kwargs=kwargs), revision, files, "parquet-rows/1"
+    return builder.as_streaming_dataset(split=split), revision, files, f"datasets-{datasets.__version__}"
 
 
 def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]:
@@ -193,7 +198,7 @@ def sample_source(
     try:
         try:
             columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
-            stream, revision, files = _open_stream(src, config, split, columns)
+            stream, revision, files, reader = _open_stream(src, config, split, columns)
             if lang_field:
                 value = src.sample.get("lang_values", {}).get(lang, lang)
                 stream = stream.filter(lambda row: row[lang_field] == value)
@@ -212,6 +217,7 @@ def sample_source(
             "hf_id": src.hf_id,
             "revision": revision,
             "files": files,
+            "reader": reader,
             "config": config,
             "split": split,
             "lang": lang,

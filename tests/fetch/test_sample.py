@@ -23,7 +23,7 @@ from bda.fetch.sample import read_sample, sample_source
 
 COLUMNS = ["doc_id", "text", "source_id", "lang"]
 MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "config", "split", "lang", "max_chars", "max_docs"}
-MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc", "shuffle_buffer"}
+MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc", "shuffle_buffer", "reader"}
 REV = "0123456789abcdef0123456789abcdef01234567"
 TEXTS = [f"document number {i:03d}" for i in range(200)]
 
@@ -294,7 +294,7 @@ def failing_stream(monkeypatch):
         raise ConnectionError("network dropped")
 
     stream = datasets.IterableDataset.from_generator(rows)
-    monkeypatch.setattr(sampler, "_open_stream", lambda src, config, split, columns: (stream, REV, []))
+    monkeypatch.setattr(sampler, "_open_stream", lambda src, config, split, columns: (stream, REV, [], "datasets"))
     monkeypatch.setattr(sampler, "SHUFFLE_BUFFER", 10)  # so that rows reach the file before the failure
 
 
@@ -440,5 +440,10 @@ def test_text_files_with_bytes_that_are_not_utf8_are_still_read(tmp_path, monkey
     monkeypatch.setattr(sampler, "load_dataset_builder",
                         lambda *args, **kwargs: real("text", data_files={"train": [str(path)]}))
     src = make({"config": None, "split": "train", "text_field": "text", "revision": REV})
-    texts = read_sample(sample_source(src, tmp_path / "out")).column("text").to_pylist()
-    assert sorted(texts) == ["bad \ufffd byte", "first line", "last line"]
+    out = sample_source(src, tmp_path / "out")
+    assert sorted(read_sample(out).column("text").to_pylist()) == ["bad \ufffd byte", "first line", "last line"]
+    assert manifest_of(out)["reader"] == "text-lines/1"
+
+
+def test_manifest_names_the_reader_of_parquet_rows(tmp_path, no_hub):
+    assert manifest_of(sample_source(local(tmp_path), tmp_path / "out"))["reader"] == "parquet-rows/1"

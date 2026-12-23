@@ -27,6 +27,8 @@ from bda.audit.contam import NgramIndex
 from bda.audit.dup import exact_dup_rate, near_dup_flags
 from bda.audit.pii import pii_hits
 from bda.audit.script import script_counts
+from bda.audit.tables import render, write_notes
+from bda.audit.text import words
 from bda.audit.translationese import WINDOW, translationese_signals
 from bda.fetch.sample import read_sample, sample_source
 
@@ -38,6 +40,11 @@ SCRIPT_OF = {
     "en": "Latin",
 }
 MAX_CHARS = 20_000_000
+# raised when a measure's definition changes, so that a resumed run audits the finished samples again
+# 2: the Aadhaar pattern starts 2-9; the lexical window counts words, not whitespace tokens
+AUDIT_VERSION = 2
+# samples of plain-text files drawn before manifests named their reader
+OLD_TEXT_READER = "datasets text loader (older reader)"
 # rows held for shuffling, lowered where one row is tens of kilobytes or more
 SHUFFLE_BUFFERS = {"sansad-debates": 1_000, "opencodereasoning-2": 1_000, "kanoongpt-legal-documents": 1_000}
 # sampled first, so that a run cut short has them
@@ -78,9 +85,9 @@ def audit_sample(path: Path, src: Source, benchmarks: NgramIndex) -> dict:
             bench.update(found)
         if window_words < WINDOW:
             window.append(text)
-            window_words += len(text.split())
+            window_words += len(words(text))
     flags = near_dup_flags(texts)
-    signals = translationese_signals("\n".join(window))
+    signals = translationese_signals("\n".join(window), max_words=WINDOW)
     total = sum(scripts.values())
     types = ("aadhaar", "pan", "mobile", "email")
 
@@ -100,8 +107,12 @@ def audit_sample(path: Path, src: Source, benchmarks: NgramIndex) -> dict:
         # characters left after near duplicates (exact ones included) and documents with a benchmark hit
         "clean_chars": sum(len(t) for t, dup, bad in zip(texts, flags, contaminated, strict=True) if not (dup or bad)),
         "manifest_sha256": manifest["sha256"], "revision": manifest["revision"],
-        "sample_date": manifest["created_utc"][:10],
+        "sample_date": manifest["created_utc"][:10], "max_chars": manifest["max_chars"], "audit_version": AUDIT_VERSION,
     }
+    if "reader" in manifest:
+        audit["reader"] = manifest["reader"]
+    if benchmarks.not_indexed:
+        audit["benchmarks_not_indexed"] = [f"{n}: not indexed: {why}" for n, why in benchmarks.not_indexed.items()]
     return audit
 
 
@@ -116,11 +127,17 @@ def _write_json(path: Path, value: object) -> None:
     tmp.replace(path)
 
 
-def _same_settings(manifest: Path, src: Source, max_chars: int) -> bool:
-    """Whether the sample on disk was drawn with this cap and, if the registry pins one, this revision."""
-    record = json.loads(manifest.read_text(encoding="utf-8"))
+def _same_settings(path: Path, src: Source, max_chars: int) -> bool:
+    """Whether a manifest or a result records this cap and, if the registry pins one, this revision."""
+    record = json.loads(path.read_text(encoding="utf-8"))
     pinned = src.sample.get("revision")
-    return record["max_chars"] == max_chars and (pinned is None or record["revision"] == pinned)
+    return record.get("max_chars") == max_chars and (pinned is None or record.get("revision") == pinned)
+
+
+def _is_current(done: Path, src: Source, max_chars: int) -> bool:
+    """Whether a finished result can stand: same sample settings and the same definitions of the measures."""
+    version = json.loads(done.read_text(encoding="utf-8")).get("audit_version")
+    return version == AUDIT_VERSION and _same_settings(done, src, max_chars)
 
 
 def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
@@ -151,7 +168,7 @@ def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
 def _spawn(src: Source, lang: str | None, args: argparse.Namespace, deadline: float) -> None:
     stem = _stem(src.id, lang)
     done, failed = args.work / "audit" / f"{stem}.json", args.work / "failed" / f"{stem}.json"
-    if done.exists():
+    if done.exists() and _is_current(done, src, args.max_chars):
         return
     log = args.work / "logs" / f"{stem}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
@@ -161,6 +178,8 @@ def _spawn(src: Source, lang: str | None, args: argparse.Namespace, deadline: fl
     for attempt in range(1, args.attempts + 1):
         if time.monotonic() > deadline:
             return
+        if attempt == 1 and done.exists():  # stale: set it aside, so that only a new result counts as done
+            done.replace(done.with_name(f"{stem}.stale.json"))
         print(f"[{datetime.now():%H:%M:%S}] start {stem} (attempt {attempt})", flush=True)
         with log.open("a", encoding="utf-8") as handle:
             try:
@@ -179,40 +198,74 @@ def _spawn(src: Source, lang: str | None, args: argparse.Namespace, deadline: fl
         time.sleep(20 * attempt)
 
 
+def _entry(done: Path, manifest_path: Path) -> dict:
+    """A finished result as it goes into ``audits.json``."""
+    audit = json.loads(done.read_text(encoding="utf-8"))
+    audit.pop("lang")
+    if audit.pop("expected_script") is None:
+        audit.pop("script_purity", None)
+    else:
+        audit.pop("top_scripts", None)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+    if "max_chars" in manifest:
+        audit.setdefault("max_chars", manifest["max_chars"])
+    reader = manifest.get("reader")
+    if not reader and manifest.get("files") and all(f.endswith(".txt") for f in manifest["files"]):
+        reader = OLD_TEXT_READER
+    if reader:
+        audit.setdefault("reader", reader)
+    return audit
+
+
 def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
-    """Write ``audits.json`` and copy the manifests from what is under ``--work``."""
+    """Merge what is under ``--work`` into ``audits.json`` and copy the manifests of new results.
+
+    A measurement already in ``audits.json`` stays unless ``--work`` has a new result for that (source, language), so
+    collating on a fresh clone, or after clearing ``data/``, loses nothing.
+    """
     hardware = f"{_cpu()}, macOS" if sys.platform == "darwin" else platform.machine()
     manifests = args.results / "manifests"
     manifests.mkdir(parents=True, exist_ok=True)
+    previous_path = args.results / "audits.json"
+    previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.exists() else {}
+    planned = {s.id: s for s in sources if s.sample is not None and s.status in ("green", "amber")}
     audits = {}
-    for src in sources:
-        if src.sample is None or src.status not in ("green", "amber"):
-            continue
-        languages, dates = {}, set()
-        for lang in plan_pairs(src):
-            stem = _stem(src.id, lang)
-            done, failed = args.work / "audit" / f"{stem}.json", args.work / "failed" / f"{stem}.json"
-            key = lang or ("en" if src.languages == ("en",) else "all")
-            if done.exists():
-                audit = json.loads(done.read_text(encoding="utf-8"))
-                audit.pop("lang")
-                if audit.pop("expected_script") is None:
-                    audit.pop("script_purity")
-                else:
-                    audit.pop("top_scripts")
-                dates.add(audit["sample_date"])
-                languages[key] = audit
-                shutil.copyfile(args.work / "samples" / f"{stem}.manifest.json", manifests / f"{stem}.manifest.json")
-            elif failed.exists():
+    for source_id in dict.fromkeys([*planned, *previous]):
+        src, old = planned.get(source_id), previous.get(source_id)
+        old_languages = old["languages"] if old else {}
+        stems = {}
+        if src:
+            stems = {lang or ("en" if src.languages == ("en",) else "all"): _stem(src.id, lang) for lang in plan_pairs(src)}
+        languages, new = {}, False
+        for key in dict.fromkeys([*stems, *old_languages]):
+            stem, kept = stems.get(key), old_languages.get(key)
+            done = args.work / "audit" / f"{stem}.json"
+            failed = args.work / "failed" / f"{stem}.json"
+            if stem and done.exists():
+                manifest = args.work / "samples" / f"{stem}.manifest.json"
+                languages[key] = _entry(done, manifest)
+                new = True
+                if manifest.exists():
+                    shutil.copyfile(manifest, manifests / manifest.name)
+            elif kept and "not sampled" not in kept:
+                languages[key] = kept
+            elif stem and failed.exists():
                 languages[key] = json.loads(failed.read_text(encoding="utf-8"))
             else:
-                languages[key] = {"not sampled": "pending: not reached in this run"}
-        setup = (
-            f"Setup: E1 audit (tag: measured). Data: at most {args.max_chars / 1e6:g}M characters per language from "
-            f"`{src.hf_id}`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: {hardware}. "
-            f"Date: {', '.join(sorted(dates)) or 'not sampled'}."
-        )
-        audits[src.id] = {"setup": setup, "origin": src.origin, "status": src.status, "languages": languages}
+                languages[key] = kept or {"not sampled": "pending: not reached in this run"}
+        if old and not new:  # nothing measured here: the old line still says where the numbers came from
+            setup = old["setup"]
+        else:
+            measured = [a for a in languages.values() if "not sampled" not in a]
+            caps = sorted({a.get("max_chars", args.max_chars) for a in measured}) or [args.max_chars]
+            dates = sorted({a["sample_date"] for a in measured})
+            setup = (
+                f"Setup: E1 audit (tag: measured). Data: at most {' or '.join(f'{c / 1e6:g}M' for c in caps)} "
+                f"characters per language from `{src.hf_id}`, manifests in `experiments/E1/results/manifests/`. "
+                f"Tokenizer: none. Hardware: {hardware}. Date: {', '.join(dates) or 'not sampled'}."
+            )
+        origin, status = (src.origin, src.status) if src else (old["origin"], old["status"])
+        audits[source_id] = {"setup": setup, "origin": origin, "status": status, "languages": languages}
     _write_json(args.results / "audits.json", audits)
     _write_summary(args.results / "summary.csv", audits)
     return audits
@@ -259,6 +312,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--hours", type=float, default=6.0, help="start no new pair after this long")
     parser.add_argument("--only", nargs="*", help="source ids")
     parser.add_argument("--collate", action="store_true", help="only rewrite audits.json from what is under --work")
+    parser.add_argument("--tables", action="store_true", help="only rewrite the tables in NOTES.md from audits.json")
     parser.add_argument("--one", help=argparse.SUPPRESS)
     parser.add_argument("--lang", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -270,6 +324,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.one:
         src = next(s for s in sources if s.id == args.one)
         return run_one(src, None if args.lang == "-" else args.lang, args)
+    if args.tables:
+        audits = json.loads((args.results / "audits.json").read_text(encoding="utf-8"))
+        notes = args.results.parent / "NOTES.md"
+        write_notes(notes, render(audits, sources))
+        print(f"rewrote the tables in {notes}")
+        return 0
     if not args.collate:
         if not args.index.exists():
             raise FileNotFoundError(f"{args.index}: build it first with python -m bda.audit.contam")

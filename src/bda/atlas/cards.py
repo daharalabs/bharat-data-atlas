@@ -36,7 +36,7 @@ def _table(header: tuple[str, str], rows: list[tuple[str, object]]) -> str:
 
 
 # written to the samples table, not to the measures table
-_PROVENANCE = ("manifest_sha256", "revision", "sample_date")
+_PROVENANCE = ("manifest_sha256", "revision", "sample_date", "max_chars", "reader", "audit_version")
 
 
 def _rows_table(header: list[str], rows: list[list[object]]) -> str:
@@ -59,6 +59,12 @@ def _language_tables(languages: dict[str, dict]) -> str:
         if columns:
             rows = [[lang, *(a.get(c) for c in columns)] for lang, a in measured.items()]
             blocks.append(_rows_table(["lang", *columns], rows))
+    old = [lang for lang, audit in measured.items() if "older reader" in audit.get("reader", "")]
+    if old:
+        blocks.append(
+            f"Sampled with an older text reader ({', '.join(old)}): the sampler now decodes text files itself, so a "
+            "new sample may hold different documents."
+        )
     blocks += [f"Not sampled, {lang}: {audit['not sampled']}" for lang, audit in languages.items() if lang not in measured]
     return "\n\n".join(blocks)
 

@@ -4,7 +4,8 @@
 
 Prose items are indexed as word 13-grams, code items as 20-grams of whitespace-separated tokens, both on NFC lower-case
 text. The index holds hashes and benchmark names, never benchmark text, and it is not committed. An item shorter than n
-cannot be matched; the build records how many such items each benchmark has.
+cannot be matched; the build records how many such items each benchmark has. A set that cannot be loaded is recorded as
+not indexed, with the error type, in the index and in the record; ``--if-incomplete`` rebuilds until every set is in.
 """
 
 import argparse
@@ -33,6 +34,7 @@ class NgramIndex:
         self.n, self.code_n = n, code_n
         self.names: list[str] = []
         self.grams: dict[str, dict[int, int]] = {kind: {} for kind in KINDS}  # hash -> bit mask of names
+        self.not_indexed: dict[str, str] = {}  # benchmark name -> why it is missing
 
     def _tokens(self, text: str, kind: str) -> list[str]:
         return words(text) if kind == "prose" else normalise(text).split()
@@ -74,7 +76,8 @@ class NgramIndex:
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("wb") as file:
-            pickle.dump({"n": self.n, "code_n": self.code_n, "names": self.names, "grams": self.grams}, file)
+            state = {"n": self.n, "code_n": self.code_n, "names": self.names, "grams": self.grams}
+            pickle.dump({**state, "not_indexed": self.not_indexed}, file)
 
     @classmethod
     def load(cls, path: Path) -> "NgramIndex":
@@ -83,6 +86,7 @@ class NgramIndex:
             state = pickle.load(file)  # our own file under data/
         index = cls(state["n"], state["code_n"])
         index.names, index.grams = state["names"], state["grams"]
+        index.not_indexed = state.get("not_indexed", {})
         return index
 
 
@@ -118,6 +122,14 @@ BENCHMARKS = {
         [f"full/{s}-00000-of-00001.parquet" for s in ("prompt", "test", "train", "validation")],
     ),
 }
+
+
+FLORES = "FLORES-200 devtest"
+
+
+def missing_sets(index: NgramIndex) -> list[str]:
+    """The benchmarks that are not, or not wholly, in ``index``."""
+    return [name for name in (*BENCHMARKS, FLORES) if name not in index.names or name in index.not_indexed]
 
 
 def _rows(path: Path) -> list[dict]:
@@ -176,13 +188,19 @@ def build_index(cache: Path, flores: Path) -> tuple[NgramIndex, dict]:
                 rows += _rows(Path(hf_hub_download(repo, file, repo_type="dataset", revision=revision, local_dir=folder)))
             record[name] = {"repo": repo, "revision": revision, "files": len(files), **add_items(index, name, rows)}
         except Exception as error:  # noqa: BLE001 - a set that cannot be read is recorded, not substituted
+            index.not_indexed[name] = type(error).__name__  # the type only: a message can hold a path or a token
             record[name] = {"repo": repo, "revision": revision, "not indexed": type(error).__name__}
-    name, short, sentences = "FLORES-200 devtest", 0, 0
-    for code in LANGS:
-        for line in (Path(flores) / "flores200_dataset" / "devtest" / f"{code}.devtest").read_text("utf-8").splitlines():
-            sentences += 1
-            short += not index.add(line, "prose", name)
-    record[name] = {"languages": len(LANGS), "items": sentences, "texts": sentences, "texts_too_short": short}
+    try:
+        short, sentences = 0, 0
+        for code in LANGS:
+            path = Path(flores) / "flores200_dataset" / "devtest" / f"{code}.devtest"
+            for line in path.read_text("utf-8").splitlines():
+                sentences += 1
+                short += not index.add(line, "prose", FLORES)
+        record[FLORES] = {"languages": len(LANGS), "items": sentences, "texts": sentences, "texts_too_short": short}
+    except OSError as error:
+        index.not_indexed[FLORES] = type(error).__name__
+        record[FLORES] = {"not indexed": type(error).__name__}
     return index, record
 
 
@@ -192,7 +210,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--cache", type=Path, default=Path("data/bench"))
     parser.add_argument("--flores", type=Path, default=Path("data/flores200"))
     parser.add_argument("--record", type=Path, default=Path("experiments/E1/results/bench_index.json"))
+    parser.add_argument("--if-incomplete", action="store_true", help="do nothing if --out already holds every set")
     args = parser.parse_args(argv)
+    if args.if_incomplete and args.out.exists() and not missing_sets(NgramIndex.load(args.out)):
+        print(f"{args.out} is complete")
+        return
     index, record = build_index(args.cache, args.flores)
     index.save(args.out)
     args.record.parent.mkdir(parents=True, exist_ok=True)

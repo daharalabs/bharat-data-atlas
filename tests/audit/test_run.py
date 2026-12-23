@@ -1,12 +1,17 @@
+import argparse
 import json
+import time
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+import pytest
 
 from bda.atlas.registry import Source
+from bda.audit import run
 from bda.audit.contam import NgramIndex
-from bda.audit.run import PLAN_LANGS, _same_settings, audit_sample, plan_pairs
+from bda.audit.run import AUDIT_VERSION, PLAN_LANGS, _same_settings, audit_sample, collate, plan_pairs
 
 SENTENCE = "one two three four five six seven eight nine ten eleven twelve thirteen"
 SOURCE = Source(
@@ -21,7 +26,7 @@ def write_sample(tmp_path, texts, lang="hi"):
     path = tmp_path / "alpha.hi.parquet"
     rows = [{"doc_id": str(i), "text": t, "source_id": "alpha", "lang": lang} for i, t in enumerate(texts)]
     pq.write_table(pa.Table.from_pylist(rows), path)
-    manifest = {"sha256": "ab" * 32, "revision": "cd" * 20, "created_utc": "2026-12-23T10:00:00+00:00"}
+    manifest = {"sha256": "ab" * 32, "revision": "cd" * 20, "created_utc": "2026-12-23T10:00:00+00:00", "max_chars": 500}
     path.with_name("alpha.hi.manifest.json").write_text(json.dumps(manifest))
     return path
 
@@ -45,6 +50,9 @@ def test_audit_sample_measures_one_language(tmp_path):
     assert audit["clean_chars"] == len(texts[0])  # the duplicate and the contaminated document are out
     assert audit["manifest_sha256"] == "ab" * 32
     assert audit["sample_date"] == "2026-12-23"
+    assert audit["max_chars"] == 500
+    assert audit["audit_version"] == AUDIT_VERSION
+    assert "benchmarks_not_indexed" not in audit
     assert EMAIL not in json.dumps(audit)
 
 
@@ -64,3 +72,116 @@ def test_a_sample_from_another_revision_or_cap_is_not_reused(tmp_path):
     assert _same_settings(manifest, pinned, 10)
     assert not _same_settings(manifest, pinned, 11)
     assert not _same_settings(manifest, replace(SOURCE, sample={**SOURCE.sample, "revision": "b" * 40}), 10)
+
+
+def test_audit_sample_surfaces_benchmarks_that_were_not_indexed(tmp_path):
+    index = NgramIndex()
+    index.not_indexed = {"MBPP": "GatedRepoError"}
+    audit = audit_sample(write_sample(tmp_path, ["a b c"]), SOURCE, index)
+    assert audit["benchmarks_not_indexed"] == ["MBPP: not indexed: GatedRepoError"]
+
+
+def test_ttr_window_counts_words_not_whitespace_tokens(tmp_path, monkeypatch):
+    monkeypatch.setattr(run, "WINDOW", 4)
+    # each document is one whitespace token and two words, so two documents fill the window
+    audit = audit_sample(write_sample(tmp_path, ["a,b", "c,d", "e,f"]), SOURCE, NgramIndex())
+    assert audit["ttr_words"] == 4
+
+
+TWO = replace(SOURCE, languages=("hi", "bn"), sample={**SOURCE.sample, "lang_configs": {"hi": "h", "bn": "b"}})
+
+
+def measured(docs, **extra):
+    pii = dict.fromkeys(("aadhaar", "pan", "mobile", "email"), 0.0)
+    return {"pii_per_1k_docs": pii, "pii_per_1m_chars": pii, "benchmarks_hit": [], "docs": docs, "chars": 10, "clean_chars": 10, "manifest_sha256": "ab" * 32, "revision": "cd" * 20,
+            "sample_date": "2026-12-22", **extra}
+
+
+def work_result(work, stem, docs, files=("data/x.parquet",)):
+    (work / "audit").mkdir(parents=True, exist_ok=True)
+    (work / "samples").mkdir(exist_ok=True)
+    result = {**measured(docs), "lang": stem.split(".")[1], "expected_script": None, "top_scripts": {}}
+    (work / "audit" / f"{stem}.json").write_text(json.dumps(result))
+    manifest = {"sha256": "ab" * 32, "max_chars": 500, "files": list(files)}
+    (work / "samples" / f"{stem}.manifest.json").write_text(json.dumps(manifest))
+
+
+def committed(tmp_path):
+    results = tmp_path / "results"
+    results.mkdir()
+    audits = {
+        "alpha": {"setup": "old setup", "origin": "human", "status": "green",
+                  "languages": {"hi": measured(1), "bn": measured(2)}},
+        "gone": {"setup": "s", "origin": "ocr", "status": "green", "languages": {"en": measured(3)}},
+    }
+    (results / "audits.json").write_text(json.dumps(audits))
+    return argparse.Namespace(results=results, work=tmp_path / "work", max_chars=20_000_000), audits
+
+
+def test_collate_with_an_empty_work_dir_keeps_the_committed_measurements(tmp_path):
+    args, before = committed(tmp_path)
+    assert collate([TWO], args) == before
+    assert json.loads((args.results / "audits.json").read_text()) == before
+
+
+def test_collate_keeps_a_measurement_when_a_later_attempt_failed(tmp_path):
+    args, before = committed(tmp_path)
+    (args.work / "failed").mkdir(parents=True)
+    (args.work / "failed" / "alpha.hi.json").write_text('{"not sampled": "timed out"}')
+    assert collate([TWO], args)["alpha"]["languages"]["hi"] == before["alpha"]["languages"]["hi"]
+
+
+def test_collate_replaces_only_the_pair_with_a_new_result(tmp_path):
+    args, before = committed(tmp_path)
+    work_result(args.work, "alpha.bn", 9)
+    after = collate([TWO], args)
+    assert after["alpha"]["languages"]["bn"]["docs"] == 9
+    assert after["alpha"]["languages"]["bn"]["max_chars"] == 500
+    assert "reader" not in after["alpha"]["languages"]["bn"]
+    assert after["alpha"]["languages"]["hi"] == before["alpha"]["languages"]["hi"]
+    assert after["gone"] == before["gone"]
+    assert after["alpha"]["setup"] != "old setup"
+
+
+def test_collate_marks_plain_text_samples_drawn_before_the_reader_was_recorded(tmp_path):
+    args, _ = committed(tmp_path)
+    work_result(args.work, "alpha.hi", 4, files=("data/hi-1.txt",))
+    assert collate([TWO], args)["alpha"]["languages"]["hi"]["reader"] == "datasets text loader (older reader)"
+
+
+@pytest.mark.parametrize(
+    ("record", "redone"),
+    [
+        ({}, False),
+        ({"revision": "b" * 40}, True),
+        ({"max_chars": 100}, True),
+        ({"audit_version": None}, True),
+    ],
+)
+def test_spawn_skips_a_finished_pair_only_if_its_settings_are_current(tmp_path, monkeypatch, record, redone):
+    src = replace(SOURCE, sample={**SOURCE.sample, "revision": "a" * 40})
+    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500)
+    done = tmp_path / "audit" / "alpha.json"
+    done.parent.mkdir(parents=True)
+    current = {"revision": "a" * 40, "max_chars": 500, "audit_version": AUDIT_VERSION}
+    done.write_text(json.dumps({**current, **record}))
+    calls = []
+
+    def fake(command, **kwargs):
+        calls.append(command)
+        done.write_text(json.dumps(current))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(run.subprocess, "run", fake)
+    run._spawn(src, None, args, time.monotonic() + 60)
+    assert bool(calls) is redone
+    assert json.loads(done.read_text()) == current
+
+
+def test_spawn_past_the_deadline_leaves_a_stale_result_in_place(tmp_path):
+    args = argparse.Namespace(work=tmp_path, attempts=1, timeout=60, registry="r", index="i", max_chars=500)
+    done = tmp_path / "audit" / "alpha.json"
+    done.parent.mkdir(parents=True)
+    done.write_text("{}")
+    run._spawn(SOURCE, None, args, time.monotonic() - 1)
+    assert done.read_text() == "{}"
