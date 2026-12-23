@@ -488,6 +488,23 @@ def test_draw_redraws_a_group_that_no_longer_matches(cfg, tmp_path, monkeypatch,
         draw_slices(cfg, out)
 
 
+def test_a_redraw_that_dies_leaves_no_stale_spare_ids(cfg, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    draw_slices(cfg, out)
+    cfg["english"].update(docs_per_slice=11)
+    write = e5._write_slice
+
+    def dies(out, name, documents, record):
+        if name == "en_indian":
+            raise OSError("disk full")
+        return write(out, name, documents, record)
+
+    monkeypatch.setattr(e5, "_write_slice", dies)
+    with pytest.raises(OSError, match="disk full"):
+        draw_slices(cfg, out)
+    assert not (out / "manifests" / "spare_ids.json").exists()  # it would name spares of the old draw
+
+
 def test_load_slices_takes_only_the_configs_slices(cfg, tmp_path):
     out = tmp_path / "out"
     paths = draw_slices(cfg, out)

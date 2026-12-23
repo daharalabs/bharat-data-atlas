@@ -431,6 +431,8 @@ def _draw_english(cfg: dict, out: Path) -> dict[str, Path]:
     names = [*SPARE, *(f"{name}_spare" for name in SPARE)]
     if (out / "manifests" / "spare_ids.json").exists() and (done := _drawn(out, dict.fromkeys(names, settings))):
         return done
+    # written last: a redraw that dies half way must not leave the ids of the spares it replaces
+    (out / "manifests" / "spare_ids.json").unlink(missing_ok=True)
     files, prefix = _files(block)
     stats, seen, taken = Counter(), set(), {name: [] for name in SPARE}
     rows = _stream(
