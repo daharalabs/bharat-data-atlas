@@ -1,0 +1,63 @@
+{
+  "adopted": "S1",
+  "passing": [
+    "S1"
+  ],
+  "reasons": [
+    "S0 fails: ur parity falls by 0.0010, under 0.03; pa parity falls by 0.0017, under 0.03",
+    "S1 passes every clause: Urdu parity falls by 0.0437 and Punjabi by 0.0612",
+    "S2 fails: te parity rises by 0.0151, over 0.01; ta parity rises by 0.0109, over 0.01; kn parity rises by 0.0139, over 0.01; or parity rises by 0.0111, over 0.01; ml parity rises by 0.0144, over 0.01",
+    "S3 fails: hi parity rises by 0.0174, over 0.01; bn parity rises by 0.0205, over 0.01; mr parity rises by 0.0265, over 0.01; te parity rises by 0.0337, over 0.01; ta parity rises by 0.0288, over 0.01; gu parity rises by 0.0282, over 0.01; kn parity rises by 0.0348, over 0.01; or parity rises by 0.0309, over 0.01; ml parity rises by 0.0373, over 0.01; as parity rises by 0.0282, over 0.01",
+    "S1 is adopted: the lowest Urdu plus Punjabi parity of the passing settings"
+  ],
+  "baseline": "E4 alpha 0.3, 262144 tokens",
+  "rule": {
+    "fall_min": 0.03,
+    "rise_max": 0.01,
+    "domain_max": 0.01,
+    "control": "S0"
+  },
+  "values": {
+    "S0": {
+      "ur_fall": 0.00103,
+      "pa_fall": 0.001668,
+      "worst_other": "hi",
+      "worst_other_rise": -0.001098,
+      "en_fertility_rise": 0.00077,
+      "code_change": 0.000471367,
+      "math_change": 0.000399674,
+      "parity_ur_plus_pa": 2.628672
+    },
+    "S1": {
+      "ur_fall": 0.043732,
+      "pa_fall": 0.061246,
+      "worst_other": "kn",
+      "worst_other_rise": 0.005726,
+      "en_fertility_rise": 0.003523,
+      "code_change": 0.003257113,
+      "math_change": 0.001847264,
+      "parity_ur_plus_pa": 2.526392
+    },
+    "S2": {
+      "ur_fall": 0.068085,
+      "pa_fall": 0.093511,
+      "worst_other": "te",
+      "worst_other_rise": 0.015105,
+      "en_fertility_rise": 0.006347,
+      "code_change": 0.006289469,
+      "math_change": 0.003373536,
+      "parity_ur_plus_pa": 2.469774
+    },
+    "S3": {
+      "ur_fall": 0.062599,
+      "pa_fall": 0.088094,
+      "worst_other": "ml",
+      "worst_other_rise": 0.037278,
+      "en_fertility_rise": 0.00077,
+      "code_change": 0.000461378,
+      "math_change": 0.000389839,
+      "parity_ur_plus_pa": 2.480677
+    }
+  },
+  "tag": "measured"
+}
