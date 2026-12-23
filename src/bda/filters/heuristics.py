@@ -26,6 +26,10 @@ are removed (C4:14); it must end in terminal punctuation but not "..." and have 
 "lorem ipsum" drops the document, "javascript" the line, "{" the document and a policy phrase the line
 (C4:17-24, 115-127). A document needs 5 sentences (C4:132).
 
+C4 has two presets, ``c4_config``. "c4-default" is the above. "fineweb" turns the terminal punctuation rule off,
+"..." included, as datatrove's FineWeb example does (``examples/fineweb.py`` lines 56-59 in the same commit:
+``C4QualityFilter(filter_no_terminal_punct=False)``). It names C4's arguments only, not FineWeb's whole pipeline.
+
 E5's "English original" is datatrove itself (``bda.filters.datatrove_ref``). This module is the base of the
 script-aware variant; its ``ENGLISH`` profile exists to check the rules against datatrove.
 
@@ -90,6 +94,9 @@ THRESHOLDS: dict[str, float | int | tuple] = {
     ),
 }
 
+# preset name -> the arguments that datatrove's C4QualityFilter takes beyond its defaults
+C4_CONFIGS: dict[str, dict[str, bool]] = {"c4-default": {}, "fineweb": {"filter_no_terminal_punct": False}}
+
 _ALPHA = {"isalpha": lambda word: any(map(str.isalpha, word)), "letters_marks": regex.compile(r"[\p{L}\p{M}]").search}
 _NOT_PUNCTUATION = regex.compile(r"[^\p{P}\p{S}]")
 _CITATION = regex.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
@@ -104,6 +111,7 @@ class Verdict:
     failed: tuple[str, ...]
     # C4 only, for a document it keeps: the lines it retains, joined. Retention by lines or characters comes from this.
     kept_text: str | None = field(default=None, compare=False)
+    c4_config: str | None = field(default=None, compare=False)  # the C4 preset of the run that gave this verdict
 
 
 @dataclass(frozen=True)
@@ -233,8 +241,15 @@ def _count_sentences(line: str) -> int:
     return 1 + sum(not end.startswith("..") for end in _SENTENCE_END.findall(line))
 
 
-def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
+def c4_args(c4_config: str) -> dict[str, bool]:
+    if c4_config not in C4_CONFIGS:
+        raise ValueError(f"unknown c4_config {c4_config!r}: one of {', '.join(C4_CONFIGS)}")
+    return C4_CONFIGS[c4_config]
+
+
+def c4_quality(text: str, profile: LangProfile = ENGLISH, c4_config: str = "c4-default") -> Verdict:
     t = THRESHOLDS
+    needs_punct = c4_args(c4_config).get("filter_no_terminal_punct", True)
     sentences, dropped, kept = 0, {}, []  # dropped: the document rules hit, in the order met
     for line in text.splitlines():
         line = line.strip()
@@ -242,7 +257,7 @@ def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
         if any(len(word) > t["c4_max_word_chars"] for word in words):
             continue
         line = _CITATION.sub("", line)
-        if not line.endswith(profile.terminal_punct) or line.endswith("..."):
+        if needs_punct and (not line.endswith(profile.terminal_punct) or line.endswith("...")):
             continue
         if len(words) < t["c4_min_words_per_line"]:
             continue
@@ -259,4 +274,4 @@ def c4_quality(text: str, profile: LangProfile = ENGLISH) -> Verdict:
     failed = list(dropped)
     if sentences < t["c4_min_sentences"]:
         failed.append("min_sentences")
-    return Verdict(not failed, tuple(failed), None if failed else "\n".join(kept).strip())
+    return Verdict(not failed, tuple(failed), None if failed else "\n".join(kept).strip(), c4_config)

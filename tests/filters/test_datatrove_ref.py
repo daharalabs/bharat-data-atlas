@@ -326,12 +326,13 @@ def test_indic_documents_both_pass_and_fail_every_datatrove_filter(group):
         assert {row[name].keep for row in verdicts} == {True, False}, name
 
 
-def test_rules_agree_with_datatrove_given_the_same_words():
-    theirs = datatrove_verdicts(ALL_DOCS, language=Whitespace())
-    as_is = datatrove_verdicts(ALL_DOCS)
+@pytest.mark.parametrize("c4_config", ["c4-default", "fineweb"])
+def test_rules_agree_with_datatrove_given_the_same_words(c4_config):
+    theirs = datatrove_verdicts(ALL_DOCS, language=Whitespace(), c4_config=c4_config)
+    as_is = datatrove_verdicts(ALL_DOCS, c4_config=c4_config)
     for i, (text, row, default) in enumerate(zip(ALL_DOCS, theirs, as_is, strict=True)):
         for name, check in OURS.items():
-            ours = check(text)
+            ours = check(text, c4_config=c4_config) if name == "c4_quality" else check(text)
             reference = default[name] if name == "c4_quality" else row[name]  # C4: datatrove exactly as it ships
             assert ours.keep == reference.keep, (i, name, ours.failed, reference.failed, text)
             if not ours.keep:  # datatrove stops at its first failing rule; we list them all, in its order
@@ -341,8 +342,9 @@ def test_rules_agree_with_datatrove_given_the_same_words():
 
 def test_sentence_counts_agree_with_spacy_line_by_line():
     lines = {line.strip() for text in ALL_DOCS for line in text.splitlines()}
-    counted = [line for line in lines if len(line.split()) >= 3 and line.endswith(("!", "?", ".", '"', "'"))]
+    counted = [line for line in lines if len(line.split()) >= 3]  # the fineweb preset counts unpunctuated lines too
     assert len(counted) > 200
+    assert any(not line.endswith(("!", "?", ".", '"', "'")) for line in counted)
     assert any("।" in line for line in counted) and any("۔" in line for line in counted)
     assert any("؟ " in line for line in counted)
     wrong = {line: (_count_sentences(line), len(split_into_sentences(line))) for line in counted}
@@ -429,3 +431,26 @@ def test_only_c4_returns_kept_text():
     (row,) = datatrove_verdicts(["\n\n".join(GOOD[:5]) + "[3]\nShort line."])
     assert row["c4_quality"].kept_text == "\n".join(GOOD[:5])  # blank lines, the citation and the short line are gone
     assert row["gopher_quality"].kept_text is None and row["gopher_repetition"].kept_text is None
+
+
+@pytest.mark.parametrize("lang", ["hi", "bn", "ur"])
+def test_default_c4_drops_indic_lines_and_fineweb_keeps_them(lang):
+    stop = INDIC[lang][4]
+    indic = "\n".join(sentence + stop for sentence in PROSE[lang])
+    english = "\n".join(GOOD[:5])
+    texts = [indic, f"{english}\n{indic}"]
+
+    alone, mixed = datatrove_verdicts(texts)
+    assert alone["c4_quality"] == Verdict(False, ("too_few_sentences",))
+    assert mixed["c4_quality"].kept_text == english
+    assert {verdict.c4_config for row in (alone, mixed) for verdict in row.values()} == {"c4-default"}
+
+    alone, mixed = datatrove_verdicts(texts, c4_config="fineweb")
+    assert alone["c4_quality"].kept_text == indic
+    assert mixed["c4_quality"].kept_text == f"{english}\n{indic}"
+    assert {verdict.c4_config for row in (alone, mixed) for verdict in row.values()} == {"fineweb"}
+
+
+def test_unknown_c4_config_is_refused():
+    with pytest.raises(ValueError, match="c4_config"):
+        datatrove_verdicts(["some text"], c4_config="dolma")

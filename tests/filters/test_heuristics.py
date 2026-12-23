@@ -313,3 +313,28 @@ def test_script_aware_normalises_stop_words_and_refuses_too_few():
     assert script_aware("fr", ["É", "de"]).stop_words == frozenset({"é", "de"})
     with pytest.raises(ValueError, match="stop words"):
         script_aware("hi", ["है"])
+
+
+def test_c4_fineweb_config_keeps_lines_without_terminal_punctuation():
+    text = "\n".join([*ENGLISH_DOC.split("\n")[:3], "A heading with no full stop", "This line only trails off..."])
+    default, fineweb = c4_quality(text), c4_quality(text, c4_config="fineweb")
+    assert default == Verdict(False, ("min_sentences",))
+    assert fineweb.kept_text == text
+    assert (default.c4_config, fineweb.c4_config) == ("c4-default", "fineweb")
+    # the switch turns off the punctuation rule and nothing else
+    assert c4_quality(f"{text}\nShort line", c4_config="fineweb").kept_text == text
+    assert c4_quality(f"{text}\nwe use cookies here", c4_config="fineweb").kept_text == text
+
+
+def test_c4_fineweb_config_in_the_script_aware_variant():
+    text = "\n".join(BENGALI)
+    profile = script_aware("bn", ["আমাদের", "একটি"])
+    for c4_config in ("c4-default", "fineweb"):  # its terminal punctuation has the danda, so both keep every line
+        assert c4_quality(text, profile, c4_config).kept_text == text
+    assert not c4_quality(text, ENGLISH).keep
+    assert c4_quality(text, ENGLISH, "fineweb").kept_text == text
+
+
+def test_c4_refuses_an_unknown_config():
+    with pytest.raises(ValueError, match="c4_config"):
+        c4_quality(ENGLISH_DOC, c4_config="dolma")
