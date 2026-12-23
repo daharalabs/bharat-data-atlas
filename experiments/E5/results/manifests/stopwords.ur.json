@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.ur",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/urd_Arab/test/000_00000.parquet"
+  ],
+  "bytes_read": 20835665,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 5670438,
+  "sha256": "74e88894a25eb0f1700a06defdd6951accc3ae5bf5840cf78ab8ac93638de28c",
+  "created_utc": "2026-12-23T15:40:28+00:00"
+}

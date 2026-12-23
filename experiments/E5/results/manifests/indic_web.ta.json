@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.ta",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/tam_Taml/test/000_00000.parquet"
+  ],
+  "bytes_read": 25638430,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 6423210,
+  "sha256": "1a83a91c6f9ef15de13fcd076a48af291fed4693d07ba26547aa329777159518",
+  "created_utc": "2026-12-23T15:40:08+00:00"
+}

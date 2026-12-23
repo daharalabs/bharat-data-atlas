@@ -1,0 +1,28 @@
+{
+  "slice": "pralekha.ur",
+  "source_filtering": "raw",
+  "hf_id": "ai4bharat/Pralekha",
+  "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+  "files": [
+    "train/eng_urd-00000-of-00004.parquet",
+    "train/eng_urd-00001-of-00004.parquet",
+    "train/eng_urd-00002-of-00004.parquet",
+    "train/eng_urd-00003-of-00004.parquet"
+  ],
+  "seed": 1234,
+  "buffer": 5000,
+  "interleave": 4,
+  "wanted": 1000,
+  "bytes_read": 34707733,
+  "rows_scanned": 6014,
+  "skipped": {
+    "not_translated": 8,
+    "source_not_latin": 2,
+    "duplicate_source": 4
+  },
+  "short_by": 0,
+  "rows": 1000,
+  "chars": 3267860,
+  "sha256": "31c556abb19865a88029d9a11a578234d6a85f170be10eb457effc0ff1257a39",
+  "created_utc": "2026-12-23T15:39:09+00:00"
+}

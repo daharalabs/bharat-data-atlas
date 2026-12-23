@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.bn",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/ben_Beng/test/000_00000.parquet"
+  ],
+  "bytes_read": 21689877,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4816625,
+  "sha256": "71dcae4ae0ddcf900009585d290a8b60f3e0487b606fa0ca34f7239016be33af",
+  "created_utc": "2026-12-23T15:39:33+00:00"
+}

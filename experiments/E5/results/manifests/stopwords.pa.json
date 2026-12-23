@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.pa",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/pan_Guru/test/000_00000.parquet"
+  ],
+  "bytes_read": 15927071,
+  "rows_scanned": 9653,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4949471,
+  "sha256": "2908367b48e5dcd2d794dbb67203072d5133319a1673696245aaa641755cd42c",
+  "created_utc": "2026-12-23T15:41:10+00:00"
+}

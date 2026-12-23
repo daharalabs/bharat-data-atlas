@@ -1,0 +1,69 @@
+{
+  "hi": {
+    "status": "uncalibrated",
+    "n": 528,
+    "en_passes": 10,
+    "threshold": null
+  },
+  "bn": {
+    "status": "uncalibrated",
+    "n": 520,
+    "en_passes": 10,
+    "threshold": null
+  },
+  "mr": {
+    "status": "uncalibrated",
+    "n": 514,
+    "en_passes": 8,
+    "threshold": null
+  },
+  "te": {
+    "status": "uncalibrated",
+    "n": 520,
+    "en_passes": 12,
+    "threshold": null
+  },
+  "ta": {
+    "status": "uncalibrated",
+    "n": 520,
+    "en_passes": 14,
+    "threshold": null
+  },
+  "gu": {
+    "status": "uncalibrated",
+    "n": 507,
+    "en_passes": 3,
+    "threshold": null
+  },
+  "ur": {
+    "status": "calibrated",
+    "n": 494,
+    "en_passes": 24,
+    "threshold": 1.3443622589111328,
+    "en_retention_half_a": 0.048582995951417005
+  },
+  "kn": {
+    "status": "uncalibrated",
+    "n": 541,
+    "en_passes": 3,
+    "threshold": null
+  },
+  "or": {
+    "status": "uncalibrated",
+    "n": 476,
+    "en_passes": 3,
+    "threshold": null
+  },
+  "ml": {
+    "status": "uncalibrated",
+    "n": 529,
+    "en_passes": 3,
+    "threshold": null
+  },
+  "pa": {
+    "status": "uncalibrated",
+    "n": 512,
+    "en_passes": 13,
+    "threshold": null
+  }
+}

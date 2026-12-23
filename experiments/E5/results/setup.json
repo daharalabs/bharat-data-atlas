@@ -1,0 +1,386 @@
+{
+  "tag": "measured",
+  "date": "2026-12-23",
+  "seed": 1234,
+  "code_commit": "5df743c763e621e886e558cf9eeb24b71ad91f11",
+  "device": "mps",
+  "machine": "Darwin arm64",
+  "chip": "Apple M6",
+  "documents": 54000,
+  "datatrove": "0.11.0",
+  "classifier": "HuggingFaceFW/fineweb-edu-classifier@284663cbb2dabf9bda30d8f8cc49601251ee1631",
+  "source_filtering": {
+    "en_global": "pre-filtered",
+    "en_global_spare": "pre-filtered",
+    "en_indian": "pre-filtered",
+    "en_indian_spare": "pre-filtered",
+    "en_parliament": "raw",
+    "hinglish": "raw",
+    "indic_web.as": "pre-filtered",
+    "indic_web.bn": "pre-filtered",
+    "indic_web.gu": "pre-filtered",
+    "indic_web.hi": "pre-filtered",
+    "indic_web.kn": "pre-filtered",
+    "indic_web.ml": "pre-filtered",
+    "indic_web.mr": "pre-filtered",
+    "indic_web.or": "pre-filtered",
+    "indic_web.pa": "pre-filtered",
+    "indic_web.ta": "pre-filtered",
+    "indic_web.te": "pre-filtered",
+    "indic_web.ur": "pre-filtered",
+    "pralekha.bn": "raw",
+    "pralekha.en.bn": "raw",
+    "pralekha.en.gu": "raw",
+    "pralekha.en.hi": "raw",
+    "pralekha.en.kn": "raw",
+    "pralekha.en.ml": "raw",
+    "pralekha.en.mr": "raw",
+    "pralekha.en.or": "raw",
+    "pralekha.en.pa": "raw",
+    "pralekha.en.ta": "raw",
+    "pralekha.en.te": "raw",
+    "pralekha.en.ur": "raw",
+    "pralekha.gu": "raw",
+    "pralekha.hi": "raw",
+    "pralekha.kn": "raw",
+    "pralekha.ml": "raw",
+    "pralekha.mr": "raw",
+    "pralekha.or": "raw",
+    "pralekha.pa": "raw",
+    "pralekha.ta": "raw",
+    "pralekha.te": "raw",
+    "pralekha.ur": "raw",
+    "stopwords.as": "pre-filtered",
+    "stopwords.bn": "pre-filtered",
+    "stopwords.gu": "pre-filtered",
+    "stopwords.hi": "pre-filtered",
+    "stopwords.kn": "pre-filtered",
+    "stopwords.ml": "pre-filtered",
+    "stopwords.mr": "pre-filtered",
+    "stopwords.or": "pre-filtered",
+    "stopwords.pa": "pre-filtered",
+    "stopwords.ta": "pre-filtered",
+    "stopwords.te": "pre-filtered",
+    "stopwords.ur": "pre-filtered"
+  },
+  "data": {
+    "en_global": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+      "sha256": "1e8456c4547bfbb64a41bf8e65e9adea93dc81b27ba88e5e017f723ab037b0f5",
+      "rows": 2000
+    },
+    "en_global_spare": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+      "sha256": "59b6aee2149fb4dc42571be60d16c26c2ed10714a959256e05e9faa26b26d979",
+      "rows": 500
+    },
+    "en_indian": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+      "sha256": "a4be483851184241d36d1a1bcbba46434b3e2552fd10781b8ac74aa3e8858fdd",
+      "rows": 2000
+    },
+    "en_indian_spare": {
+      "hf_id": "HuggingFaceFW/fineweb",
+      "revision": "9bb295ddab0e05d785b879661af7260fed5140fc",
+      "sha256": "77568966d62b8deba3be22aa25cf584737bb3189aa8fc2c7e18b2c858d926025",
+      "rows": 500
+    },
+    "en_parliament": {
+      "hf_id": "opensansad/lok-sabha-qa",
+      "revision": "3726236b9f85858fbee625fe3eb9383f78270ade",
+      "sha256": "aee7da9dd3c154409ffbfaa8c96326113336d1ca304ce780847c821efc022cf6",
+      "rows": 2000
+    },
+    "hinglish": {
+      "hf_id": "Abhishekcr448/Hinglish-Everyday-Conversations-1M",
+      "revision": "cf040b1b80857c6038eb73ddad441f0b435e02a6",
+      "sha256": "37c378207b23907576792208325bf1d235f8e154071c03e1428e6cf0c6af14be",
+      "rows": 2000
+    },
+    "indic_web.as": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "97d39fda0c94aff838dcf03cf835316930d34397511af17a71e5b891040e72be",
+      "rows": 2000
+    },
+    "indic_web.bn": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "97d8e29149a3dabd105a1d158b0d696c4b39e98e16daaacb013f16adba7ff264",
+      "rows": 2000
+    },
+    "indic_web.gu": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "7affba3a2b4f0e740fe3445182d84b211560ce15090ffd099348f722814179cb",
+      "rows": 2000
+    },
+    "indic_web.hi": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "55fd12038689884981795dbdabe99f2287bfb93cef0b3d4d8c415a556469b07b",
+      "rows": 2000
+    },
+    "indic_web.kn": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "d2e22bb15289944743d0f1dfa13d35ae36b1fab9f99365ff465b7f47984013d0",
+      "rows": 2000
+    },
+    "indic_web.ml": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "a7b249c4c68a16e5b1a95d5b3bfe0ca355975600bb4ce7e718937ed3f3045cbb",
+      "rows": 2000
+    },
+    "indic_web.mr": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "c36c236f19c61d704a6e8badc9dc432f4c0d1fffd2be9ba7467dbb89004818fe",
+      "rows": 2000
+    },
+    "indic_web.or": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "e585c99b089f696b19b7e4a0909ca9e8557f083b483313845e951f31b435d0e0",
+      "rows": 2000
+    },
+    "indic_web.pa": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "18b50842444ded095ad9de4ea31f72b7770f23f9ef7abda12fe6994061c29405",
+      "rows": 2000
+    },
+    "indic_web.ta": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "1a83a91c6f9ef15de13fcd076a48af291fed4693d07ba26547aa329777159518",
+      "rows": 2000
+    },
+    "indic_web.te": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "13093db620421cf4300a8993422d63f2fa0cf57ea6af519aae76d289bf0a249e",
+      "rows": 2000
+    },
+    "indic_web.ur": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "81e9165476cf420db2df8870f6af1a9b37ab306dca91b83cde5d3bcd2274edc3",
+      "rows": 2000
+    },
+    "pralekha.bn": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "4a73b7a0c9fa1d8032055bf58ccd5f13d83715026d3b9c5bf935163983caac2b",
+      "rows": 1000
+    },
+    "pralekha.en.bn": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "6eef91c0b0bd5d9d4f263f5f2fdf251e5275c932f21f74bc5fe70b339abd49ec",
+      "rows": 1000
+    },
+    "pralekha.en.gu": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "0f70973f3149ed4fce326b513a3442573d70bcb055a0bcb39d9e6b80bfa022b1",
+      "rows": 1000
+    },
+    "pralekha.en.hi": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "a5ba246ec42fb4edfa3cf67f3a7d48e045a60a7c73b7857dc3c783a1bd41a68c",
+      "rows": 1000
+    },
+    "pralekha.en.kn": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "1fbb9b52d49bd6fd8c4119ea7ef201f04e17472335f97b06f7499f1779938f98",
+      "rows": 1000
+    },
+    "pralekha.en.ml": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "69d95d4526800fbc2acf7b3eb7e84d78c646099670c11c4d4ab04bc061ebf9f1",
+      "rows": 1000
+    },
+    "pralekha.en.mr": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "2c9e5e53874ee35c0b8e14ca965cbb2055a1a39020c96240dc9c80e5a391c8e4",
+      "rows": 1000
+    },
+    "pralekha.en.or": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "1755494ee71b5d9c5fa609c317963096231114127de624919e27ab1fa73dbbc8",
+      "rows": 1000
+    },
+    "pralekha.en.pa": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "1dd560d942aecc4c4972a7e099da066df33dc4ab12a6499cc860e7f71cc0090b",
+      "rows": 1000
+    },
+    "pralekha.en.ta": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "dd4d147affb8c7f62510e25d4ea0f5c1af28202e22c821e9f4ae58b4ed05e25a",
+      "rows": 1000
+    },
+    "pralekha.en.te": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "cb859f0f15e3314a9ee437c1f2fe551632b0de921ad0856ca0c34f541e4183ea",
+      "rows": 1000
+    },
+    "pralekha.en.ur": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "d338b0ad54b1124026e041c35e9206213212c1ff9dbd22cebe1caf60d23f28f8",
+      "rows": 1000
+    },
+    "pralekha.gu": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "b4f61b788e4dfc63b8426266b5d7d3d623acdfadad9db54d7ec5386b0d6927a0",
+      "rows": 1000
+    },
+    "pralekha.hi": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "4ff8abc0c18888ecee3c84a231495f9181d015d78052b8c02cb85a9f4eaf9509",
+      "rows": 1000
+    },
+    "pralekha.kn": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "3425f64dce297b5a8c4c03a0ef84ab990fb9fb253226c57d82527f9a990a47be",
+      "rows": 1000
+    },
+    "pralekha.ml": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "4f0d8681db8c6e2965f31a66579bb38af3fa9c09abde35efebac0e9a67e943f1",
+      "rows": 1000
+    },
+    "pralekha.mr": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "e5732fe753ffbd32339274d56401b7d5eeffb9511c4ad954f7adcab0036b58f7",
+      "rows": 1000
+    },
+    "pralekha.or": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "74a58ee2c3402c2d916c2cf921e2d16ad6ab165faefacc186237c9814db636c6",
+      "rows": 1000
+    },
+    "pralekha.pa": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "09afba66f9c45ee1121a369875cf1fcda62d2c4039d5ea17509c334f1d9adff3",
+      "rows": 1000
+    },
+    "pralekha.ta": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "751bb1514399a1792a28f3d8cf9cff102aa42bf95281a1add79d813e73f1be19",
+      "rows": 1000
+    },
+    "pralekha.te": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "7ead1daa4d0a185a5e6e7a1ad088b667721db664c697323a4a2d39d591c0f7d8",
+      "rows": 1000
+    },
+    "pralekha.ur": {
+      "hf_id": "ai4bharat/Pralekha",
+      "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+      "sha256": "31c556abb19865a88029d9a11a578234d6a85f170be10eb457effc0ff1257a39",
+      "rows": 1000
+    },
+    "stopwords.as": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "5a094984b3f5509b44f8b6cc63460badee9483c74f24938ef03f9043aa92b6c0",
+      "rows": 2000
+    },
+    "stopwords.bn": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "71dcae4ae0ddcf900009585d290a8b60f3e0487b606fa0ca34f7239016be33af",
+      "rows": 2000
+    },
+    "stopwords.gu": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "01341e189c507b29ca215b2c796f60f527e68e9473166ae695ce65a8bce82368",
+      "rows": 2000
+    },
+    "stopwords.hi": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "3ea692fd47d1fa8b6454aeda6aabd3913cb9100d54f003f6722bcc933ebcca19",
+      "rows": 2000
+    },
+    "stopwords.kn": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "f02a7ea2b8f1bd01dae241a365886182ee24ac7a8e175a27e9cc4c466145a3f8",
+      "rows": 2000
+    },
+    "stopwords.ml": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "b15959850002422484e8b830eb227f03bc00ace9ff106c107d54452969d5e7ab",
+      "rows": 2000
+    },
+    "stopwords.mr": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "bbde91718b561c5dcbc7bf94d61015e4efba2ee0cb732680702cb789c115ac34",
+      "rows": 2000
+    },
+    "stopwords.or": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "66815fc2774db8ef996159ffc2c82c27fdb6f982b31ef0e0bad60a99792216a9",
+      "rows": 2000
+    },
+    "stopwords.pa": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "2908367b48e5dcd2d794dbb67203072d5133319a1673696245aaa641755cd42c",
+      "rows": 2000
+    },
+    "stopwords.ta": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "a7ff3ee9b69852bfdc636e25e67bc43e1b423fbcf58744a70d4f9e36cc646581",
+      "rows": 2000
+    },
+    "stopwords.te": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "3b2b58bdef238151bc2e51aec5076c5ba50fcfa5e6fadd2c5fdf9c3213e986f8",
+      "rows": 2000
+    },
+    "stopwords.ur": {
+      "hf_id": "HuggingFaceFW/fineweb-2",
+      "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+      "sha256": "74e88894a25eb0f1700a06defdd6951accc3ae5bf5840cf78ab8ac93638de28c",
+      "rows": 2000
+    }
+  },
+  "seconds": {
+    "heuristics": 1260.3,
+    "load_classifier": 4.9,
+    "classifier": 1655.4,
+    "classifier_input_shares": 39.5
+  }
+}

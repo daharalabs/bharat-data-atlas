@@ -1,0 +1,299 @@
+slice,lang,register,filter,variant,threshold,n_docs,kept,retention,chars_retention,ci_low,ci_high,label,source_filtering,tag
+pralekha.bn,bn,government,gopher_quality,english-original,datatrove-defaults,480,2,0.004167,0.073671,0.001143,0.015063,datatrove 0.11.0 defaults,raw,measured
+pralekha.bn,bn,government,gopher_quality,english-ours,datatrove-defaults,480,2,0.004167,0.073671,0.001143,0.015063,"ours, English profile",raw,measured
+pralekha.bn,bn,government,gopher_quality,script-aware,datatrove-defaults,480,443,0.922917,0.970672,0.895557,0.943561,"ours, script-aware profile",raw,measured
+pralekha.bn,bn,government,gopher_repetition,english-original,datatrove-defaults,480,456,0.950000,0.962920,0.926682,0.966173,datatrove 0.11.0 defaults,raw,measured
+pralekha.bn,bn,government,gopher_repetition,english-ours,datatrove-defaults,480,457,0.952083,0.961942,0.929127,0.967861,"ours, English profile",raw,measured
+pralekha.bn,bn,government,gopher_repetition,script-aware,datatrove-defaults,480,457,0.952083,0.961942,0.929127,0.967861,"ours, script-aware profile",raw,measured
+pralekha.bn,bn,government,c4_default,english-original,c4-default,480,11,0.022917,0.008588,0.012844,0.040565,datatrove 0.11.0 defaults,raw,measured
+pralekha.bn,bn,government,c4_default,english-ours,c4-default,480,11,0.022917,0.008588,0.012844,0.040565,"ours, English profile",raw,measured
+pralekha.bn,bn,government,c4_default,script-aware,c4-default,480,402,0.837500,0.847231,0.801840,0.867801,"ours, script-aware profile",raw,measured
+pralekha.bn,bn,government,c4_fineweb,english-original,fineweb,480,477,0.993750,0.980514,0.981788,0.997872,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.bn,bn,government,c4_fineweb,english-ours,fineweb,480,477,0.993750,0.980514,0.981788,0.997872,"ours, English profile",raw,measured
+pralekha.bn,bn,government,c4_fineweb,script-aware,fineweb,480,477,0.993750,0.980514,0.981788,0.997872,"ours, script-aware profile",raw,measured
+pralekha.en.bn,en,government,gopher_quality,english-original,datatrove-defaults,480,431,0.897917,0.918374,0.867596,0.921919,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.bn,en,government,gopher_quality,english-ours,datatrove-defaults,480,452,0.941667,0.947235,0.916984,0.959336,"ours, English profile",raw,measured
+pralekha.en.bn,en,government,gopher_quality,script-aware,datatrove-defaults,480,452,0.941667,0.947235,0.916984,0.959336,"ours, script-aware profile",raw,measured
+pralekha.en.bn,en,government,gopher_repetition,english-original,datatrove-defaults,480,398,0.829167,0.791501,0.792916,0.860190,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.bn,en,government,gopher_repetition,english-ours,datatrove-defaults,480,411,0.856250,0.804222,0.822033,0.884810,"ours, English profile",raw,measured
+pralekha.en.bn,en,government,gopher_repetition,script-aware,datatrove-defaults,480,411,0.856250,0.804222,0.822033,0.884810,"ours, script-aware profile",raw,measured
+pralekha.en.bn,en,government,c4_default,english-original,c4-default,480,402,0.837500,0.828277,0.801840,0.867801,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.bn,en,government,c4_default,english-ours,c4-default,480,402,0.837500,0.828277,0.801840,0.867801,"ours, English profile",raw,measured
+pralekha.en.bn,en,government,c4_default,script-aware,c4-default,480,402,0.837500,0.828304,0.801840,0.867801,"ours, script-aware profile",raw,measured
+pralekha.en.bn,en,government,c4_fineweb,english-original,fineweb,480,472,0.983333,0.977219,0.967461,0.991531,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.bn,en,government,c4_fineweb,english-ours,fineweb,480,472,0.983333,0.977219,0.967461,0.991531,"ours, English profile",raw,measured
+pralekha.en.bn,en,government,c4_fineweb,script-aware,fineweb,480,472,0.983333,0.977219,0.967461,0.991531,"ours, script-aware profile",raw,measured
+pralekha.en.gu,en,government,gopher_quality,english-original,datatrove-defaults,493,431,0.874239,0.915202,0.842047,0.900645,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.gu,en,government,gopher_quality,english-ours,datatrove-defaults,493,444,0.900609,0.931639,0.871022,0.924000,"ours, English profile",raw,measured
+pralekha.en.gu,en,government,gopher_quality,script-aware,datatrove-defaults,493,444,0.900609,0.931639,0.871022,0.924000,"ours, script-aware profile",raw,measured
+pralekha.en.gu,en,government,gopher_repetition,english-original,datatrove-defaults,493,362,0.734280,0.794251,0.693586,0.771351,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.gu,en,government,gopher_repetition,english-ours,datatrove-defaults,493,378,0.766734,0.813276,0.727428,0.801916,"ours, English profile",raw,measured
+pralekha.en.gu,en,government,gopher_repetition,script-aware,datatrove-defaults,493,378,0.766734,0.813276,0.727428,0.801916,"ours, script-aware profile",raw,measured
+pralekha.en.gu,en,government,c4_default,english-original,c4-default,493,379,0.768763,0.802175,0.729553,0.803816,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.gu,en,government,c4_default,english-ours,c4-default,493,379,0.768763,0.802175,0.729553,0.803816,"ours, English profile",raw,measured
+pralekha.en.gu,en,government,c4_default,script-aware,c4-default,493,380,0.770791,0.802537,0.731679,0.805716,"ours, script-aware profile",raw,measured
+pralekha.en.gu,en,government,c4_fineweb,english-original,fineweb,493,483,0.979716,0.975409,0.963068,0.988946,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.gu,en,government,c4_fineweb,english-ours,fineweb,493,483,0.979716,0.975409,0.963068,0.988946,"ours, English profile",raw,measured
+pralekha.en.gu,en,government,c4_fineweb,script-aware,fineweb,493,483,0.979716,0.975409,0.963068,0.988946,"ours, script-aware profile",raw,measured
+pralekha.en.hi,en,government,gopher_quality,english-original,datatrove-defaults,472,412,0.872881,0.853166,0.839791,0.899952,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.hi,en,government,gopher_quality,english-ours,datatrove-defaults,472,436,0.923729,0.899628,0.896215,0.944401,"ours, English profile",raw,measured
+pralekha.en.hi,en,government,gopher_quality,script-aware,datatrove-defaults,472,436,0.923729,0.899628,0.896215,0.944401,"ours, script-aware profile",raw,measured
+pralekha.en.hi,en,government,gopher_repetition,english-original,datatrove-defaults,472,397,0.841102,0.824965,0.805385,0.871311,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.hi,en,government,gopher_repetition,english-ours,datatrove-defaults,472,409,0.866525,0.837753,0.832867,0.894266,"ours, English profile",raw,measured
+pralekha.en.hi,en,government,gopher_repetition,script-aware,datatrove-defaults,472,409,0.866525,0.837753,0.832867,0.894266,"ours, script-aware profile",raw,measured
+pralekha.en.hi,en,government,c4_default,english-original,c4-default,472,428,0.906780,0.785547,0.877167,0.929824,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.hi,en,government,c4_default,english-ours,c4-default,472,428,0.906780,0.785547,0.877167,0.929824,"ours, English profile",raw,measured
+pralekha.en.hi,en,government,c4_default,script-aware,c4-default,472,429,0.908898,0.786657,0.879533,0.931662,"ours, script-aware profile",raw,measured
+pralekha.en.hi,en,government,c4_fineweb,english-original,fineweb,472,462,0.978814,0.950108,0.961444,0.988452,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.hi,en,government,c4_fineweb,english-ours,fineweb,472,462,0.978814,0.950108,0.961444,0.988452,"ours, English profile",raw,measured
+pralekha.en.hi,en,government,c4_fineweb,script-aware,fineweb,472,462,0.978814,0.950108,0.961444,0.988452,"ours, script-aware profile",raw,measured
+pralekha.en.kn,en,government,gopher_quality,english-original,datatrove-defaults,459,422,0.919390,0.936377,0.890865,0.940954,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.kn,en,government,gopher_quality,english-ours,datatrove-defaults,459,439,0.956427,0.955941,0.933659,0.971619,"ours, English profile",raw,measured
+pralekha.en.kn,en,government,gopher_quality,script-aware,datatrove-defaults,459,439,0.956427,0.955941,0.933659,0.971619,"ours, script-aware profile",raw,measured
+pralekha.en.kn,en,government,gopher_repetition,english-original,datatrove-defaults,459,369,0.803922,0.843828,0.765141,0.837657,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.kn,en,government,gopher_repetition,english-ours,datatrove-defaults,459,386,0.840959,0.869228,0.804691,0.871566,"ours, English profile",raw,measured
+pralekha.en.kn,en,government,gopher_repetition,script-aware,datatrove-defaults,459,386,0.840959,0.869228,0.804691,0.871566,"ours, script-aware profile",raw,measured
+pralekha.en.kn,en,government,c4_default,english-original,c4-default,459,364,0.793028,0.830901,0.753607,0.827585,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.kn,en,government,c4_default,english-ours,c4-default,459,364,0.793028,0.830901,0.753607,0.827585,"ours, English profile",raw,measured
+pralekha.en.kn,en,government,c4_default,script-aware,c4-default,459,364,0.793028,0.830946,0.753607,0.827585,"ours, script-aware profile",raw,measured
+pralekha.en.kn,en,government,c4_fineweb,english-original,fineweb,459,449,0.978214,0.984796,0.960365,0.988124,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.kn,en,government,c4_fineweb,english-ours,fineweb,459,449,0.978214,0.984796,0.960365,0.988124,"ours, English profile",raw,measured
+pralekha.en.kn,en,government,c4_fineweb,script-aware,fineweb,459,449,0.978214,0.984796,0.960365,0.988124,"ours, script-aware profile",raw,measured
+pralekha.en.ml,en,government,gopher_quality,english-original,datatrove-defaults,471,394,0.836518,0.844154,0.800423,0.867169,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ml,en,government,gopher_quality,english-ours,datatrove-defaults,471,422,0.895966,0.901902,0.865116,0.920409,"ours, English profile",raw,measured
+pralekha.en.ml,en,government,gopher_quality,script-aware,datatrove-defaults,471,422,0.895966,0.901902,0.865116,0.920409,"ours, script-aware profile",raw,measured
+pralekha.en.ml,en,government,gopher_repetition,english-original,datatrove-defaults,471,346,0.734607,0.774193,0.692950,0.772469,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ml,en,government,gopher_repetition,english-ours,datatrove-defaults,471,363,0.770701,0.788813,0.730636,0.806385,"ours, English profile",raw,measured
+pralekha.en.ml,en,government,gopher_repetition,script-aware,datatrove-defaults,471,363,0.770701,0.788813,0.730636,0.806385,"ours, script-aware profile",raw,measured
+pralekha.en.ml,en,government,c4_default,english-original,c4-default,471,360,0.764331,0.800925,0.723959,0.800426,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ml,en,government,c4_default,english-ours,c4-default,471,360,0.764331,0.800925,0.723959,0.800426,"ours, English profile",raw,measured
+pralekha.en.ml,en,government,c4_default,script-aware,c4-default,471,360,0.764331,0.801066,0.723959,0.800426,"ours, script-aware profile",raw,measured
+pralekha.en.ml,en,government,c4_fineweb,english-original,fineweb,471,461,0.978769,0.961985,0.961363,0.988427,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.ml,en,government,c4_fineweb,english-ours,fineweb,471,461,0.978769,0.961985,0.961363,0.988427,"ours, English profile",raw,measured
+pralekha.en.ml,en,government,c4_fineweb,script-aware,fineweb,471,461,0.978769,0.961985,0.961363,0.988427,"ours, script-aware profile",raw,measured
+pralekha.en.mr,en,government,gopher_quality,english-original,datatrove-defaults,486,425,0.874486,0.886025,0.842063,0.901034,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.mr,en,government,gopher_quality,english-ours,datatrove-defaults,486,450,0.925926,0.918606,0.899154,0.946017,"ours, English profile",raw,measured
+pralekha.en.mr,en,government,gopher_quality,script-aware,datatrove-defaults,486,450,0.925926,0.918606,0.899154,0.946017,"ours, script-aware profile",raw,measured
+pralekha.en.mr,en,government,gopher_repetition,english-original,datatrove-defaults,486,413,0.849794,0.811965,0.815294,0.878809,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.mr,en,government,gopher_repetition,english-ours,datatrove-defaults,486,424,0.872428,0.822577,0.839820,0.899195,"ours, English profile",raw,measured
+pralekha.en.mr,en,government,gopher_repetition,script-aware,datatrove-defaults,486,424,0.872428,0.822577,0.839820,0.899195,"ours, script-aware profile",raw,measured
+pralekha.en.mr,en,government,c4_default,english-original,c4-default,486,418,0.860082,0.803521,0.826409,0.888108,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.mr,en,government,c4_default,english-ours,c4-default,486,418,0.860082,0.803521,0.826409,0.888108,"ours, English profile",raw,measured
+pralekha.en.mr,en,government,c4_default,script-aware,c4-default,486,418,0.860082,0.804622,0.826409,0.888108,"ours, script-aware profile",raw,measured
+pralekha.en.mr,en,government,c4_fineweb,english-original,fineweb,486,475,0.977366,0.967081,0.959930,0.987316,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.mr,en,government,c4_fineweb,english-ours,fineweb,486,475,0.977366,0.967081,0.959930,0.987316,"ours, English profile",raw,measured
+pralekha.en.mr,en,government,c4_fineweb,script-aware,fineweb,486,475,0.977366,0.967081,0.959930,0.987316,"ours, script-aware profile",raw,measured
+pralekha.en.or,en,government,gopher_quality,english-original,datatrove-defaults,524,479,0.914122,0.930258,0.887017,0.935200,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.or,en,government,gopher_quality,english-ours,datatrove-defaults,524,497,0.948473,0.954402,0.926070,0.964349,"ours, English profile",raw,measured
+pralekha.en.or,en,government,gopher_quality,script-aware,datatrove-defaults,524,497,0.948473,0.954402,0.926070,0.964349,"ours, script-aware profile",raw,measured
+pralekha.en.or,en,government,gopher_repetition,english-original,datatrove-defaults,524,423,0.807252,0.843410,0.771291,0.838741,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.or,en,government,gopher_repetition,english-ours,datatrove-defaults,524,437,0.833969,0.848499,0.799702,0.863376,"ours, English profile",raw,measured
+pralekha.en.or,en,government,gopher_repetition,script-aware,datatrove-defaults,524,437,0.833969,0.848499,0.799702,0.863376,"ours, script-aware profile",raw,measured
+pralekha.en.or,en,government,c4_default,english-original,c4-default,524,423,0.807252,0.835821,0.771291,0.838741,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.or,en,government,c4_default,english-ours,c4-default,524,423,0.807252,0.835821,0.771291,0.838741,"ours, English profile",raw,measured
+pralekha.en.or,en,government,c4_default,script-aware,c4-default,524,423,0.807252,0.836399,0.771291,0.838741,"ours, script-aware profile",raw,measured
+pralekha.en.or,en,government,c4_fineweb,english-original,fineweb,524,512,0.977099,0.979300,0.960402,0.986852,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.or,en,government,c4_fineweb,english-ours,fineweb,524,512,0.977099,0.979300,0.960402,0.986852,"ours, English profile",raw,measured
+pralekha.en.or,en,government,c4_fineweb,script-aware,fineweb,524,512,0.977099,0.979300,0.960402,0.986852,"ours, script-aware profile",raw,measured
+pralekha.en.pa,en,government,gopher_quality,english-original,datatrove-defaults,488,433,0.887295,0.897922,0.856160,0.912381,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.pa,en,government,gopher_quality,english-ours,datatrove-defaults,488,451,0.924180,0.932046,0.897240,0.944495,"ours, English profile",raw,measured
+pralekha.en.pa,en,government,gopher_quality,script-aware,datatrove-defaults,488,451,0.924180,0.932046,0.897240,0.944495,"ours, script-aware profile",raw,measured
+pralekha.en.pa,en,government,gopher_repetition,english-original,datatrove-defaults,488,407,0.834016,0.769823,0.798422,0.864393,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.pa,en,government,gopher_repetition,english-ours,datatrove-defaults,488,414,0.848361,0.776055,0.813825,0.877454,"ours, English profile",raw,measured
+pralekha.en.pa,en,government,gopher_repetition,script-aware,datatrove-defaults,488,414,0.848361,0.776055,0.813825,0.877454,"ours, script-aware profile",raw,measured
+pralekha.en.pa,en,government,c4_default,english-original,c4-default,488,419,0.858607,0.815228,0.824886,0.886725,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.pa,en,government,c4_default,english-ours,c4-default,488,419,0.858607,0.815228,0.824886,0.886725,"ours, English profile",raw,measured
+pralekha.en.pa,en,government,c4_default,script-aware,c4-default,488,420,0.860656,0.816596,0.827104,0.888573,"ours, script-aware profile",raw,measured
+pralekha.en.pa,en,government,c4_fineweb,english-original,fineweb,488,481,0.985656,0.967555,0.970691,0.993035,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.pa,en,government,c4_fineweb,english-ours,fineweb,488,481,0.985656,0.967555,0.970691,0.993035,"ours, English profile",raw,measured
+pralekha.en.pa,en,government,c4_fineweb,script-aware,fineweb,488,481,0.985656,0.967555,0.970691,0.993035,"ours, script-aware profile",raw,measured
+pralekha.en.ta,en,government,gopher_quality,english-original,datatrove-defaults,480,396,0.825000,0.806938,0.788465,0.856374,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ta,en,government,gopher_quality,english-ours,datatrove-defaults,480,431,0.897917,0.884170,0.867596,0.921919,"ours, English profile",raw,measured
+pralekha.en.ta,en,government,gopher_quality,script-aware,datatrove-defaults,480,431,0.897917,0.884170,0.867596,0.921919,"ours, script-aware profile",raw,measured
+pralekha.en.ta,en,government,gopher_repetition,english-original,datatrove-defaults,480,389,0.810417,0.812276,0.772939,0.842965,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ta,en,government,gopher_repetition,english-ours,datatrove-defaults,480,403,0.839583,0.828381,0.804076,0.869699,"ours, English profile",raw,measured
+pralekha.en.ta,en,government,gopher_repetition,script-aware,datatrove-defaults,480,403,0.839583,0.828381,0.804076,0.869699,"ours, script-aware profile",raw,measured
+pralekha.en.ta,en,government,c4_default,english-original,c4-default,480,410,0.854167,0.793390,0.819781,0.882928,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ta,en,government,c4_default,english-ours,c4-default,480,410,0.854167,0.793390,0.819781,0.882928,"ours, English profile",raw,measured
+pralekha.en.ta,en,government,c4_default,script-aware,c4-default,480,410,0.854167,0.794921,0.819781,0.882928,"ours, script-aware profile",raw,measured
+pralekha.en.ta,en,government,c4_fineweb,english-original,fineweb,480,470,0.979167,0.956265,0.962080,0.988645,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.ta,en,government,c4_fineweb,english-ours,fineweb,480,470,0.979167,0.956265,0.962080,0.988645,"ours, English profile",raw,measured
+pralekha.en.ta,en,government,c4_fineweb,script-aware,fineweb,480,470,0.979167,0.956265,0.962080,0.988645,"ours, script-aware profile",raw,measured
+pralekha.en.te,en,government,gopher_quality,english-original,datatrove-defaults,480,411,0.856250,0.885623,0.822033,0.884810,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.te,en,government,gopher_quality,english-ours,datatrove-defaults,480,441,0.918750,0.916037,0.890855,0.939996,"ours, English profile",raw,measured
+pralekha.en.te,en,government,gopher_quality,script-aware,datatrove-defaults,480,441,0.918750,0.916037,0.890855,0.939996,"ours, script-aware profile",raw,measured
+pralekha.en.te,en,government,gopher_repetition,english-original,datatrove-defaults,480,395,0.822917,0.837492,0.786242,0.854464,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.te,en,government,gopher_repetition,english-ours,datatrove-defaults,480,402,0.837500,0.847996,0.801840,0.867801,"ours, English profile",raw,measured
+pralekha.en.te,en,government,gopher_repetition,script-aware,datatrove-defaults,480,402,0.837500,0.847996,0.801840,0.867801,"ours, script-aware profile",raw,measured
+pralekha.en.te,en,government,c4_default,english-original,c4-default,480,415,0.864583,0.817866,0.831063,0.892314,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.te,en,government,c4_default,english-ours,c4-default,480,415,0.864583,0.817866,0.831063,0.892314,"ours, English profile",raw,measured
+pralekha.en.te,en,government,c4_default,script-aware,c4-default,480,415,0.864583,0.818445,0.831063,0.892314,"ours, script-aware profile",raw,measured
+pralekha.en.te,en,government,c4_fineweb,english-original,fineweb,480,477,0.993750,0.971573,0.981788,0.997872,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.te,en,government,c4_fineweb,english-ours,fineweb,480,477,0.993750,0.971573,0.981788,0.997872,"ours, English profile",raw,measured
+pralekha.en.te,en,government,c4_fineweb,script-aware,fineweb,480,477,0.993750,0.971573,0.981788,0.997872,"ours, script-aware profile",raw,measured
+pralekha.en.ur,en,government,gopher_quality,english-original,datatrove-defaults,506,429,0.847826,0.862070,0.813917,0.876494,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ur,en,government,gopher_quality,english-ours,datatrove-defaults,506,460,0.909091,0.914589,0.880865,0.931152,"ours, English profile",raw,measured
+pralekha.en.ur,en,government,gopher_quality,script-aware,datatrove-defaults,506,461,0.911067,0.915069,0.883069,0.932871,"ours, script-aware profile",raw,measured
+pralekha.en.ur,en,government,gopher_repetition,english-original,datatrove-defaults,506,412,0.814229,0.816670,0.778020,0.845704,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ur,en,government,gopher_repetition,english-ours,datatrove-defaults,506,422,0.833992,0.826126,0.799080,0.863871,"ours, English profile",raw,measured
+pralekha.en.ur,en,government,gopher_repetition,script-aware,datatrove-defaults,506,422,0.833992,0.826126,0.799080,0.863871,"ours, script-aware profile",raw,measured
+pralekha.en.ur,en,government,c4_default,english-original,c4-default,506,446,0.881423,0.792367,0.850340,0.906758,datatrove 0.11.0 defaults,raw,measured
+pralekha.en.ur,en,government,c4_default,english-ours,c4-default,506,446,0.881423,0.792367,0.850340,0.906758,"ours, English profile",raw,measured
+pralekha.en.ur,en,government,c4_default,script-aware,c4-default,506,446,0.881423,0.792708,0.850340,0.906758,"ours, script-aware profile",raw,measured
+pralekha.en.ur,en,government,c4_fineweb,english-original,fineweb,506,501,0.990119,0.954965,0.977079,0.995772,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.en.ur,en,government,c4_fineweb,english-ours,fineweb,506,501,0.990119,0.954965,0.977079,0.995772,"ours, English profile",raw,measured
+pralekha.en.ur,en,government,c4_fineweb,script-aware,fineweb,506,501,0.990119,0.954965,0.977079,0.995772,"ours, script-aware profile",raw,measured
+pralekha.gu,gu,government,gopher_quality,english-original,datatrove-defaults,493,12,0.024341,0.083060,0.013978,0.042059,datatrove 0.11.0 defaults,raw,measured
+pralekha.gu,gu,government,gopher_quality,english-ours,datatrove-defaults,493,13,0.026369,0.084377,0.015474,0.044588,"ours, English profile",raw,measured
+pralekha.gu,gu,government,gopher_quality,script-aware,datatrove-defaults,493,440,0.892495,0.930141,0.862055,0.916866,"ours, script-aware profile",raw,measured
+pralekha.gu,gu,government,gopher_repetition,english-original,datatrove-defaults,493,406,0.823529,0.844903,0.787414,0.854642,datatrove 0.11.0 defaults,raw,measured
+pralekha.gu,gu,government,gopher_repetition,english-ours,datatrove-defaults,493,407,0.825558,0.848401,0.789577,0.856504,"ours, English profile",raw,measured
+pralekha.gu,gu,government,gopher_repetition,script-aware,datatrove-defaults,493,407,0.825558,0.848401,0.789577,0.856504,"ours, script-aware profile",raw,measured
+pralekha.gu,gu,government,c4_default,english-original,c4-default,493,258,0.523327,0.693815,0.479229,0.567064,datatrove 0.11.0 defaults,raw,measured
+pralekha.gu,gu,government,c4_default,english-ours,c4-default,493,258,0.523327,0.693815,0.479229,0.567064,"ours, English profile",raw,measured
+pralekha.gu,gu,government,c4_default,script-aware,c4-default,493,258,0.523327,0.693961,0.479229,0.567064,"ours, script-aware profile",raw,measured
+pralekha.gu,gu,government,c4_fineweb,english-original,fineweb,493,440,0.892495,0.952352,0.862055,0.916866,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.gu,gu,government,c4_fineweb,english-ours,fineweb,493,440,0.892495,0.952352,0.862055,0.916866,"ours, English profile",raw,measured
+pralekha.gu,gu,government,c4_fineweb,script-aware,fineweb,493,440,0.892495,0.952352,0.862055,0.916866,"ours, script-aware profile",raw,measured
+pralekha.hi,hi,government,gopher_quality,english-original,datatrove-defaults,472,7,0.014831,0.049812,0.007202,0.030292,datatrove 0.11.0 defaults,raw,measured
+pralekha.hi,hi,government,gopher_quality,english-ours,datatrove-defaults,472,7,0.014831,0.049812,0.007202,0.030292,"ours, English profile",raw,measured
+pralekha.hi,hi,government,gopher_quality,script-aware,datatrove-defaults,472,441,0.934322,0.945641,0.908284,0.953348,"ours, script-aware profile",raw,measured
+pralekha.hi,hi,government,gopher_repetition,english-original,datatrove-defaults,472,402,0.851695,0.851015,0.816797,0.880914,datatrove 0.11.0 defaults,raw,measured
+pralekha.hi,hi,government,gopher_repetition,english-ours,datatrove-defaults,472,412,0.872881,0.865207,0.839791,0.899952,"ours, English profile",raw,measured
+pralekha.hi,hi,government,gopher_repetition,script-aware,datatrove-defaults,472,412,0.872881,0.865207,0.839791,0.899952,"ours, script-aware profile",raw,measured
+pralekha.hi,hi,government,c4_default,english-original,c4-default,472,28,0.059322,0.025457,0.041359,0.084401,datatrove 0.11.0 defaults,raw,measured
+pralekha.hi,hi,government,c4_default,english-ours,c4-default,472,28,0.059322,0.025457,0.041359,0.084401,"ours, English profile",raw,measured
+pralekha.hi,hi,government,c4_default,script-aware,c4-default,472,426,0.902542,0.806780,0.872448,0.926138,"ours, script-aware profile",raw,measured
+pralekha.hi,hi,government,c4_fineweb,english-original,fineweb,472,460,0.974576,0.970946,0.956092,0.985398,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.hi,hi,government,c4_fineweb,english-ours,fineweb,472,460,0.974576,0.970946,0.956092,0.985398,"ours, English profile",raw,measured
+pralekha.hi,hi,government,c4_fineweb,script-aware,fineweb,472,460,0.974576,0.970946,0.956092,0.985398,"ours, script-aware profile",raw,measured
+pralekha.kn,kn,government,gopher_quality,english-original,datatrove-defaults,459,6,0.013072,0.007615,0.006004,0.028222,datatrove 0.11.0 defaults,raw,measured
+pralekha.kn,kn,government,gopher_quality,english-ours,datatrove-defaults,459,7,0.015251,0.010829,0.007407,0.031141,"ours, English profile",raw,measured
+pralekha.kn,kn,government,gopher_quality,script-aware,datatrove-defaults,459,417,0.908497,0.950577,0.878621,0.931591,"ours, script-aware profile",raw,measured
+pralekha.kn,kn,government,gopher_repetition,english-original,datatrove-defaults,459,392,0.854031,0.909860,0.818792,0.883392,datatrove 0.11.0 defaults,raw,measured
+pralekha.kn,kn,government,gopher_repetition,english-ours,datatrove-defaults,459,391,0.851852,0.908525,0.816436,0.881427,"ours, English profile",raw,measured
+pralekha.kn,kn,government,gopher_repetition,script-aware,datatrove-defaults,459,391,0.851852,0.908525,0.816436,0.881427,"ours, script-aware profile",raw,measured
+pralekha.kn,kn,government,c4_default,english-original,c4-default,459,394,0.858388,0.852295,0.823511,0.887315,datatrove 0.11.0 defaults,raw,measured
+pralekha.kn,kn,government,c4_default,english-ours,c4-default,459,394,0.858388,0.852295,0.823511,0.887315,"ours, English profile",raw,measured
+pralekha.kn,kn,government,c4_default,script-aware,c4-default,459,395,0.860566,0.852565,0.825874,0.889273,"ours, script-aware profile",raw,measured
+pralekha.kn,kn,government,c4_fineweb,english-original,fineweb,459,457,0.995643,0.984758,0.984254,0.998804,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.kn,kn,government,c4_fineweb,english-ours,fineweb,459,457,0.995643,0.984758,0.984254,0.998804,"ours, English profile",raw,measured
+pralekha.kn,kn,government,c4_fineweb,script-aware,fineweb,459,457,0.995643,0.984758,0.984254,0.998804,"ours, script-aware profile",raw,measured
+pralekha.ml,ml,government,gopher_quality,english-original,datatrove-defaults,471,14,0.029724,0.018176,0.017787,0.049270,datatrove 0.11.0 defaults,raw,measured
+pralekha.ml,ml,government,gopher_quality,english-ours,datatrove-defaults,471,15,0.031847,0.018689,0.019393,0.051876,"ours, English profile",raw,measured
+pralekha.ml,ml,government,gopher_quality,script-aware,datatrove-defaults,471,208,0.441614,0.692954,0.397419,0.486753,"ours, script-aware profile",raw,measured
+pralekha.ml,ml,government,gopher_repetition,english-original,datatrove-defaults,471,430,0.912951,0.919466,0.884035,0.935185,datatrove 0.11.0 defaults,raw,measured
+pralekha.ml,ml,government,gopher_repetition,english-ours,datatrove-defaults,471,437,0.927813,0.923806,0.900819,0.947885,"ours, English profile",raw,measured
+pralekha.ml,ml,government,gopher_repetition,script-aware,datatrove-defaults,471,437,0.927813,0.923806,0.900819,0.947885,"ours, script-aware profile",raw,measured
+pralekha.ml,ml,government,c4_default,english-original,c4-default,471,202,0.428875,0.679273,0.384932,0.473969,datatrove 0.11.0 defaults,raw,measured
+pralekha.ml,ml,government,c4_default,english-ours,c4-default,471,202,0.428875,0.679273,0.384932,0.473969,"ours, English profile",raw,measured
+pralekha.ml,ml,government,c4_default,script-aware,c4-default,471,202,0.428875,0.680220,0.384932,0.473969,"ours, script-aware profile",raw,measured
+pralekha.ml,ml,government,c4_fineweb,english-original,fineweb,471,375,0.796178,0.930332,0.757470,0.830094,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.ml,ml,government,c4_fineweb,english-ours,fineweb,471,375,0.796178,0.930332,0.757470,0.830094,"ours, English profile",raw,measured
+pralekha.ml,ml,government,c4_fineweb,script-aware,fineweb,471,375,0.796178,0.930332,0.757470,0.830094,"ours, script-aware profile",raw,measured
+pralekha.mr,mr,government,gopher_quality,english-original,datatrove-defaults,486,5,0.010288,0.020941,0.004402,0.023855,datatrove 0.11.0 defaults,raw,measured
+pralekha.mr,mr,government,gopher_quality,english-ours,datatrove-defaults,486,7,0.014403,0.028145,0.006994,0.029429,"ours, English profile",raw,measured
+pralekha.mr,mr,government,gopher_quality,script-aware,datatrove-defaults,486,447,0.919753,0.941806,0.892179,0.940744,"ours, script-aware profile",raw,measured
+pralekha.mr,mr,government,gopher_repetition,english-original,datatrove-defaults,486,442,0.909465,0.911426,0.880641,0.931867,datatrove 0.11.0 defaults,raw,measured
+pralekha.mr,mr,government,gopher_repetition,english-ours,datatrove-defaults,486,445,0.915638,0.912620,0.887551,0.937206,"ours, English profile",raw,measured
+pralekha.mr,mr,government,gopher_repetition,script-aware,datatrove-defaults,486,445,0.915638,0.912620,0.887551,0.937206,"ours, script-aware profile",raw,measured
+pralekha.mr,mr,government,c4_default,english-original,c4-default,486,403,0.829218,0.785963,0.793211,0.860062,datatrove 0.11.0 defaults,raw,measured
+pralekha.mr,mr,government,c4_default,english-ours,c4-default,486,403,0.829218,0.785963,0.793211,0.860062,"ours, English profile",raw,measured
+pralekha.mr,mr,government,c4_default,script-aware,c4-default,486,403,0.829218,0.786214,0.793211,0.860062,"ours, script-aware profile",raw,measured
+pralekha.mr,mr,government,c4_fineweb,english-original,fineweb,486,483,0.993827,0.975569,0.982010,0.997899,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.mr,mr,government,c4_fineweb,english-ours,fineweb,486,483,0.993827,0.975569,0.982010,0.997899,"ours, English profile",raw,measured
+pralekha.mr,mr,government,c4_fineweb,script-aware,fineweb,486,483,0.993827,0.975569,0.982010,0.997899,"ours, script-aware profile",raw,measured
+pralekha.or,or,government,gopher_quality,english-original,datatrove-defaults,524,9,0.017176,0.051065,0.009062,0.032317,datatrove 0.11.0 defaults,raw,measured
+pralekha.or,or,government,gopher_quality,english-ours,datatrove-defaults,524,11,0.020992,0.054670,0.011761,0.037195,"ours, English profile",raw,measured
+pralekha.or,or,government,gopher_quality,script-aware,datatrove-defaults,524,469,0.895038,0.947390,0.865858,0.918468,"ours, script-aware profile",raw,measured
+pralekha.or,or,government,gopher_repetition,english-original,datatrove-defaults,524,457,0.872137,0.879925,0.840813,0.898045,datatrove 0.11.0 defaults,raw,measured
+pralekha.or,or,government,gopher_repetition,english-ours,datatrove-defaults,524,461,0.879771,0.880952,0.849125,0.904890,"ours, English profile",raw,measured
+pralekha.or,or,government,gopher_repetition,script-aware,datatrove-defaults,524,461,0.879771,0.880952,0.849125,0.904890,"ours, script-aware profile",raw,measured
+pralekha.or,or,government,c4_default,english-original,c4-default,524,18,0.034351,0.012509,0.021837,0.053643,datatrove 0.11.0 defaults,raw,measured
+pralekha.or,or,government,c4_default,english-ours,c4-default,524,18,0.034351,0.012509,0.021837,0.053643,"ours, English profile",raw,measured
+pralekha.or,or,government,c4_default,script-aware,c4-default,524,401,0.765267,0.840344,0.727128,0.799545,"ours, script-aware profile",raw,measured
+pralekha.or,or,government,c4_fineweb,english-original,fineweb,524,496,0.946565,0.974753,0.923856,0.962774,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.or,or,government,c4_fineweb,english-ours,fineweb,524,496,0.946565,0.974753,0.923856,0.962774,"ours, English profile",raw,measured
+pralekha.or,or,government,c4_fineweb,script-aware,fineweb,524,496,0.946565,0.974753,0.923856,0.962774,"ours, script-aware profile",raw,measured
+pralekha.pa,pa,government,gopher_quality,english-original,datatrove-defaults,488,10,0.020492,0.077912,0.011168,0.037306,datatrove 0.11.0 defaults,raw,measured
+pralekha.pa,pa,government,gopher_quality,english-ours,datatrove-defaults,488,11,0.022541,0.078941,0.012632,0.039908,"ours, English profile",raw,measured
+pralekha.pa,pa,government,gopher_quality,script-aware,datatrove-defaults,488,454,0.930328,0.932906,0.904217,0.949717,"ours, script-aware profile",raw,measured
+pralekha.pa,pa,government,gopher_repetition,english-original,datatrove-defaults,488,402,0.823770,0.771362,0.787474,0.855009,datatrove 0.11.0 defaults,raw,measured
+pralekha.pa,pa,government,gopher_repetition,english-ours,datatrove-defaults,488,403,0.825820,0.771716,0.789660,0.856889,"ours, English profile",raw,measured
+pralekha.pa,pa,government,gopher_repetition,script-aware,datatrove-defaults,488,403,0.825820,0.771716,0.789660,0.856889,"ours, script-aware profile",raw,measured
+pralekha.pa,pa,government,c4_default,english-original,c4-default,488,17,0.034836,0.011793,0.021862,0.055076,datatrove 0.11.0 defaults,raw,measured
+pralekha.pa,pa,government,c4_default,english-ours,c4-default,488,17,0.034836,0.011793,0.021862,0.055076,"ours, English profile",raw,measured
+pralekha.pa,pa,government,c4_default,script-aware,c4-default,488,407,0.834016,0.808297,0.798422,0.864393,"ours, script-aware profile",raw,measured
+pralekha.pa,pa,government,c4_fineweb,english-original,fineweb,488,482,0.987705,0.962391,0.973438,0.994353,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.pa,pa,government,c4_fineweb,english-ours,fineweb,488,482,0.987705,0.962391,0.973438,0.994353,"ours, English profile",raw,measured
+pralekha.pa,pa,government,c4_fineweb,script-aware,fineweb,488,482,0.987705,0.962391,0.973438,0.994353,"ours, script-aware profile",raw,measured
+pralekha.ta,ta,government,gopher_quality,english-original,datatrove-defaults,480,1,0.002083,0.022541,0.000368,0.011705,datatrove 0.11.0 defaults,raw,measured
+pralekha.ta,ta,government,gopher_quality,english-ours,datatrove-defaults,480,1,0.002083,0.022541,0.000368,0.011705,"ours, English profile",raw,measured
+pralekha.ta,ta,government,gopher_quality,script-aware,datatrove-defaults,480,401,0.835417,0.924610,0.799606,0.865901,"ours, script-aware profile",raw,measured
+pralekha.ta,ta,government,gopher_repetition,english-original,datatrove-defaults,480,440,0.916667,0.921828,0.888510,0.938207,datatrove 0.11.0 defaults,raw,measured
+pralekha.ta,ta,government,gopher_repetition,english-ours,datatrove-defaults,480,445,0.927083,0.926416,0.900279,0.947106,"ours, English profile",raw,measured
+pralekha.ta,ta,government,gopher_repetition,script-aware,datatrove-defaults,480,445,0.927083,0.926416,0.900279,0.947106,"ours, script-aware profile",raw,measured
+pralekha.ta,ta,government,c4_default,english-original,c4-default,480,411,0.856250,0.841866,0.822033,0.884810,datatrove 0.11.0 defaults,raw,measured
+pralekha.ta,ta,government,c4_default,english-ours,c4-default,480,411,0.856250,0.841866,0.822033,0.884810,"ours, English profile",raw,measured
+pralekha.ta,ta,government,c4_default,script-aware,c4-default,480,411,0.856250,0.841866,0.822033,0.884810,"ours, script-aware profile",raw,measured
+pralekha.ta,ta,government,c4_fineweb,english-original,fineweb,480,470,0.979167,0.978542,0.962080,0.988645,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.ta,ta,government,c4_fineweb,english-ours,fineweb,480,470,0.979167,0.978542,0.962080,0.988645,"ours, English profile",raw,measured
+pralekha.ta,ta,government,c4_fineweb,script-aware,fineweb,480,470,0.979167,0.978542,0.962080,0.988645,"ours, script-aware profile",raw,measured
+pralekha.te,te,government,gopher_quality,english-original,datatrove-defaults,480,4,0.008333,0.025561,0.003245,0.021229,datatrove 0.11.0 defaults,raw,measured
+pralekha.te,te,government,gopher_quality,english-ours,datatrove-defaults,480,4,0.008333,0.025561,0.003245,0.021229,"ours, English profile",raw,measured
+pralekha.te,te,government,gopher_quality,script-aware,datatrove-defaults,480,383,0.797917,0.896557,0.759693,0.831409,"ours, script-aware profile",raw,measured
+pralekha.te,te,government,gopher_repetition,english-original,datatrove-defaults,480,426,0.887500,0.894355,0.856101,0.912746,datatrove 0.11.0 defaults,raw,measured
+pralekha.te,te,government,gopher_repetition,english-ours,datatrove-defaults,480,428,0.891667,0.899267,0.860689,0.916425,"ours, English profile",raw,measured
+pralekha.te,te,government,gopher_repetition,script-aware,datatrove-defaults,480,428,0.891667,0.899267,0.860689,0.916425,"ours, script-aware profile",raw,measured
+pralekha.te,te,government,c4_default,english-original,c4-default,480,439,0.914583,0.835514,0.886171,0.936413,datatrove 0.11.0 defaults,raw,measured
+pralekha.te,te,government,c4_default,english-ours,c4-default,480,439,0.914583,0.835514,0.886171,0.936413,"ours, English profile",raw,measured
+pralekha.te,te,government,c4_default,script-aware,c4-default,480,439,0.914583,0.836126,0.886171,0.936413,"ours, script-aware profile",raw,measured
+pralekha.te,te,government,c4_fineweb,english-original,fineweb,480,478,0.995833,0.974925,0.984937,0.998857,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.te,te,government,c4_fineweb,english-ours,fineweb,480,478,0.995833,0.974925,0.984937,0.998857,"ours, English profile",raw,measured
+pralekha.te,te,government,c4_fineweb,script-aware,fineweb,480,478,0.995833,0.974925,0.984937,0.998857,"ours, script-aware profile",raw,measured
+pralekha.ur,ur,government,gopher_quality,english-original,datatrove-defaults,506,0,0.000000,0.000000,0.000000,0.007535,datatrove 0.11.0 defaults,raw,measured
+pralekha.ur,ur,government,gopher_quality,english-ours,datatrove-defaults,506,2,0.003953,0.005475,0.001085,0.014296,"ours, English profile",raw,measured
+pralekha.ur,ur,government,gopher_quality,script-aware,datatrove-defaults,506,461,0.911067,0.899704,0.883069,0.932871,"ours, script-aware profile",raw,measured
+pralekha.ur,ur,government,gopher_repetition,english-original,datatrove-defaults,506,410,0.810277,0.819133,0.773825,0.842053,datatrove 0.11.0 defaults,raw,measured
+pralekha.ur,ur,government,gopher_repetition,english-ours,datatrove-defaults,506,423,0.835968,0.831726,0.801194,0.865680,"ours, English profile",raw,measured
+pralekha.ur,ur,government,gopher_repetition,script-aware,datatrove-defaults,506,423,0.835968,0.831726,0.801194,0.865680,"ours, script-aware profile",raw,measured
+pralekha.ur,ur,government,c4_default,english-original,c4-default,506,7,0.013834,0.007190,0.006717,0.028277,datatrove 0.11.0 defaults,raw,measured
+pralekha.ur,ur,government,c4_default,english-ours,c4-default,506,7,0.013834,0.007190,0.006717,0.028277,"ours, English profile",raw,measured
+pralekha.ur,ur,government,c4_default,script-aware,c4-default,506,457,0.903162,0.805851,0.874275,0.925974,"ours, script-aware profile",raw,measured
+pralekha.ur,ur,government,c4_fineweb,english-original,fineweb,506,498,0.984190,0.945371,0.969116,0.991967,"datatrove 0.11.0, FineWeb C4 arguments",raw,measured
+pralekha.ur,ur,government,c4_fineweb,english-ours,fineweb,506,498,0.984190,0.945371,0.969116,0.991967,"ours, English profile",raw,measured
+pralekha.ur,ur,government,c4_fineweb,script-aware,fineweb,506,498,0.984190,0.945371,0.969116,0.991967,"ours, script-aware profile",raw,measured
+pralekha.bn,bn,government,edu,english-original,int_score>=3,480,0,0.000000,0.000000,0.000000,0.007939,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.bn,en,government,edu,english-original,int_score>=3,480,21,0.043750,0.040711,0.028791,0.065954,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.bn,en,government,edu,script-aware,int_score>=3,480,21,0.043750,0.040711,0.028791,0.065954,per-language thresholds,raw,measured
+pralekha.en.gu,en,government,edu,english-original,int_score>=3,493,2,0.004057,0.004217,0.001113,0.014669,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.gu,en,government,edu,script-aware,int_score>=3,493,2,0.004057,0.004217,0.001113,0.014669,per-language thresholds,raw,measured
+pralekha.en.hi,en,government,edu,english-original,int_score>=3,472,7,0.014831,0.017192,0.007202,0.030292,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.hi,en,government,edu,script-aware,int_score>=3,472,7,0.014831,0.017192,0.007202,0.030292,per-language thresholds,raw,measured
+pralekha.en.kn,en,government,edu,english-original,int_score>=3,459,6,0.013072,0.012193,0.006004,0.028222,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.kn,en,government,edu,script-aware,int_score>=3,459,6,0.013072,0.012193,0.006004,0.028222,per-language thresholds,raw,measured
+pralekha.en.ml,en,government,edu,english-original,int_score>=3,471,2,0.004246,0.002727,0.001165,0.015349,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.ml,en,government,edu,script-aware,int_score>=3,471,2,0.004246,0.002727,0.001165,0.015349,per-language thresholds,raw,measured
+pralekha.en.mr,en,government,edu,english-original,int_score>=3,486,14,0.028807,0.026405,0.017236,0.047768,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.mr,en,government,edu,script-aware,int_score>=3,486,14,0.028807,0.026405,0.017236,0.047768,per-language thresholds,raw,measured
+pralekha.en.or,en,government,edu,english-original,int_score>=3,524,4,0.007634,0.010657,0.002972,0.019461,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.or,en,government,edu,script-aware,int_score>=3,524,4,0.007634,0.010657,0.002972,0.019461,per-language thresholds,raw,measured
+pralekha.en.pa,en,government,edu,english-original,int_score>=3,488,11,0.022541,0.018210,0.012632,0.039908,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.pa,en,government,edu,script-aware,int_score>=3,488,11,0.022541,0.018210,0.012632,0.039908,per-language thresholds,raw,measured
+pralekha.en.ta,en,government,edu,english-original,int_score>=3,480,15,0.031250,0.037838,0.019028,0.050915,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.ta,en,government,edu,script-aware,int_score>=3,480,15,0.031250,0.037838,0.019028,0.050915,per-language thresholds,raw,measured
+pralekha.en.te,en,government,edu,english-original,int_score>=3,480,6,0.012500,0.008492,0.005741,0.027000,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.te,en,government,edu,script-aware,int_score>=3,480,6,0.012500,0.008492,0.005741,0.027000,per-language thresholds,raw,measured
+pralekha.en.ur,en,government,edu,english-original,int_score>=3,506,19,0.037549,0.041486,0.024169,0.057899,FineWeb-Edu int_score>=3,raw,measured
+pralekha.en.ur,en,government,edu,script-aware,int_score>=3,506,19,0.037549,0.041486,0.024169,0.057899,per-language thresholds,raw,measured
+pralekha.gu,gu,government,edu,english-original,int_score>=3,493,0,0.000000,0.000000,0.000000,0.007732,FineWeb-Edu int_score>=3,raw,measured
+pralekha.hi,hi,government,edu,english-original,int_score>=3,472,0,0.000000,0.000000,0.000000,0.008073,FineWeb-Edu int_score>=3,raw,measured
+pralekha.kn,kn,government,edu,english-original,int_score>=3,459,0,0.000000,0.000000,0.000000,0.008300,FineWeb-Edu int_score>=3,raw,measured
+pralekha.ml,ml,government,edu,english-original,int_score>=3,471,0,0.000000,0.000000,0.000000,0.008090,FineWeb-Edu int_score>=3,raw,measured
+pralekha.mr,mr,government,edu,english-original,int_score>=3,486,0,0.000000,0.000000,0.000000,0.007842,FineWeb-Edu int_score>=3,raw,measured
+pralekha.or,or,government,edu,english-original,int_score>=3,524,0,0.000000,0.000000,0.000000,0.007278,FineWeb-Edu int_score>=3,raw,measured
+pralekha.pa,pa,government,edu,english-original,int_score>=3,488,0,0.000000,0.000000,0.000000,0.007810,FineWeb-Edu int_score>=3,raw,measured
+pralekha.ta,ta,government,edu,english-original,int_score>=3,480,0,0.000000,0.000000,0.000000,0.007939,FineWeb-Edu int_score>=3,raw,measured
+pralekha.te,te,government,edu,english-original,int_score>=3,480,0,0.000000,0.000000,0.000000,0.007939,FineWeb-Edu int_score>=3,raw,measured
+pralekha.ur,ur,government,edu,english-original,int_score>=3,506,0,0.000000,0.000000,0.000000,0.007535,FineWeb-Edu int_score>=3,raw,measured
+pralekha.ur,ur,government,edu,script-aware,score>=1.3444,506,18,0.035573,0.027154,0.022618,0.055527,per-language thresholds,raw,measured

@@ -1,0 +1,27 @@
+{
+  "slice": "pralekha.en.te",
+  "source_filtering": "raw",
+  "hf_id": "ai4bharat/Pralekha",
+  "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+  "files": [
+    "train/eng_tel-00000-of-00003.parquet",
+    "train/eng_tel-00001-of-00003.parquet",
+    "train/eng_tel-00002-of-00003.parquet"
+  ],
+  "seed": 1234,
+  "buffer": 5000,
+  "interleave": 4,
+  "wanted": 1000,
+  "bytes_read": 44075227,
+  "rows_scanned": 6017,
+  "skipped": {
+    "duplicate_source": 14,
+    "not_translated": 2,
+    "source_not_latin": 1
+  },
+  "short_by": 0,
+  "rows": 1000,
+  "chars": 3436596,
+  "sha256": "cb859f0f15e3314a9ee437c1f2fe551632b0de921ad0856ca0c34f541e4183ea",
+  "created_utc": "2026-12-23T15:38:42+00:00"
+}

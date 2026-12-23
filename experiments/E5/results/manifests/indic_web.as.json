@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.as",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/asm_Beng/test/000_00000.parquet"
+  ],
+  "bytes_read": 3539189,
+  "rows_scanned": 2681,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4091673,
+  "sha256": "97d39fda0c94aff838dcf03cf835316930d34397511af17a71e5b891040e72be",
+  "created_utc": "2026-12-23T15:41:15+00:00"
+}

@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.or",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/ory_Orya/test/000_00000.parquet"
+  ],
+  "bytes_read": 13500941,
+  "rows_scanned": 13449,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 3067079,
+  "sha256": "66815fc2774db8ef996159ffc2c82c27fdb6f982b31ef0e0bad60a99792216a9",
+  "created_utc": "2026-12-23T15:40:49+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.te",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/tel_Telu/test/000_00000.parquet"
+  ],
+  "bytes_read": 28147975,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 6368751,
+  "sha256": "13093db620421cf4300a8993422d63f2fa0cf57ea6af519aae76d289bf0a249e",
+  "created_utc": "2026-12-23T15:39:56+00:00"
+}

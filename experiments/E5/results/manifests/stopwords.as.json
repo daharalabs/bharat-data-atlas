@@ -1,0 +1,18 @@
+{
+  "slice": "stopwords.as",
+  "source_filtering": "pre-filtered",
+  "sample": "fineweb-2.as.parquet",
+  "sample_sha256": "d6a737484ec7d63ae169184837dfb6f2176ba07e3eb599ab0e6019031bc47552",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "config": "asm_Beng",
+  "split": "train",
+  "seed": 1234,
+  "wanted": 2000,
+  "split_of_stop_words": "E1 sample, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4840942,
+  "sha256": "5a094984b3f5509b44f8b6cc63460badee9483c74f24938ef03f9043aa92b6c0",
+  "created_utc": "2026-12-23T15:41:15+00:00"
+}

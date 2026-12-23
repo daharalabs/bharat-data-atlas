@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.bn",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/ben_Beng/test/000_00000.parquet"
+  ],
+  "bytes_read": 21689877,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4785614,
+  "sha256": "97d8e29149a3dabd105a1d158b0d696c4b39e98e16daaacb013f16adba7ff264",
+  "created_utc": "2026-12-23T15:39:33+00:00"
+}

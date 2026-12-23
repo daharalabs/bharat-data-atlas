@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.or",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/ory_Orya/test/000_00000.parquet"
+  ],
+  "bytes_read": 13500941,
+  "rows_scanned": 13449,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 3241344,
+  "sha256": "e585c99b089f696b19b7e4a0909ca9e8557f083b483313845e951f31b435d0e0",
+  "created_utc": "2026-12-23T15:40:49+00:00"
+}

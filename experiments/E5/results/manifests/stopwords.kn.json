@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.kn",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/kan_Knda/test/000_00000.parquet"
+  ],
+  "bytes_read": 20164436,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4438519,
+  "sha256": "f02a7ea2b8f1bd01dae241a365886182ee24ac7a8e175a27e9cc4c466145a3f8",
+  "created_utc": "2026-12-23T15:40:40+00:00"
+}

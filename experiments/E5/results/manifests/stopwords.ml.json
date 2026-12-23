@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.ml",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/mal_Mlym/test/000_00000.parquet"
+  ],
+  "bytes_read": 25356018,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 5674086,
+  "sha256": "b15959850002422484e8b830eb227f03bc00ace9ff106c107d54452969d5e7ab",
+  "created_utc": "2026-12-23T15:41:02+00:00"
+}
