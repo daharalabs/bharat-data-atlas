@@ -2133,3 +2133,35 @@
   course_ref: null
   languages: [en]
   sample: null
+
+# --- Added: code and tool-call data used by E3 and the E4 tokenizer corpus ---
+- id: github-code-clean
+  name: github-code-clean
+  url: https://huggingface.co/datasets/codeparrot/github-code-clean
+  hf_id: codeparrot/github-code-clean
+  licence: LicenseRef-per-repo
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: GitHub code used for E3 and to train the E4 tokenizers. The dataset card declares Apache-2.0, but each file
+    carries its repository's licence. Only files marked MIT, Apache-2.0, BSD, ISC, CC0-1.0 or Unlicense are kept; that
+    mark is repository-level and unverified per file.
+  course_ref: null
+  languages: []
+  sample: null
+- id: xlam-60k
+  name: xLAM function calling 60K
+  url: https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k
+  hf_id: Salesforce/xlam-function-calling-60k
+  licence: CC-BY-4.0
+  gated: auto
+  origin: synthetic
+  stages: [PT, SFT]
+  status: amber
+  reason: Synthetic tool calls (teachers DeepSeek-V2-Chat and Mixtral-8x22B), used for E3 and to train the E4
+    tokenizers. The licence is CC-BY-4.0, but the card also says the release is for research purposes only, so its use
+    here, tokenizer training included, is research use only. Teacher-model terms may apply.
+  course_ref: null
+  languages: [en]
+  sample: null

@@ -31,8 +31,8 @@ SPDX_IDS = frozenset(
         "CC-BY-NC-SA-4.0",
     }
 )
-SAMPLE_REQUIRED = frozenset({"config", "split", "text_field"})
-SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits", "lang_values", "revision"})
+SAMPLE_REQUIRED = frozenset({"config", "split", "text_field", "revision"})
+SAMPLE_OPTIONAL = frozenset({"lang_field", "data_files", "lang_configs", "lang_splits", "lang_values"})
 
 COMMIT = re.compile(r"[0-9a-f]{40}")  # a pinned revision; a branch or tag name can move
 _ID = re.compile(r"[a-z0-9][a-z0-9._-]*")
@@ -53,7 +53,7 @@ class Source:
     reason: str
     course_ref: str | None
     languages: tuple[str, ...]
-    sample: dict | None  # config, split, text_field; optional lang_field, data_files, lang_configs, lang_splits, lang_values, revision
+    sample: dict | None  # config, split, text_field, revision; optional lang_field, data_files, lang_configs, lang_splits, lang_values
 
 
 def load_registry(path: Path) -> list[Source]:
@@ -93,11 +93,11 @@ def _sample_errors(source: Source) -> list[str]:
         if not isinstance(sample[key], str) or not sample[key]:
             errors.append(f"sample {key} must be a non-empty string")
     # config is null for a dataset without configs
-    for key in ("config", "lang_field", "revision"):
+    for key in ("config", "lang_field"):
         if sample.get(key) is not None and not isinstance(sample[key], str):
             errors.append(f"sample {key} must be a string or null")
-    revision = sample.get("revision")
-    if isinstance(revision, str) and not COMMIT.fullmatch(revision):
+    revision = sample["revision"]
+    if not (isinstance(revision, str) and COMMIT.fullmatch(revision)):
         errors.append(f"sample revision {revision!r} is not a 40-hex commit sha")
     if "lang_values" in sample and not sample.get("lang_field"):
         errors.append("sample lang_values needs a lang_field")

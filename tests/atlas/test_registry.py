@@ -2,10 +2,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+import yaml
 
-from bda.atlas.registry import Source, load_registry, main, validate
+from bda.atlas.registry import COMMIT, Source, load_registry, main, validate
 
-REGISTRY = Path(__file__).parents[2] / "atlas" / "sources.yaml"
+ROOT = Path(__file__).parents[2]
+REGISTRY = ROOT / "atlas" / "sources.yaml"
 
 FIXTURE = """\
 - id: alpha
@@ -20,7 +22,7 @@ FIXTURE = """\
   reason: Open Hindi web text.
   course_ref: transcript L446; widget 11
   languages: [hi, bn]
-  sample: {config: hin_Deva, split: train, text_field: text}
+  sample: {config: hin_Deva, split: train, text_field: text, revision: 0123456789012345678901234567890123456789}
 - id: beta
   name: Beta Books
   url: https://example.org/beta
@@ -68,7 +70,7 @@ def test_load_registry_roundtrip(fixture_path):
     assert isinstance(alpha, Source)
     assert alpha.stages == ("PT", "MID")
     assert alpha.languages == ("hi", "bn")
-    assert alpha.sample == {"config": "hin_Deva", "split": "train", "text_field": "text"}
+    assert alpha.sample == {"config": "hin_Deva", "split": "train", "text_field": "text", "revision": "0123456789" * 4}
     assert beta.hf_id is None
     assert beta.languages == ()
     assert validate([alpha, beta]) == []
@@ -129,7 +131,7 @@ def test_validate_rejects(changes):
     assert len(validate([make(**changes)])) == 1
 
 
-SAMPLE = {"config": "c", "split": "train", "text_field": "t"}
+SAMPLE = {"config": "c", "split": "train", "text_field": "t", "revision": "a" * 40}
 
 
 def assert_one_error(source: Source, about: str) -> None:
@@ -201,7 +203,7 @@ def test_committed_registry_is_valid():
     ],
 )
 def test_validate_lang_mappings(key, mapping, ok):
-    sample = {"config": "hin_Deva", "split": "train", "text_field": "text", key: mapping}
+    sample = {**SAMPLE, "config": "hin_Deva", "text_field": "text", key: mapping}
     noun = "config" if key == "lang_configs" else "split"
     errors = validate([make(sample=sample)])
     assert errors == ([] if ok else [f"alpha: sample {key} must map language codes to {noun} names"])
@@ -209,7 +211,7 @@ def test_validate_lang_mappings(key, mapping, ok):
 
 @pytest.mark.parametrize("key", ["lang_configs", "lang_splits"])
 def test_validate_rejects_lang_mapping_with_data_files(key):
-    sample = {"config": None, "split": "train", "text_field": "text", "data_files": "a.parquet", key: {}}
+    sample = {**SAMPLE, "config": None, "data_files": "a.parquet", key: {}}
     assert validate([make(sample=sample)]) == [f"alpha: sample cannot have both data_files and {key}"]
 
 
@@ -243,5 +245,25 @@ def test_fineweb_2_has_the_indic_lang_configs():
 
 
 def test_validate_sample_revision_must_be_a_commit_sha():
-    assert validate([make(sample={**SAMPLE, "revision": "a" * 40})]) == []
-    assert_one_error(make(sample={**SAMPLE, "revision": "main"}), "40-hex")
+    assert validate([make(sample=SAMPLE)]) == []
+    for revision in ("main", None, "a" * 39, "A" * 40):
+        assert_one_error(make(sample={**SAMPLE, "revision": revision}), "40-hex")
+    assert_one_error(make(sample={k: v for k, v in SAMPLE.items() if k != "revision"}), "revision")
+
+
+def test_every_committed_sample_block_pins_a_revision():
+    sampled = [s for s in load_registry(REGISTRY) if s.sample is not None]
+    assert sampled
+    assert [s.id for s in sampled if not COMMIT.fullmatch(s.sample.get("revision") or "")] == []
+
+
+@pytest.mark.parametrize(
+    ("source_id", "experiment_file", "section"),
+    [("github-code-clean", "experiments/E3/sources.yaml", "code"), ("xlam-60k", "experiments/E3/sources.yaml", "agentic")],
+)
+def test_datasets_used_by_e3_and_e4_are_in_the_registry(source_id, experiment_file, section):
+    used = yaml.safe_load((ROOT / experiment_file).read_text(encoding="utf-8"))[section]
+    (source,) = [s for s in load_registry(REGISTRY) if s.id == source_id]
+    assert (used["id"], used["hf_id"]) == (source.id, source.hf_id)
+    assert source.sample is None
+    assert source.status in ("amber", "hold")
