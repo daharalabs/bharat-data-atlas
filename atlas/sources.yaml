@@ -1,0 +1,1996 @@
+# Bharat Data Atlas source registry, one entry per source.
+# Built from docs/research/2026-12-22-india-source-survey.md (Tables 1-8) and section 2 of
+# docs/research/2026-12-22-benchmarks-and-gemma4.md. Check with:
+#   python -m bda.atlas.registry --check atlas/sources.yaml
+# status: green = clear permissive licence; amber = share-alike, attribution obligations or training-only terms
+#         (and non-commercial sets used only for EVAL); red = non-commercial, all-rights-reserved or excluded for
+#         training; hold = rights unverified (unknown, undeclared or unread licence).
+# gated: the Hugging Face click-through gate only; other access limits are in reason.
+# origin: "mixed" is also used when an evaluation set's origin is not stated.
+# sample: how to stream one language or config (Hindi by default); null = not set up for sampling.
+
+# --- Course-named Indic and India corpora ---
+- id: sangraha-verified
+  name: Sangraha (verified)
+  url: https://huggingface.co/datasets/ai4bharat/sangraha
+  hf_id: ai4bharat/sangraha
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: green
+  reason: The largest verified Indic source found, and open. It includes OCR, speech transcripts and English, and also
+    has small mai, gom, mni, brx, sat and doi parts.
+  course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, ks, en]
+  sample: {config: verified, split: hin, text_field: text}
+- id: sangraha-unverified
+  name: Sangraha (unverified)
+  url: https://huggingface.co/datasets/ai4bharat/sangraha
+  hf_id: ai4bharat/sangraha
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Extra human Indic web text, mostly Hindi and Bengali. It is unverified, so it needs filtering first.
+  course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
+  languages: [hi, bn, ta, ur, te, mr, gu]
+  sample: {config: unverified, split: hin, text_field: text}
+- id: sangraha-synthetic
+  name: Sangraha (synthetic)
+  url: https://huggingface.co/datasets/ai4bharat/sangraha
+  hf_id: ai4bharat/sangraha
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: translated
+  stages: [PT]
+  status: green
+  reason: About 65% of Sangraha's tokens. It is translated English Wikimedia, so it carries no India-first viewpoint.
+  course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: {config: synthetic, split: hin_Deva, text_field: text}
+- id: indiccorp-v2
+  name: IndicCorp v2
+  url: https://huggingface.co/datasets/ai4bharat/IndicCorpV2
+  hf_id: ai4bharat/IndicCorpV2
+  licence: CC0-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Large human Indic web and news corpus. CC0 is stated in the card text only, over news copyright, and three Hindi
+    files have identical sizes, so check for duplicates.
+  course_ref: transcript L67, 261, 525; widgets 6, 11, 22
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: {config: indiccorp_v2, split: hin_Deva, text_field: text}
+- id: fineweb-2
+  name: FineWeb-2 (FineWeb family)
+  url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
+  hf_id: HuggingFaceFW/fineweb-2
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Recent human Indic web text with a clear licence (plus Common Crawl terms). It has no English, and language-ID
+    errors are possible.
+  course_ref: transcript L320, 446, 457, 547; widgets 11, 14
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, ne]
+  sample: {config: hin_Deva, split: train, text_field: text}
+- id: madlad-400
+  name: MADLAD-400
+  url: https://huggingface.co/datasets/allenai/MADLAD-400
+  hf_id: allenai/MADLAD-400
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Human web text in clean and noisy splits. The crawl ends Aug 2022 and the noisy split has a detached-virama
+    bug.
+  course_ref: transcript L446, 526; widgets 11, 15
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as]
+  sample: null
+- id: culturax
+  name: CulturaX
+  url: https://huggingface.co/datasets/uonlp/CulturaX
+  hf_id: uonlp/CulturaX
+  licence: LicenseRef-mc4-oscar-terms
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Older human web mix that overlaps mC4 and OSCAR. Their terms apply and the gate is not yet accepted.
+  course_ref: transcript L446, 527; widget 11
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as]
+  sample: null
+- id: indictrans2-mt-corpus
+  name: IndicTrans2 MT corpus (about 90B)
+  url: https://github.com/AI4Bharat/IndicTrans2
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [PT]
+  status: hold
+  reason: Machine-translated Indic text, so translationese. The exact dataset repo was not identified, so licence and
+    gating are unknown.
+  course_ref: widget 11
+  languages: []
+  sample: null
+- id: indicxlit-romanised
+  name: IndicXlit romanised (about 72B)
+  url: https://github.com/AI4Bharat/IndicXlit
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: synthetic
+  stages: [PT]
+  status: hold
+  reason: Romanised Indic text made by transliteration, not native writing. The exact dataset repo was not identified,
+    so licence and gating are unknown.
+  course_ref: widget 11
+  languages: []
+  sample: null
+- id: wikipedia
+  name: Wikipedia
+  url: https://huggingface.co/datasets/wikimedia/wikipedia
+  hf_id: wikimedia/wikipedia
+  licence: CC-BY-SA-3.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: amber
+  reason: Clean human text in every major Indian language. It is share-alike (also GFDL) and feeds many benchmarks; omarkamali/wikipedia-monthly
+    is a fresher build.
+  course_ref: transcript L39, 457, 577-611, 756; widget 14
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, en]
+  sample: {config: 20231101.hi, split: train, text_field: text}
+
+# --- Course-named India source types ---
+- id: ncert-textbooks
+  name: NCERT textbooks
+  url: https://ncert.nic.in
+  hf_id: null
+  licence: LicenseRef-copyrighted
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: School knowledge the instructor hoped for. It is copyrighted (June 2026 advisory against unauthorised copying,
+    which does not mention AI training) and hard to extract.
+  course_ref: transcript L443-444, 509, 687
+  languages: []
+  sample: null
+- id: banks-rbi-agencies
+  name: Banks, RBI, BBMP and agency documents
+  url: https://www.rbi.org.in
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Large Indian official text, but mostly not public and with personal data. Only public RBI circulars look usable.
+  course_ref: transcript L340, 443
+  languages: []
+  sample: null
+- id: constitution-of-india
+  name: Constitution of India
+  url: https://www.indiacode.nic.in
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT, MID, RL]
+  status: hold
+  reason: Core India text, usable for fact lookup. Reuse terms are not confirmed and translation quality varies.
+  course_ref: transcript L281
+  languages: []
+  sample: null
+- id: times-of-india-news
+  name: Times of India and other news sites
+  url: https://timesofindia.indiatimes.com
+  hf_id: null
+  licence: LicenseRef-copyrighted
+  gated: 'no'
+  origin: human
+  stages: []
+  status: red
+  reason: Publisher copyright and litigation risk, so no direct scraping. AI4Bharat news is already inside IndicCorp.
+  course_ref: transcript L49, 458; widget 14
+  languages: []
+  sample: null
+- id: books-historical-documents
+  name: Books and historical documents (Tipu Sultan, Tulsidas)
+  url: https://wikisource.org
+  hf_id: null
+  licence: LicenseRef-per-item
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: The history and literature the instructor asked for, via Wikisource and DLI. Only public-domain items are usable
+    and OCR quality varies.
+  course_ref: transcript L508-509
+  languages: []
+  sample: null
+- id: vedas-epics-sanskrit-wikisource
+  name: Vedas, epics and oral tradition
+  url: https://sa.wikisource.org
+  hf_id: null
+  licence: LicenseRef-per-item
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Sanskrit heritage text, though the instructor calls it small. Rights vary by edition.
+  course_ref: transcript L490-508
+  languages: [sa]
+  sample: null
+- id: scraped-news-torrents-forums
+  name: Scraped news, book torrents and forum dumps
+  url: n/a
+  hf_id: null
+  licence: LicenseRef-copyrighted
+  gated: 'no'
+  origin: mixed
+  stages: []
+  status: red
+  reason: Named in the course as warnings. Rights are unclear or infringing, so they are excluded.
+  course_ref: transcript L458; widget 14
+  languages: []
+  sample: null
+
+# --- Course-named global sources ---
+- id: common-crawl
+  name: Common Crawl (head, middle, tail)
+  url: https://commoncrawl.org
+  hf_id: null
+  licence: LicenseRef-commoncrawl-terms
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Raw web that needs the full cleaning pipeline to reach Indic pages. Only CC terms of use apply; page copyright
+    stays with authors.
+  course_ref: transcript L66-67; widgets 9, 22
+  languages: []
+  sample: null
+- id: reddit
+  name: Reddit
+  url: https://www.reddit.com
+  hf_id: null
+  licence: LicenseRef-platform-terms
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Conversational human text. Platform terms leave the rights unverified, and it was not probed.
+  course_ref: transcript L66-67; widget 22
+  languages: []
+  sample: null
+- id: refinedweb
+  name: RefinedWeb
+  url: https://huggingface.co/datasets/tiiuae/falcon-refinedweb
+  hf_id: tiiuae/falcon-refinedweb
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Large filtered English web corpus. Useful only for the English base, not for Indic coverage.
+  course_ref: transcript L67
+  languages: [en]
+  sample: {config: default, split: train, text_field: content}
+- id: cc-news
+  name: CC-News
+  url: https://huggingface.co/datasets/vblagoje/cc_news
+  hf_id: vblagoje/cc_news
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: News text whose card states an unknown licence.
+  course_ref: transcript L67
+  languages: [en]
+  sample: null
+- id: dclm-baseline
+  name: DCLM baseline
+  url: https://huggingface.co/datasets/mlfoundations/dclm-baseline-1.0
+  hf_id: mlfoundations/dclm-baseline-1.0
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: green
+  reason: High-quality English web, and a source for an Indian-English slice. Its quality filters may drop Indian registers.
+  course_ref: transcript L320, 432, 457, 547
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: fineweb-edu
+  name: FineWeb-Edu
+  url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+  hf_id: HuggingFaceFW/fineweb-edu
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: green
+  reason: Educational English web. Its quality filter may drop Indian-English registers.
+  course_ref: transcript L320, 432, 457, 547
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: nemotron-cc
+  name: Nemotron-CC (v2, v2.1)
+  url: https://huggingface.co/datasets/nvidia/Nemotron-CC-v2.1
+  hf_id: nvidia/Nemotron-CC-v2.1
+  licence: LicenseRef-nvidia-data-agreement
+  gated: manual
+  origin: mixed
+  stages: [PT]
+  status: amber
+  reason: Large English web plus synthetic rephrasings (v2 is nvidia/Nemotron-CC-v2). NVIDIA terms and a manual gate apply.
+  course_ref: transcript L432; widgets 2, 5, 7, 10
+  languages: [en]
+  sample: null
+- id: the-stack-v2
+  name: The Stack v2 (dedup)
+  url: https://huggingface.co/datasets/bigcode/the-stack-v2-dedup
+  hf_id: bigcode/the-stack-v2-dedup
+  licence: LicenseRef-per-repo
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Main code pretraining source. Licences are per repository, so it needs licence filtering and the gate is not
+    yet accepted.
+  course_ref: transcript L68, 607; widgets 1, 6, 14, 20, 22
+  languages: []
+  sample: null
+- id: starcoderdata
+  name: StarCoderData
+  url: https://huggingface.co/datasets/bigcode/starcoderdata
+  hf_id: bigcode/starcoderdata
+  licence: LicenseRef-per-repo
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Smaller code set from the StarCoder line. Its licence is 'other' and per repository, so it needs filtering.
+  course_ref: transcript L68, 607; widgets 1, 6, 14, 20, 22
+  languages: []
+  sample: null
+- id: pes2o
+  name: peS2o
+  url: https://huggingface.co/datasets/allenai/peS2o
+  hf_id: allenai/peS2o
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: About 40M scientific papers. Rights of individual papers still need care.
+  course_ref: transcript L68; widget 22
+  languages: [en]
+  sample: null
+- id: arxiv
+  name: arXiv papers
+  url: https://arxiv.org
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Scientific text named by the course. Rights are set per paper and were not checked.
+  course_ref: transcript L68; widget 22
+  languages: [en]
+  sample: null
+- id: proof-pile-2
+  name: proof-pile-2
+  url: https://huggingface.co/datasets/EleutherAI/proof-pile-2
+  hf_id: EleutherAI/proof-pile-2
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Maths-heavy corpus of about 55B tokens. No licence is declared.
+  course_ref: transcript L68; widget 22
+  languages: [en]
+  sample: null
+- id: open-web-math
+  name: OpenWebMath
+  url: https://huggingface.co/datasets/open-web-math/open-web-math
+  hf_id: open-web-math/open-web-math
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: green
+  reason: About 6.3M maths web documents. English only.
+  course_ref: widget 6
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: finemath
+  name: FineMath
+  url: https://huggingface.co/datasets/HuggingFaceTB/finemath
+  hf_id: HuggingFaceTB/finemath
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: green
+  reason: Filtered maths web text. English only.
+  course_ref: widget 6
+  languages: [en]
+  sample: {config: finemath-4plus, split: train, text_field: text}
+- id: dolmino-mix
+  name: Dolmino mix (synthetic maths)
+  url: https://huggingface.co/datasets/allenai/dolmino-mix-1124
+  hf_id: allenai/dolmino-mix-1124
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: mixed
+  stages: [MID]
+  status: green
+  reason: Ready-made mid-training mix. Check it for benchmark leakage before use.
+  course_ref: transcript L320; widgets 1, 12
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: finephrase
+  name: finephrase
+  url: https://huggingface.co/datasets/HuggingFaceFW/finephrase
+  hf_id: HuggingFaceFW/finephrase
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: synthetic
+  stages: [MID]
+  status: green
+  reason: Synthetic rephrasings for mid-training. Synthetic text adds no new India knowledge.
+  course_ref: widgets 16, 22
+  languages: [en]
+  sample: {config: faq, split: train, text_field: text}
+- id: flan-v2
+  name: flan_v2 (mirror)
+  url: https://huggingface.co/datasets/Muennighoff/flan
+  hf_id: Muennighoff/flan
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [MID, SFT]
+  status: hold
+  reason: Instruction data named by the course. No licence is declared and it contains benchmark training tasks.
+  course_ref: transcript L68; widgets 16, 22
+  languages: [en]
+  sample: null
+- id: numinamath-cot
+  name: NuminaMath-CoT
+  url: https://huggingface.co/datasets/project-numina/NuminaMath-CoT
+  hf_id: project-numina/NuminaMath-CoT
+  licence: Apache-2.0
+  gated: 'no'
+  origin: mixed
+  stages: [SFT, RL]
+  status: green
+  reason: Human maths problems with model solutions (the survey's AI-MO id now redirects here). Watch contest overlap
+    with AIME.
+  course_ref: transcript L689; widgets 16, 22
+  languages: [en]
+  sample: {config: default, split: train, text_field: solution}
+- id: gsm8k
+  name: GSM8K
+  url: https://huggingface.co/datasets/openai/gsm8k
+  hf_id: openai/gsm8k
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [RL]
+  status: green
+  reason: Verifiable maths for RL, train split only. The test split must stay sealed for evaluation.
+  course_ref: transcript L321
+  languages: [en]
+  sample: {config: main, split: train, text_field: question}
+- id: code-contests
+  name: CodeContests
+  url: https://huggingface.co/datasets/deepmind/code_contests
+  hf_id: deepmind/code_contests
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [RL]
+  status: green
+  reason: Code problems with unit tests for verifiable RL. Watch contamination and weak tests.
+  course_ref: transcript L321; widget 1
+  languages: [en]
+  sample: {config: default, split: train, text_field: description}
+- id: taco
+  name: TACO
+  url: https://huggingface.co/datasets/BAAI/TACO
+  hf_id: BAAI/TACO
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [RL]
+  status: green
+  reason: Code problems with unit tests for verifiable RL. Watch contamination and weak tests.
+  course_ref: transcript L321; widget 1
+  languages: [en]
+  sample: null
+- id: apps
+  name: APPS
+  url: https://huggingface.co/datasets/codeparrot/apps
+  hf_id: codeparrot/apps
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [RL]
+  status: green
+  reason: Code problems with unit tests for verifiable RL. Watch contamination and weak tests.
+  course_ref: transcript L321; widget 1
+  languages: [en]
+  sample: null
+- id: opencodereasoning-2
+  name: OpenCodeReasoning-2
+  url: https://huggingface.co/datasets/nvidia/OpenCodeReasoning-2
+  hf_id: nvidia/OpenCodeReasoning-2
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: Synthetic code reasoning traces. Teacher-model terms may apply.
+  course_ref: widget 1
+  languages: [en]
+  sample: {config: train, split: python, text_field: r1_generation}
+- id: ling-coder-sft
+  name: Ling-Coder SFT
+  url: https://huggingface.co/datasets/inclusionAI/Ling-Coder-SFT
+  hf_id: inclusionAI/Ling-Coder-SFT
+  licence: Apache-2.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: Synthetic coding instruction data. Teacher-model terms may apply.
+  course_ref: widget 1
+  languages: [en]
+  sample: null
+- id: ling-coder-dpo
+  name: Ling-Coder DPO
+  url: https://huggingface.co/datasets/inclusionAI/Ling-Coder-DPO
+  hf_id: inclusionAI/Ling-Coder-DPO
+  licence: Apache-2.0
+  gated: 'no'
+  origin: synthetic
+  stages: [PREF]
+  status: green
+  reason: Synthetic code preference pairs. Teacher-model terms may apply.
+  course_ref: widget 1
+  languages: [en]
+  sample: {config: default, split: train, text_field: chosen}
+- id: mathcoder2
+  name: MathCoder2
+  url: n/a
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: hold
+  reason: Course-named maths-with-code data. The dataset repo was not found.
+  course_ref: widget 1
+  languages: [en]
+  sample: null
+- id: code-feedback
+  name: Code-Feedback
+  url: https://huggingface.co/datasets/m-a-p/Code-Feedback
+  hf_id: m-a-p/Code-Feedback
+  licence: Apache-2.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: Synthetic code feedback dialogues. Teacher-model terms may apply.
+  course_ref: widget 1
+  languages: [en]
+  sample: null
+- id: magicoder-oss-instruct
+  name: Magicoder OSS-Instruct (Self-OSS-Instruct)
+  url: https://huggingface.co/datasets/ise-uiuc/Magicoder-OSS-Instruct-75K
+  hf_id: ise-uiuc/Magicoder-OSS-Instruct-75K
+  licence: MIT
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: Synthetic coding instructions seeded from open code. Teacher-model terms may apply.
+  course_ref: widget 1
+  languages: [en]
+  sample: {config: default, split: train, text_field: solution}
+- id: smoltalk2
+  name: SmolTalk2
+  url: https://huggingface.co/datasets/HuggingFaceTB/smoltalk2
+  hf_id: HuggingFaceTB/smoltalk2
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: hold
+  reason: Mostly synthetic chat data with no declared licence and possible GPT-4 distillation.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: null
+- id: tulu-3-sft-mixture
+  name: Tulu 3 SFT mixture
+  url: https://huggingface.co/datasets/allenai/tulu-3-sft-mixture
+  hf_id: allenai/tulu-3-sft-mixture
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: General instruction mix, mostly synthetic. GPT-4 distillation is the main risk.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: null
+- id: openhermes-2.5
+  name: OpenHermes 2.5
+  url: https://huggingface.co/datasets/teknium/OpenHermes-2.5
+  hf_id: teknium/OpenHermes-2.5
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: hold
+  reason: Mostly synthetic chat data with no declared licence and possible GPT-4 distillation.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: null
+- id: sharegpt
+  name: ShareGPT
+  url: n/a
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [SFT]
+  status: hold
+  reason: User-shared model chats, marked weak by the course. No dataset or licence was identified.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: null
+- id: ultrafeedback
+  name: UltraFeedback
+  url: https://huggingface.co/datasets/openbmb/UltraFeedback
+  hf_id: openbmb/UltraFeedback
+  licence: MIT
+  gated: 'no'
+  origin: synthetic
+  stages: [PREF]
+  status: green
+  reason: Model-rated preference data. It reflects model, not Indian, preferences.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: {config: default, split: train, text_field: instruction}
+- id: helpsteer3
+  name: HelpSteer3
+  url: https://huggingface.co/datasets/nvidia/HelpSteer3
+  hf_id: nvidia/HelpSteer3
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [PREF]
+  status: green
+  reason: Human-rated preference data. It has no Indic languages.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: {config: preference, split: train, text_field: response1, lang_field: language}
+- id: skywork-reward-preference
+  name: Skywork Reward Preference 80K
+  url: https://huggingface.co/datasets/Skywork/Skywork-Reward-Preference-80K-v0.2
+  hf_id: Skywork/Skywork-Reward-Preference-80K-v0.2
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: synthetic
+  stages: [PREF]
+  status: hold
+  reason: Mostly model-rated preference pairs with no declared licence.
+  course_ref: transcript L320; widget 1
+  languages: [en]
+  sample: null
+- id: claude-api-traces
+  name: Claude API traces (distillation)
+  url: n/a
+  hf_id: null
+  licence: LicenseRef-provider-terms
+  gated: 'no'
+  origin: synthetic
+  stages: []
+  status: red
+  reason: Named in the course. Provider terms likely prohibit training on them (not verified), so avoid.
+  course_ref: transcript L312-313
+  languages: []
+  sample: null
+
+# --- Added: Indic web, synthetic and parallel data ---
+- id: hplt-3
+  name: HPLT 3.0
+  url: https://hplt-project.org/datasets/v3.0
+  hf_id: null
+  licence: CC0-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: 'Large human web corpus with more Indic text to draw on. CC0 covers only the packaging: HPLT does not own the
+    text, so page copyright stays with authors.'
+  course_ref: null
+  languages: [hi, bn, mr, ml, pa, or]
+  sample: null
+- id: glotcc-v1
+  name: GlotCC V1
+  url: https://huggingface.co/datasets/cis-lmu/GlotCC-V1
+  hf_id: cis-lmu/GlotCC-V1
+  licence: CC0-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Clean human web text with language labels. It is small for Indic languages.
+  course_ref: null
+  languages: []
+  sample: {config: hin-Deva, split: train, text_field: content}
+- id: indian-english-slice
+  name: Indian-English slice (.in domains)
+  url: n/a
+  hf_id: null
+  licence: ODC-By-1.0
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: hold
+  reason: Keeps Indian English registers that quality filters drop. It has to be built from FineWeb (ODC-By) or DCLM (CC-BY),
+    inheriting their licence, and a .in filter is only a proxy.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: nemotron-indic-cc
+  name: Nemotron Indic CC v1
+  url: https://huggingface.co/datasets/nvidia/Nemotron-Pretraining-Indic-CC-v1
+  hf_id: nvidia/Nemotron-Pretraining-Indic-CC-v1
+  licence: LicenseRef-nvidia-data-agreement
+  gated: manual
+  origin: translated
+  stages: [PT]
+  status: amber
+  reason: About 2,156B published tokens of synthetic translated Indic text. Terms are training-only and the manual gate
+    is not accepted.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: null
+- id: nemotron-indic-specialized
+  name: Nemotron Indic Specialized v1
+  url: https://huggingface.co/datasets/nvidia/Nemotron-Pretraining-Indic-Specialized-v1
+  hf_id: nvidia/Nemotron-Pretraining-Indic-Specialized-v1
+  licence: LicenseRef-mixed-cc-by-sa-gfdl
+  gated: 'no'
+  origin: synthetic
+  stages: [PT, MID]
+  status: amber
+  reason: About 295.8B published tokens of synthetic Indic text, mostly CC-BY-4.0 with share-alike parts. It is translationese
+    and Gemma-derived.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: {config: hi-Deva-IN, split: train, text_field: text}
+- id: samanantar
+  name: Samanantar
+  url: https://huggingface.co/datasets/ai4bharat/samanantar
+  hf_id: ai4bharat/samanantar
+  licence: CC-BY-NC-4.0
+  gated: 'no'
+  origin: mixed
+  stages: []
+  status: red
+  reason: Large Indic parallel corpus, human and mined. It is non-commercial, so research use only.
+  course_ref: null
+  languages: [hi, bn, ml]
+  sample: null
+- id: bpcc
+  name: BPCC
+  url: https://huggingface.co/datasets/ai4bharat/BPCC
+  hf_id: ai4bharat/BPCC
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: mixed
+  stages: [PT]
+  status: hold
+  reason: Parallel data for 22 languages. The licence was not read.
+  course_ref: null
+  languages: []
+  sample: null
+- id: pralekha
+  name: Pralekha
+  url: https://huggingface.co/datasets/ai4bharat/Pralekha
+  hf_id: ai4bharat/Pralekha
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT, SFT]
+  status: green
+  reason: Document-aligned human translations. Origin looks like PIB (unverified), so it carries the government view.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, en]
+  sample: {config: alignable, split: hin, text_field: text, lang_field: lang}
+- id: aksharantar
+  name: Aksharantar
+  url: https://huggingface.co/datasets/ai4bharat/Aksharantar
+  hf_id: ai4bharat/Aksharantar
+  licence: LicenseRef-cc-unspecified
+  gated: 'no'
+  origin: mixed
+  stages: [SFT]
+  status: hold
+  reason: 26M transliteration word pairs, useful for the tokenizer and romanised input. The CC variant is unspecified.
+  course_ref: null
+  languages: []
+  sample: null
+
+# --- Added: government, legal, libraries, education, speech ---
+- id: sansad-debates
+  name: Sansad debates (OpenIndica)
+  url: https://huggingface.co/datasets/bebhuvan/sansad-debates
+  hf_id: bebhuvan/sansad-debates
+  licence: CC0-1.0
+  gated: 'no'
+  origin: ocr
+  stages: [PT, MID]
+  status: green
+  reason: India arguing about itself in primary sources back to 1854. CC0 is claimed by a single maintainer; spot-check
+    the re-transcription and political balance.
+  course_ref: null
+  languages: [en, hi]
+  sample: {config: all, split: train, text_field: full_markdown, lang_field: language}
+- id: lok-sabha-qa
+  name: Lok Sabha questions and answers
+  url: https://huggingface.co/datasets/opensansad/lok-sabha-qa
+  hf_id: opensansad/lok-sabha-qa
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT, SFT]
+  status: green
+  reason: Dated Indian question and answer pairs from Parliament. Answers give the government side.
+  course_ref: null
+  languages: [en]
+  sample: {config: default, split: train, text_field: full_text}
+- id: openindica-gazetteers
+  name: OpenIndica gazetteers, censuses and commissions
+  url: https://huggingface.co/datasets/bebhuvan/openindica
+  hf_id: bebhuvan/openindica
+  licence: CC0-1.0
+  gated: 'no'
+  origin: ocr
+  stages: [PT]
+  status: green
+  reason: Deep Indian historical and regional detail, 1880-1965. It has a colonial viewpoint, so cap and downweight it.
+  course_ref: null
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: supreme-court-judgments
+  name: Supreme Court judgments (AWS open data)
+  url: https://github.com/vanga/indian-supreme-court-judgments
+  hf_id: null
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT, RL]
+  status: green
+  reason: Primary, dated and citable Indian reasoning. PDF extraction and personal data are the risks.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: high-court-judgments
+  name: High Court judgments (AWS open data)
+  url: https://github.com/vanga/indian-high-court-judgments
+  hf_id: null
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Very large Indian legal corpus, to be sampled. Heavy procedural boilerplate and personal data.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: kanoongpt-case-laws
+  name: KanoonGPT Indian case laws
+  url: https://huggingface.co/datasets/KanoonGPT/indian-case-laws
+  hf_id: KanoonGPT/indian-case-laws
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Parsed Indian case law. The licence is declared by the scraper.
+  course_ref: null
+  languages: [en]
+  sample: {config: default, split: train, text_field: indexable_text}
+- id: kanoongpt-legal-documents
+  name: KanoonGPT Indian legal documents
+  url: https://huggingface.co/datasets/KanoonGPT/indian-legal-documents
+  hf_id: KanoonGPT/indian-legal-documents
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: About 35,851 Indian acts and rules. The licence is declared by the scraper.
+  course_ref: null
+  languages: [en]
+  sample: {config: default, split: train, text_field: text}
+- id: injudgements
+  name: InJudgements
+  url: https://huggingface.co/datasets/opennyaiorg/InJudgements_dataset
+  hf_id: opennyaiorg/InJudgements_dataset
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Indian judgments for legal NLP. The gate is not accepted and the licence was not read.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indian-kanoon
+  name: Indian Kanoon
+  url: https://api.indiankanoon.org
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Broad Indian case law behind a paid API with unconfirmed terms. Prefer the AWS sets.
+  course_ref: null
+  languages: []
+  sample: null
+- id: pib-releases
+  name: PIB press releases
+  url: https://pib.gov.in
+  hf_id: null
+  licence: LicenseRef-pib-copyright-policy
+  gated: 'no'
+  origin: human
+  stages: [PT, MID, SFT]
+  status: amber
+  reason: Official multilingual positions, free to reproduce with accuracy and credit. It is the government's view, so
+    label and balance it.
+  course_ref: null
+  languages: []
+  sample: null
+- id: cvit-pib
+  name: CVIT-PIB parallel corpus
+  url: https://preview.aclanthology.org/moar-dois/2020.lrec-1.462.pdf
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [PT]
+  status: hold
+  reason: 407K mined sentence pairs across 10 language pairs. No licence is stated.
+  course_ref: null
+  languages: []
+  sample: null
+- id: mann-ki-baat
+  name: Mann ki Baat
+  url: https://huggingface.co/datasets/ai4bharat/Mann-ki-Baat
+  hf_id: ai4bharat/Mann-ki-Baat
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Indian spoken-address text from one speaker. The gate is not accepted and the licence was not read.
+  course_ref: null
+  languages: []
+  sample: null
+- id: pmindia
+  name: PMIndia
+  url: https://data.statmt.org/pmindia
+  hf_id: null
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Parallel text in 13 languages. It is small and gives the government's view.
+  course_ref: null
+  languages: []
+  sample: null
+- id: egazette-india-code
+  name: eGazette and India Code
+  url: https://egazette.gov.in
+  hf_id: null
+  licence: LicenseRef-india-copyright-s52
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Official law text; Gazette matter looks exempt under s.52(1)(q) (secondary source), but portal terms are unverified.
+    Legacy Indic fonts break extraction.
+  course_ref: null
+  languages: []
+  sample: null
+- id: data-gov-in
+  name: data.gov.in
+  url: https://data.gov.in
+  hf_id: null
+  licence: LicenseRef-GODL-India
+  gated: 'no'
+  origin: human
+  stages: [SFT, RL]
+  status: green
+  reason: Indian open tables for tool-use tasks, commercial use allowed under GODL. It has little prose.
+  course_ref: null
+  languages: []
+  sample: null
+- id: aikosh
+  name: AIKosh catalogue
+  url: https://aikosh.indiaai.gov.in
+  hf_id: null
+  licence: LicenseRef-per-dataset
+  gated: 'no'
+  origin: mixed
+  stages: []
+  status: hold
+  reason: A catalogue of over 15,000 datasets, not one source. Check each item; some need contributor approval.
+  course_ref: null
+  languages: []
+  sample: null
+- id: air-newsonair
+  name: AIR / newsonair
+  url: https://www.newsonair.gov.in
+  hf_id: null
+  licence: LicenseRef-noncommercial
+  gated: 'no'
+  origin: human
+  stages: []
+  status: red
+  reason: Indian broadcast news, but personal and non-commercial use only.
+  course_ref: null
+  languages: []
+  sample: null
+- id: internet-archive-dli
+  name: Internet Archive Public Library of India
+  url: https://archive.org/details/digitallibraryindia
+  hf_id: null
+  licence: LicenseRef-per-item
+  gated: 'no'
+  origin: ocr
+  stages: [PT]
+  status: hold
+  reason: Hundreds of thousands of Indian scans, including Sanskrit, Hindi and Bengali. Only the public-domain subset
+    is usable, and rights and OCR are unverified.
+  course_ref: null
+  languages: [en, sa, hi, bn, ur, te, ta, mr]
+  sample: null
+- id: servants-of-knowledge
+  name: Servants of Knowledge
+  url: https://archive.org
+  hf_id: null
+  licence: LicenseRef-per-item
+  gated: 'no'
+  origin: ocr
+  stages: [PT]
+  status: hold
+  reason: About 92K scanned Indian items. Rights are per item and OCR is needed.
+  course_ref: null
+  languages: []
+  sample: null
+- id: wikisource-indic
+  name: Wikisource (Indic)
+  url: https://huggingface.co/datasets/wikimedia/wikisource
+  hf_id: wikimedia/wikisource
+  licence: CC-BY-SA-3.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Indian literature and history, often public-domain text under share-alike. The HF dump looks broken for bn and
+    hi, so use fresh dumps.
+  course_ref: null
+  languages: [gu, ta, bn, te, ml, sa, hi, mr, as, pa, kn, or]
+  sample: null
+- id: project-madurai
+  name: Project Madurai
+  url: https://projectmadurai.org
+  hf_id: null
+  licence: LicenseRef-project-madurai
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Tamil classics, redistributable with the header intact. They ask to be contacted before online distribution.
+  course_ref: null
+  languages: [ta]
+  sample: null
+- id: rekhta
+  name: Rekhta
+  url: https://www.rekhta.org
+  hf_id: null
+  licence: LicenseRef-copyrighted
+  gated: 'no'
+  origin: human
+  stages: []
+  status: red
+  reason: Urdu poetry and literature, but copyrighted.
+  course_ref: null
+  languages: [ur]
+  sample: null
+- id: bharatavani
+  name: Bharatavani
+  url: https://bharatavani.in
+  hf_id: null
+  licence: LicenseRef-noncommercial
+  gated: 'no'
+  origin: human
+  stages: []
+  status: red
+  reason: Multilingual Indian reference works, but educational use only with no derivatives.
+  course_ref: null
+  languages: []
+  sample: null
+- id: sahitya-akademi
+  name: Sahitya Akademi
+  url: https://sahitya-akademi.gov.in
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Indian literature in many languages. Rights are not verified.
+  course_ref: null
+  languages: []
+  sample: null
+- id: diksha-nroer
+  name: DIKSHA / NROER
+  url: https://diksha.gov.in
+  hf_id: null
+  licence: LicenseRef-per-item
+  gated: 'no'
+  origin: human
+  stages: [PT, MID]
+  status: hold
+  reason: School-level material that can stand in for NCERT. Each item's licence must be checked; some are NC.
+  course_ref: null
+  languages: []
+  sample: null
+- id: nptel
+  name: NPTEL (Shiksha)
+  url: https://huggingface.co/datasets/ai4bharat/NPTEL
+  hf_id: ai4bharat/NPTEL
+  licence: CC-BY-4.0
+  gated: auto
+  origin: translated
+  stages: [PT, MID]
+  status: hold
+  reason: Indian STEM lectures with human translations (8 languages in Shiksha). The AI4Bharat page lists CC-BY-4.0 but
+    NPTEL site terms are unverified.
+  course_ref: null
+  languages: []
+  sample: null
+- id: ai4bharat-speech-transcripts
+  name: IndicVoices, Shrutilipi, Spoken-Tutorial
+  url: https://huggingface.co/ai4bharat
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Colloquial Indian speech transcripts. Gated, licences not read, short utterances.
+  course_ref: null
+  languages: []
+  sample: null
+
+# --- Added: code and agentic (India) ---
+- id: digit
+  name: DIGIT (DIGIT-OSS and Digit-Core)
+  url: https://github.com/egovernments/DIGIT-OSS
+  hf_id: null
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Indian public-service code and a seed for agent tasks, mostly Java and JavaScript. Only egovernments/DIGIT-OSS
+    and egovernments/Digit-Core were checked (MIT); other repos are not covered.
+  course_ref: null
+  languages: []
+  sample: null
+- id: sunbird
+  name: Sunbird (SunbirdEd-portal and sunbird-rc-core)
+  url: https://github.com/Sunbird-Ed/SunbirdEd-portal
+  hf_id: null
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Indian education platform code. Only Sunbird-Ed/SunbirdEd-portal and Sunbird-RC/sunbird-rc-core were checked
+    (MIT); other Sunbird repos are not covered.
+  course_ref: null
+  languages: []
+  sample: null
+- id: mosip
+  name: MOSIP registration
+  url: https://github.com/mosip/registration
+  hf_id: null
+  licence: MPL-2.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: Indian-built identity platform code under MPL-2.0, which is file-level copyleft. Only mosip/registration was
+    checked; other MOSIP repos are not covered.
+  course_ref: null
+  languages: []
+  sample: null
+- id: ondc
+  name: ONDC
+  url: https://github.com/ONDC-Official
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Indian commerce protocol specs, only as task seeds. No recognised licence.
+  course_ref: null
+  languages: []
+  sample: null
+- id: beckn-specs
+  name: Beckn protocol specifications
+  url: https://github.com/beckn/protocol-specifications
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: hold
+  reason: Open-network specs, only as task seeds. The licence is not a recognised SPDX one and needs reading.
+  course_ref: null
+  languages: []
+  sample: null
+- id: sahamati-account-aggregator
+  name: Sahamati account aggregator
+  url: https://github.com/Sahamati
+  hf_id: null
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: green
+  reason: Indian finance API specs usable as agent tool schemas. Tiny.
+  course_ref: null
+  languages: []
+  sample: null
+- id: api-setu
+  name: API Setu OpenAPI specs
+  url: https://apisetu.gov.in
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [SFT, RL]
+  status: hold
+  reason: Government API specs for mock tool calls. Terms are unverified.
+  course_ref: null
+  languages: []
+  sample: null
+- id: upi-npci-spec
+  name: UPI / NPCI specification
+  url: https://www.npci.org.in
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: []
+  status: red
+  reason: No public specification was found, so it is excluded; use public circulars only.
+  course_ref: null
+  languages: []
+  sample: null
+- id: hindi-english-function-calling
+  name: Hindi-English function calling
+  url: https://huggingface.co/datasets/miraiminds/function-calling-dataset-Hindi-english
+  hf_id: miraiminds/function-calling-dataset-Hindi-english
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [SFT]
+  status: hold
+  reason: Indic tool-calling data with unknown provenance and no declared licence.
+  course_ref: null
+  languages: [hi, en]
+  sample: null
+
+# --- Added: SFT, preference and safety ---
+- id: aya-dataset
+  name: Aya dataset
+  url: https://huggingface.co/datasets/CohereLabs/aya_dataset
+  hf_id: CohereLabs/aya_dataset
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [SFT]
+  status: green
+  reason: Human-written instructions, not translations. The Indic share is small.
+  course_ref: null
+  languages: []
+  sample: {config: default, split: train, text_field: targets, lang_field: language_code}
+- id: aya-collection
+  name: Aya collection (language split)
+  url: https://huggingface.co/datasets/CohereLabs/aya_collection_language_split
+  hf_id: CohereLabs/aya_collection_language_split
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [SFT]
+  status: hold
+  reason: Large templated and translated instruction data, so translationese. Licence not read in the survey.
+  course_ref: null
+  languages: []
+  sample: null
+- id: aya-redteaming
+  name: Aya red-teaming
+  url: https://huggingface.co/datasets/CohereLabs/aya_redteaming
+  hf_id: CohereLabs/aya_redteaming
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [PREF, EVAL]
+  status: green
+  reason: Human red-teaming prompts including Hindi. Keep part held out for evaluation.
+  course_ref: null
+  languages: [hi]
+  sample: null
+- id: indic-align
+  name: IndicAlign
+  url: https://huggingface.co/datasets/ai4bharat/indic-align
+  hf_id: ai4bharat/indic-align
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [SFT]
+  status: amber
+  reason: Indic instruction and safety data, translated plus Llama 2 synthetic. The Llama 2 licence restricts using its
+    outputs to improve other LLMs, so the synthetic parts carry that risk.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: null
+- id: airavata-instruct
+  name: Airavata instruct data
+  url: https://huggingface.co/datasets/ai4bharat/indic-instruct-data-v0.1
+  hf_id: ai4bharat/indic-instruct-data-v0.1
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [SFT]
+  status: hold
+  reason: Mostly translated English and Hindi instructions. Per-source licences were not read.
+  course_ref: null
+  languages: [en, hi]
+  sample: null
+- id: samvaad-hi
+  name: Samvaad (Hindi)
+  url: https://huggingface.co/datasets/sarvamai/samvaad-hi-v1
+  hf_id: sarvamai/samvaad-hi-v1
+  licence: Apache-2.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: English, Hindi and Hinglish conversations. Likely synthetic.
+  course_ref: null
+  languages: [en, hi]
+  sample: null
+- id: bhasha-sft
+  name: Bhasha-SFT
+  url: https://huggingface.co/soketlabs
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [SFT]
+  status: hold
+  reason: Aggregated and translated Indic instructions that duplicate other sets. Licences are mixed and not read.
+  course_ref: null
+  languages: []
+  sample: null
+- id: bhasha-wiki
+  name: Bhasha-Wiki
+  url: https://huggingface.co/soketlabs
+  hf_id: null
+  licence: CC-BY-SA-3.0
+  gated: 'no'
+  origin: translated
+  stages: [SFT]
+  status: amber
+  reason: Translated wiki-based instruction data. Share-alike, and it duplicates other sets.
+  course_ref: null
+  languages: []
+  sample: null
+- id: nemotron-personas-india
+  name: Nemotron Personas India
+  url: https://huggingface.co/datasets/nvidia/Nemotron-Personas-India
+  hf_id: nvidia/Nemotron-Personas-India
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT, PREF]
+  status: green
+  reason: Census-grounded Indian personas to seed instruction and preference data. Stereotype risk.
+  course_ref: null
+  languages: [en, hi]
+  sample: {config: default, split: hi_Deva_IN, text_field: persona}
+- id: hinglish-everyday
+  name: Hinglish Everyday Conversations
+  url: https://huggingface.co/datasets/Abhishekcr448/Hinglish-Everyday-Conversations-1M
+  hf_id: Abhishekcr448/Hinglish-Everyday-Conversations-1M
+  licence: MIT
+  gated: 'no'
+  origin: synthetic
+  stages: [SFT]
+  status: green
+  reason: Romanised Hindi-English chat. Likely synthetic and repetitive, so cap it.
+  course_ref: null
+  languages: [hi, en]
+  sample: {config: default, split: train, text_field: output}
+- id: hindi-dpo
+  name: Hindi DPO sets (orca_dpo_pairs-Hindi)
+  url: https://huggingface.co/datasets/aaditya/orca_dpo_pairs-Hindi
+  hf_id: aaditya/orca_dpo_pairs-Hindi
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [PREF]
+  status: hold
+  reason: Small translated preference baseline. It carries no Indian perspective and the licence was not read.
+  course_ref: null
+  languages: [hi]
+  sample: null
+- id: indicsafe
+  name: IndicSafe
+  url: https://huggingface.co/datasets/ppattnay/IndicSafe
+  hf_id: ppattnay/IndicSafe
+  licence: CC-BY-NC-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: amber
+  reason: 6,000 safety prompts over 12 Indic languages, for evaluation only. Non-commercial; deliberately not downloaded.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-safety-other
+  name: Other Indic safety sets (IndicSafetyDetX and others)
+  url: https://huggingface.co/datasets/CobuildX-AI/IndicSafetyDetX
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: manual
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Listed only, never opened (also anna-sarvam/indic-safety-eval and r1-b/indic-safety). Licences not read, some
+    gated.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-bias
+  name: Indic-Bias
+  url: https://huggingface.co/datasets/ai4bharat/Indic-Bias
+  hf_id: ai4bharat/Indic-Bias
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Bias probes over 85 Indian identity groups (caste, religion, region, tribe). Gated and the licence is unverified.
+  course_ref: null
+  languages: []
+  sample: null
+
+# --- Evaluation only: survey table ---
+- id: milu
+  name: MILU
+  url: https://huggingface.co/datasets/ai4bharat/MILU
+  hf_id: ai4bharat/MILU
+  licence: CC-BY-4.0
+  gated: auto
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Closest Indian knowledge benchmark, 11 languages and 41 subjects. Built from public exams, so contamination
+    risk is high.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, gu, kn, ml, pa, or, en]
+  sample: null
+- id: milu-1.5
+  name: MILU-1.5
+  url: https://huggingface.co/datasets/ai4bharat/MILU-1.5
+  hf_id: ai4bharat/MILU-1.5
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: MILU with 3,851 defective items removed. Wrong answer keys remain and contamination risk is high.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, gu, kn, ml, pa, or, en]
+  sample: null
+- id: bhashabench-multi
+  name: BhashaBench Multi
+  url: https://huggingface.co/datasets/bharatgenai/BhashaBench-Multi
+  hf_id: bharatgenai/BhashaBench-Multi
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Indian domain knowledge. Exam-based, and made by a model builder, so not neutral for their models.
+  course_ref: null
+  languages: []
+  sample: null
+- id: bhashabench-domains
+  name: BhashaBench Legal, Finance, Krishi, Ayur
+  url: https://huggingface.co/datasets/bharatgenai/BhashaBench-Legal
+  hf_id: bharatgenai/BhashaBench-Legal
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Indian law, finance, agriculture and Ayurveda questions. Only the Legal card licence (CC-BY-4.0) is noted; the
+    other three were not read.
+  course_ref: null
+  languages: [en, hi]
+  sample: null
+- id: indicgenbench
+  name: IndicGenBench
+  url: https://arxiv.org/html/2404.16816
+  hf_id: null
+  licence: LicenseRef-mixed-per-task
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Indic generation tasks in 29 languages. Only XorQA (MIT) and FLORES (CC-BY-SA-4.0) have known licences; the
+    other tasks' licences were not read.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indicifeval
+  name: IndicIFEval
+  url: https://huggingface.co/datasets/ai4bharat/IndicIFEval
+  hf_id: ai4bharat/IndicIFEval
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Rule-checkable instruction following in 14 languages, no judge needed.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-mmlu-pro
+  name: Indic MMLU-Pro
+  url: https://huggingface.co/datasets/ai4bharat/indic-mmlu-pro
+  hf_id: ai4bharat/indic-mmlu-pro
+  licence: MIT
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: MMLU-Pro in 14 languages. Translated Western content, so it measures language rather than India knowledge.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-gsm8k
+  name: Indic GSM8K
+  url: https://huggingface.co/datasets/ai4bharat/indic-gsm8k
+  hf_id: ai4bharat/indic-gsm8k
+  licence: Apache-2.0
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: Translated maths word problems. Training data must be decontaminated against them.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-swe-bench
+  name: Indic SWE-bench
+  url: https://huggingface.co/datasets/ai4bharat/indic-swe-bench
+  hf_id: ai4bharat/indic-swe-bench
+  licence: Apache-2.0
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: Translated software issues in 14 languages; code and tests are unchanged.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indic-code-math-evals
+  name: Indic HumanEval, MBPP, AIME and others
+  url: https://huggingface.co/collections/ai4bharat/indic-llm-eval-suite
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: auto
+  origin: translated
+  stages: [EVAL]
+  status: hold
+  reason: Translated code and maths benchmarks. Licences were not read and some are gated.
+  course_ref: null
+  languages: []
+  sample: null
+- id: sarvam-indic-evals
+  name: Sarvam Indic eval sets (mmlu-indic, gsm8k-indic)
+  url: https://huggingface.co/datasets/sarvamai/mmlu-indic
+  hf_id: sarvamai/mmlu-indic
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: hold
+  reason: Translated benchmarks from an Indian lab (also sarvamai/gsm8k-indic). Licences were not read in the survey.
+  course_ref: null
+  languages: []
+  sample: null
+- id: flores-plus
+  name: FLORES+
+  url: https://huggingface.co/datasets/openlanguagedata/flores_plus
+  hf_id: openlanguagedata/flores_plus
+  licence: CC-BY-SA-4.0
+  gated: auto
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: Human translations used for the fertility tables. Long public, so contamination risk is high.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, en]
+  sample: null
+- id: belebele
+  name: Belebele
+  url: https://huggingface.co/datasets/facebook/belebele
+  hf_id: facebook/belebele
+  licence: CC-BY-SA-4.0
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: Reading comprehension on FLORES passages in many Indic variants.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, en]
+  sample: null
+- id: sangraha-tox
+  name: SangrahaTox
+  url: https://huggingface.co/datasets/LingoIITGN/SangrahaTox
+  hf_id: LingoIITGN/SangrahaTox
+  licence: LicenseRef-research-only
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: amber
+  reason: Cultural toxicity in images and text. Research use only.
+  course_ref: null
+  languages: []
+  sample: null
+- id: golden-proxy-sets
+  name: Course golden proxy sets (MMLU, MATH-500, GSM8K, MILU, HumanEval, MBPP, AIME, GPQA)
+  url: n/a
+  hf_id: null
+  licence: LicenseRef-various
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: The sets all training data must be decontaminated against, with their Indic translations. Licences differ per
+    set.
+  course_ref: widget 22
+  languages: []
+  sample: null
+
+# --- Evaluation only: added from the benchmarks note ---
+- id: globalopinionqa-wvs
+  name: GlobalOpinionQA and WVS India vs US
+  url: https://arxiv.org/html/2505.21548v3
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: hold
+  reason: Closest measure of whose worldview a model holds (94 divergent questions, 10 WVS items). The licence is unverified.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: indica
+  name: INDICA
+  url: https://huggingface.co/datasets/Sangmitra-06/INDICA
+  hf_id: Sangmitra-06/INDICA
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Tests regional balance inside India across 5 regions. Small and English only.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: indibias
+  name: IndiBias
+  url: https://github.com/sahoonihar/IndiBias
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Indian bias sentence pairs adapted from CrowS-Pairs. The licence is unverified.
+  course_ref: null
+  languages: [en, hi]
+  sample: null
+- id: bharatbbq
+  name: BharatBBQ
+  url: https://huggingface.co/datasets/aditya20t/BharatBBQ
+  hf_id: aditya20t/BharatBBQ
+  licence: MIT
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Question-answering bias tests in 8 languages for Indian social groups.
+  course_ref: null
+  languages: []
+  sample: null
+- id: sanskriti
+  name: SANSKRITI
+  url: https://huggingface.co/datasets/13ari/Sanskriti
+  hf_id: 13ari/Sanskriti
+  licence: CC0-1.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: India culture questions covering 28 states and 8 UTs. Built from web sources, so contamination risk is high.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: dosa
+  name: DOSA
+  url: https://github.com/microsoft/DOSA
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: hold
+  reason: Social artifacts from 19 Indian subcultures gathered from participants. The licence is unverified.
+  course_ref: null
+  languages: []
+  sample: null
+- id: culturalbench
+  name: CulturalBench
+  url: https://huggingface.co/datasets/kellycyy/CulturalBench
+  hf_id: kellycyy/CulturalBench
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: Cross-cultural knowledge in 45 regions. The India slice is tiny.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: blend
+  name: BLEnD
+  url: https://huggingface.co/datasets/uilab/BLEnD
+  hf_id: uilab/BLEnD
+  licence: CC-BY-SA-4.0
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: Everyday cultural knowledge across regions. Original India coverage is Assam only.
+  course_ref: null
+  languages: []
+  sample: null
+- id: include-44
+  name: INCLUDE
+  url: https://huggingface.co/datasets/CohereLabs/include-base-44
+  hf_id: CohereLabs/include-base-44
+  licence: Apache-2.0
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: Questions from local exams in 44 languages, including several Indian ones.
+  course_ref: null
+  languages: [bn, hi, ml, ne, ta, te, ur]
+  sample: null
+- id: global-mmlu
+  name: Global-MMLU
+  url: https://huggingface.co/datasets/CohereLabs/Global-MMLU
+  hf_id: CohereLabs/Global-MMLU
+  licence: Apache-2.0
+  gated: 'no'
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: MMLU in 42 languages. Its culturally sensitive split is mostly Western, not India-specific.
+  course_ref: null
+  languages: [hi, bn, te, ne]
+  sample: null
+- id: indicquest-v2
+  name: IndicQuest v2
+  url: https://huggingface.co/datasets/l3cube-pune/IndicQuest-v2
+  hf_id: l3cube-pune/IndicQuest-v2
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Short-answer India knowledge in 20 languages. Needs a judge and covers curriculum facts.
+  course_ref: null
+  languages: []
+  sample: null
+- id: jeebench
+  name: JEEBench
+  url: https://huggingface.co/datasets/daman1209arora/jeebench
+  hf_id: daman1209arora/jeebench
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: JEE Advanced STEM reasoning. Old, so high contamination risk, and it tests no Indian perspective.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: il-tur
+  name: IL-TUR
+  url: https://huggingface.co/datasets/Exploration-Lab/IL-TUR
+  hf_id: Exploration-Lab/IL-TUR
+  licence: CC-BY-NC-SA-4.0
+  gated: auto
+  origin: human
+  stages: [EVAL]
+  status: amber
+  reason: Eight Indian legal tasks in English and 9 Indic languages. Non-commercial.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indiafinbench
+  name: IndiaFinBench
+  url: https://arxiv.org/abs/2604.19298
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: SEBI and RBI finance questions. Size and licence are unverified.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indiceval
+  name: IndicEval
+  url: https://arxiv.org/abs/2602.16467
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: UPSC, JEE and NEET questions in English and Hindi. Availability is unverified.
+  course_ref: null
+  languages: [en, hi]
+  sample: null
+- id: parambench
+  name: ParamBench
+  url: https://arxiv.org/abs/2508.16185
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Graduate-level Hindi knowledge. The licence was not checked.
+  course_ref: null
+  languages: [hi]
+  sample: null
+- id: indicparam
+  name: IndicParam
+  url: https://arxiv.org/abs/2512.00333
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Graduate-level knowledge in 11 languages by BharatGen authors. The licence was not checked.
+  course_ref: null
+  languages: []
+  sample: null
+- id: in22-gen
+  name: IN22-Gen
+  url: https://huggingface.co/datasets/ai4bharat/IN22-Gen
+  hf_id: ai4bharat/IN22-Gen
+  licence: CC-BY-4.0
+  gated: auto
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: India-centric translation test in 22 languages.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: null
+- id: in22-conv
+  name: IN22-Conv
+  url: https://huggingface.co/datasets/ai4bharat/IN22-Conv
+  hf_id: ai4bharat/IN22-Conv
+  licence: CC-BY-4.0
+  gated: auto
+  origin: translated
+  stages: [EVAL]
+  status: green
+  reason: India-centric conversational translation test in 22 languages.
+  course_ref: null
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
+  sample: null
+- id: indicxtreme
+  name: IndicXTREME
+  url: https://aclanthology.org/2023.acl-long.693
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: Nine Indic understanding tasks in up to 20 languages. The licence is unverified and some parts are machine-translated.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indicqa
+  name: IndicQA
+  url: https://huggingface.co/datasets/ai4bharat/IndicQA
+  hf_id: ai4bharat/IndicQA
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: green
+  reason: Extractive question answering in 11 languages. Tests language skill, not India's viewpoint.
+  course_ref: null
+  languages: []
+  sample: null
+- id: indivibe
+  name: IndiVibe
+  url: https://www.sarvam.ai/blogs/sarvam-30b-105b
+  hf_id: null
+  licence: LicenseRef-unknown
+  gated: 'no'
+  origin: mixed
+  stages: [EVAL]
+  status: hold
+  reason: LLM-judged Indic chat prompts in 22 languages. Public availability is unverified.
+  course_ref: null
+  languages: []
+  sample: null
