@@ -128,14 +128,15 @@ def train_buckets(bucket_dir: Path, depths: dict[str, int], out_dir: Path, *,
     """Train each bucket of ``depths`` alone, to that many tokens beyond the 256 bytes, into ``out_dir/<bucket>.json``.
 
     A bucket with no more pairs that reach ``min_frequency`` ends with fewer. Beside each tokenizer,
-    ``<bucket>.meta.json`` records what it was trained with, which ``combine`` checks.
+    ``<bucket>.meta.json`` records what it was trained with and the tokenizer's sha256, which ``combine`` checks. An
+    older sidecar is removed before the training starts, so a stopped run leaves none to vouch for anything.
     """
     _check_buckets(depths)
     done = {}
     for bucket in (bucket for bucket in BUCKETS if bucket in depths):
-        tokenizer = train_raw(read_corpus(Path(bucket_dir) / bucket), 256 + depths[bucket], min_frequency)
         path = Path(out_dir) / f"{bucket}.json"
-        _sidecar(path).unlink(missing_ok=True)  # an older one must not vouch for the new tokenizer
+        _sidecar(path).unlink(missing_ok=True)
+        tokenizer = train_raw(read_corpus(Path(bucket_dir) / bucket), 256 + depths[bucket], min_frequency)
         done[bucket] = save(tokenizer, path)
         _write_sidecar(path, depths[bucket], min_frequency)
     return done
@@ -154,7 +155,8 @@ def _config_sha256(data: dict) -> str:
 def _write_sidecar(tokenizer: Path, depth: int, min_frequency: int) -> None:
     data = json.loads(Path(tokenizer).read_text(encoding="utf-8"))
     _write_json(_sidecar(tokenizer), {"depth": depth, "min_frequency": min_frequency,
-                                      "merges": len(data["model"]["merges"]), "config_sha256": _config_sha256(data)})
+                                      "merges": len(data["model"]["merges"]), "config_sha256": _config_sha256(data),
+                                      "tokenizer_sha256": _file_sha256(tokenizer)})
 
 
 def _read_sidecar(tokenizer: Path, data: dict) -> dict:
@@ -163,7 +165,8 @@ def _read_sidecar(tokenizer: Path, data: dict) -> dict:
     if not path.exists():
         raise ValueError(f"{path}: missing; train the bucket with train_buckets")
     meta = json.loads(path.read_text(encoding="utf-8"))
-    if meta["merges"] != len(data["model"]["merges"]) or meta["config_sha256"] != _config_sha256(data):
+    if (meta["merges"] != len(data["model"]["merges"]) or meta["config_sha256"] != _config_sha256(data)
+            or meta.get("tokenizer_sha256") != _file_sha256(tokenizer)):
         raise ValueError(f"{path}: does not match {Path(tokenizer).name}; train the bucket again")
     return meta
 
@@ -196,16 +199,19 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
 
     It has the 256 bytes, the merges in the order of the module docstring, and the ``specials`` last. A bucket with no
     budget (or 0) gives nothing. ``depths`` must be what ``train_buckets`` was given, and the buckets must have been
-    split and normalised alike; their sidecars are checked for both. A bucket whose list runs out before the size is
-    reached has either run out of pairs (fewer tokens than its depth; the others go on) or was not trained deep
-    enough, which is a ``ValueError``.
+    split and normalised alike and with one ``min_frequency``; their sidecars are checked for all of it. A bucket whose
+    list runs out before the size is reached has either run out of pairs (fewer tokens than its depth; the others go
+    on) or was not trained deep enough, which is a ``ValueError``. Any refusal leaves no tokenizer and no report at
+    ``out``, so that an older one cannot pass for this one (a too-shallow bucket leaves its report).
 
-    ``budget_report.json``, beside ``out``, gives for each bucket the tokens ``taken``, the ``duplicates_skipped``
+    ``budget_report.json``, beside ``out``, gives the sha256 of the tokenizer written and for each bucket the tokens ``taken``, the ``duplicates_skipped``
     (merges whose token was there already), of which ``rules_lost`` are pairs the tokenizer does not have, the
     ``merges_read`` from its list, the ``depth_used`` (the tokens those spell) and why the list ran out, if it did.
     A bucket that is too shallow leaves the report, with ``written`` false, and no tokenizer at ``out``.
     """
     out = Path(out)
+    out.unlink(missing_ok=True)
+    (out.parent / "budget_report.json").unlink(missing_ok=True)
     target = vocab_size - len(specials)
     if target < 256:
         raise ValueError(f"vocab_size {vocab_size}: it must be at least {256 + len(specials)}, "
@@ -220,7 +226,7 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
     if missing:
         raise ValueError(f"no tokenizer or no depth for: {', '.join(missing)}")
 
-    lists, template, rows, configs = {}, None, {}, {}
+    lists, template, rows, configs, frequencies = {}, None, {}, {}, {}
     for bucket in (bucket for bucket in BUCKETS if bucket in budgets):
         rows[bucket] = {"budget": budgets[bucket], "depth": depths.get(bucket), "trained": None, "taken": 0,
                         "duplicates_skipped": 0, "rules_lost": 0, "merges_read": 0, "depth_used": 0,
@@ -231,6 +237,7 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
             if meta["depth"] != depths[bucket]:
                 raise ValueError(f"{bucket}: trained to depth {meta['depth']}, not {depths[bucket]}")
             configs[bucket] = meta["config_sha256"]
+            frequencies[bucket] = meta["min_frequency"]
             rows[bucket]["tokenizer_sha256"] = _file_sha256(bucket_tokenizers[bucket])
             template = template or data
             lists[bucket] = iter(data["model"]["merges"])
@@ -238,6 +245,9 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
     if len(set(configs.values())) > 1:
         found = ", ".join(f"{bucket} {sha[:8]}" for bucket, sha in configs.items())
         raise ValueError(f"the buckets are not split and normalised alike (config_sha256): {found}")
+    if len(set(frequencies.values())) > 1:
+        found = ", ".join(f"{bucket} {value}" for bucket, value in frequencies.items())
+        raise ValueError(f"the buckets were trained with different min_frequency: {found}")
 
     vocab = {t: i for t, i in template["model"]["vocab"].items() if i < 256}
     merges, rules = [], set()
@@ -274,9 +284,8 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
     size = len(vocab) + len(specials)
     out.parent.mkdir(parents=True, exist_ok=True)
     record = {"tokenizer": out.name, "vocab_size": vocab_size, "tokens": size, "written": shallow is None,
-              "buckets": rows}
+              "sha256": None, "buckets": rows}
     if shallow is not None:
-        out.unlink(missing_ok=True)  # an older tokenizer must not pass for this one
         _write_json(out.parent / "budget_report.json", record)
         raise ValueError(f"bucket {shallow} is too shallow: all {rows[shallow]['trained']} tokens of its list are "
                          f"used and the tokenizer has {size} of {vocab_size}; train it deeper than "
@@ -289,6 +298,7 @@ def combine(bucket_tokenizers: dict[str, Path], budgets: dict[str, int], vocab_s
         warnings.warn(f"{tokenizer.get_vocab_size()} tokens, not {vocab_size}: every bucket ran out of pairs",
                       stacklevel=2)
     save(tokenizer, out)
+    record["sha256"] = _file_sha256(out)
     _write_json(out.parent / "budget_report.json", record)
     return out
 
@@ -307,10 +317,10 @@ def interference(combined: Path, bucket_tokenizer: Path, pieces: Iterable[str] |
         raise ValueError("no pieces to compare")
     combined = Path(combined)
     report = combined.parent / "budget_report.json"
-    together = Tokenizer.from_file(str(combined))
     record = json.loads(report.read_text(encoding="utf-8"))
-    if (record["tokenizer"], record["tokens"], record["written"]) != (combined.name, together.get_vocab_size(), True):
+    if not record["written"] or record.get("sha256") != _file_sha256(combined):
         raise ValueError(f"{combined}: not the tokenizer of that report ({report})")
+    together = Tokenizer.from_file(str(combined))
     sha = _file_sha256(bucket_tokenizer)
     read = {row["merges_read"] for row in record["buckets"].values() if row["tokenizer_sha256"] == sha}
     if len(read) != 1:
