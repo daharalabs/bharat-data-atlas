@@ -90,3 +90,8 @@ English, which is 26.1 to 27.0 tokens per sentence across the eight.
   `observed (one-off check, not in run.sh)`. The package is pinned below 1.0 because `transformers` 5.27.1, which
   `mlx-lm` needs, requires a version below 0.24.
 - FLORES measures translated news and encyclopaedia sentences, not code, chat or web text.
+
+## Not covered
+
+- **Faithful-unit fertility** (tokens per letter, mark and number run, or per other symbol) is implemented (`faithful`
+  in `src/bda/tokenizer/units.py`) but not reported: the tables above count whitespace words only.

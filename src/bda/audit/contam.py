@@ -3,7 +3,11 @@
 ``python -m bda.audit.contam --out data/bench_index.pkl --cache data/bench``
 
 Prose items are indexed as word 13-grams, code items as 20-grams of whitespace-separated tokens, both on NFC lower-case
-text. The index holds hashes and benchmark names, never benchmark text, and it is not committed. An item shorter than n
+text. The run lengths, 13 words for prose and 20 tokens for code, are the Team 9 decontamination rule of the ERA V5
+course lab, re-implemented from the lab repo's ``teams/09-evaluation/decontam`` (its short-item and boilerplate rules
+are not).
+
+The index holds hashes and benchmark names, never benchmark text, and it is not committed. An item shorter than n
 cannot be matched; the build records how many such items each benchmark has. A set that cannot be loaded is recorded as
 not indexed, with the error type, in the index and in the record; ``--if-incomplete`` rebuilds until every set is in.
 """

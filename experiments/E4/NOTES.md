@@ -10,6 +10,10 @@ once per alpha and cut to each size. Data: the corpora of "Training corpus" belo
 sha256: `results/sweep.csv`. Apple M6, 32 GB (CPU only), on battery with other applications open. Python 3.12,
 tokenizers 0.23.3, tiktoken 0.14.0, pygments 2.21.0. 2026-12-23. Run: `experiments/E4/run.sh`.
 
+**Course link.** ERA V5 (The School of AI), Session 3: this answers the assignment's fertility question (fertility per
+language and domain, and the vocabulary size that follows), and dividing the Indic share by temperature sampling
+(`words^alpha`) is the course's idea.
+
 ## The rule (frozen before the run)
 
 The smallest V of 64K to 320K at which, for some alpha:
@@ -107,7 +111,7 @@ limit binds. Tag: measured.
 - **Untested levers** for Urdu and Punjabi: a larger share of the corpus for them (Punjabi is 2.5% at alpha 0.3, and
   its parity improves as alpha falls), or a lower alpha than 0.3. Both need new trainings.
 
-## Fertility targets (the assignment's Q4)
+## Fertility targets (question 4 of the ERA V5 Session 3 assignment)
 
 Since the rule picks no size, these are the measured values of the recommended tokenizer (262,144, alpha 0.3) and of
 the closest one to the rule (327,680, alpha 0.3). **Neither is rule-chosen.** They are what the 40B's tokenizer can
@@ -294,7 +298,8 @@ linked by the FineWeb-2 card).
   - 2 code documents (Go and SQL) hold 7 literal U+2028 between them. In the pools they are stored the way the rule
     stores them, so they read back as `\n`.
   - 1 math document holds 299 literal U+2029. It reads back with U+2029 until that pool is next rebuilt. So the
-    committed `math.txt` sha256 reflects the rule from before this normalisation for that one document.
+    committed `math.txt` sha256 reflects the rule from before this normalisation for that one document. Rebuilding
+    `math.txt` may therefore change the tokenizer sha256 and the sweep values slightly.
   - Splitting every pool on U+2028, U+2029 and `\n` finds 0 FLORES lines.
 - **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 7.3 GB). On macOS the prefixes are APFS
   clones, so `du` counts them again but the three corpora add almost no disk. Elsewhere they are full copies

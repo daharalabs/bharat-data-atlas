@@ -1,7 +1,9 @@
 """Exact and near-duplicate rates.
 
-Near duplicates are found with MinHash LSH (datasketch) over word 5-gram shingles, the shingle the lab's dedup code
-uses, and every candidate is checked by its true Jaccard similarity. A document counts as a duplicate when it is one of
+Near duplicates are found with MinHash LSH (datasketch) over word 5-gram shingles, and every candidate is checked by its
+true Jaccard similarity. The word 5-gram shingle and the 0.8 threshold are the prose rule of Team 1's dedup design in
+the ERA V5 course lab (``teams/01-data-a/dedup``), re-implemented here; the lab compares every pair exactly and sets a
+minimum length, which this audit does not. A document counts as a duplicate when it is one of
 an earlier document that was kept, so the first copy is never counted. The rate grows with the number of documents
 compared, so rates are comparable only between samples of about the same size.
 """
