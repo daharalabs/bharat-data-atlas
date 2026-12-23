@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/theschoolofai/era-v5-lab/blob/3af7741b/teams/03-tokenizer/COMPARE.md",
+  "what": "tokens per character, section 'Code and math'. GSM8K there is the train split (harness/run_harness.py).",
+  "tag": "published",
+  "values": {
+    "brahmic-131k": {"humaneval": 0.2951, "mbpp": 0.3195, "gsm8k-train": 0.3010},
+    "o200k": {"humaneval": 0.2934, "mbpp": 0.3169, "gsm8k-train": 0.2995},
+    "gemma-4": {"humaneval": 0.3340, "mbpp": 0.3876, "gsm8k-train": 0.3505},
+    "qwen3.8": {"humaneval": 0.3170, "mbpp": 0.3318, "gsm8k-train": 0.3525},
+    "deepseek-v4": {"humaneval": 0.2976, "mbpp": 0.3265, "gsm8k-train": 0.3015},
+    "sarvam-30b": {"humaneval": 0.3340, "mbpp": 0.3876, "gsm8k-train": 0.3505}
+  }
+}

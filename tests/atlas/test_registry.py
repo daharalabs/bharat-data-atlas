@@ -240,3 +240,8 @@ def test_fineweb_2_has_the_indic_lang_configs():
         "as": "asm_Beng",
     }
     assert "as" in source.languages
+
+
+def test_validate_sample_revision_must_be_a_commit_sha():
+    assert validate([make(sample={**SAMPLE, "revision": "a" * 40})]) == []
+    assert_one_error(make(sample={**SAMPLE, "revision": "main"}), "40-hex")

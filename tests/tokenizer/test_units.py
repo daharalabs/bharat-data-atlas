@@ -3,6 +3,7 @@ import unicodedata
 
 import pytest
 
+from bda.tokenizer.fertility import Counter, fertility
 from bda.tokenizer.units import UNIT_KINDS, count_units
 
 
@@ -88,7 +89,7 @@ def test_json_units():
 
 
 def test_json_units_whitespace_invariant():
-    """{ "name" : "f" , "args" : { "d" : [ [ 1 , -2.5e3 ] , [ ] , { } , true , null ] } }: 26 units."""
+    """{ "name" : "f" , "args" : { "d" : [ [ 1 , -2.5e3 ] , [ ] , { } , true , null ] } }: 29 units."""
     value = {"name": "f", "args": {"d": [[1, -2.5e3], [], {}, True, None]}}
     dumps = [json.dumps(value, separators=(",", ":")), json.dumps(value), json.dumps(value, indent=2)]
     assert [count_units(d, "json") for d in dumps] == [29, 29, 29]
@@ -119,3 +120,9 @@ def test_unknown_kind_lists_the_kinds():
 def test_code_needs_a_lexer():
     with pytest.raises(ValueError, match="lexer"):
         count_units("x = 1", "code")
+
+
+def test_misspelled_lexer_raises_even_without_documents():
+    counter = Counter("chars", len)
+    with pytest.raises(ValueError, match="pyhton"):
+        fertility(counter, [], "code", lexer="pyhton")

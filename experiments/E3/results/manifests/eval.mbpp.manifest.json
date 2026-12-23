@@ -1,0 +1,14 @@
+{
+  "hf_id": "google-research-datasets/mbpp",
+  "revision": "4bb6404fdc6cacfda99d4ac4205087b89d32030c",
+  "files": [
+    "sanitized/test-00000-of-00001.parquet"
+  ],
+  "fields": [
+    "code"
+  ],
+  "rows": 257,
+  "chars": 40376,
+  "file_sha256": "e9e9efa2c0d59ef5e55537a9d126b8f875d5ac010a8d75628d76824884e15850",
+  "use": "measurement only, evaluation set"
+}

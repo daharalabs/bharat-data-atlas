@@ -17,6 +17,7 @@ background threads, and after an early stop on a Hub file Python hung at exit.
 import hashlib
 import json
 import os
+import re
 import unicodedata
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime
@@ -30,13 +31,14 @@ from datasets import IterableDataset, load_dataset_builder
 from datasets.packaged_modules.parquet.parquet import ParquetConfig
 from huggingface_hub import HfApi
 
-from bda.atlas.registry import Source
+from bda.atlas.registry import COMMIT, Source
 
 # Documents held to shuffle the stream. This many are fetched before the first one comes out.
 SHUFFLE_BUFFER = 10_000
 SCHEMA = pa.schema([(name, pa.string()) for name in ("doc_id", "text", "source_id", "lang")])
 _BATCH_ROWS = 1_000  # rows read or written at a time
 _READ_BUFFER = 1 << 20  # bytes; without it a whole column chunk is fetched before its first row
+_JSON_FILE = re.compile(r"\.jsonl?(\.gz)?$")  # data_files of this kind are read by the json builder, others as parquet
 
 
 def _in_repo(entry: str) -> bool:
@@ -61,11 +63,12 @@ def _open_stream(
     entries = [data_files] if isinstance(data_files, str) else list(data_files or [])
     revision = None
     if not entries or any(map(_in_repo, entries)):
-        revision = HfApi().dataset_info(src.hf_id).sha
+        revision = src.sample.get("revision") or HfApi().dataset_info(src.hf_id).sha
     root = f"hf://datasets/{src.hf_id}@{revision}/"
     if entries:
         paths = [root + entry if _in_repo(entry) else entry for entry in entries]
-        builder = load_dataset_builder("parquet", data_files={split: paths})
+        kind = "json" if all(map(_JSON_FILE.search, entries)) else "parquet"
+        builder = load_dataset_builder(kind, data_files={split: paths})
         # manifests are committed, so a local file is recorded by name only
         files = [Path(e).name if Path(e).is_absolute() else e for e in entries]
     else:
@@ -142,6 +145,10 @@ def sample_source(
     ``lang_field`` filters the rows; with none of the three, this raises ``ValueError``. Without ``lang``, the sample's
     ``config`` and ``split`` are used.
 
+    ``data_files`` are parquet, or JSON lines (``.json``, ``.jsonl``, optionally gzipped). The sample's optional
+    ``revision`` (a 40-hex commit sha, not a branch) pins the repo; without it the newest commit is used and recorded.
+    Nothing is recorded when every file is a local path or a URL.
+
     The same source revision and arguments give the same sample. It is not uniform over the split: the files are put in
     a shuffled order set by ``seed``, rows are taken in turn from up to 10 groups of them, each file read from its
     start, and pass through a buffer of ``SHUFFLE_BUFFER`` (10,000) rows. Parquet rows are read here, not by
@@ -150,6 +157,9 @@ def sample_source(
     """
     if src.sample is None or not src.hf_id:
         raise ValueError(f"{src.id}: needs a sample mapping and an hf_id")
+    pinned = src.sample.get("revision")
+    if pinned is not None and not COMMIT.fullmatch(pinned):
+        raise ValueError(f"{src.id}: revision must be a 40-hex commit sha, not {pinned!r}")
     config, split, lang_field = _select(src, lang)
 
     out_dir = Path(out_dir)

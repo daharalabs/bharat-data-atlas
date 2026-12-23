@@ -1,0 +1,15 @@
+{
+  "hf_id": "openai/gsm8k",
+  "revision": "740312add88f781978c0658806c59bc2815b9866",
+  "files": [
+    "main/train-00000-of-00001.parquet"
+  ],
+  "fields": [
+    "question",
+    "answer"
+  ],
+  "rows": 7473,
+  "chars": 3908400,
+  "file_sha256": "ea82612ea9582142387730c793eb67d3b12849002bc0b7fa6f8efafa7351419d",
+  "use": "measurement only, evaluation set"
+}
