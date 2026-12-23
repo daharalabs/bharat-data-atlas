@@ -93,6 +93,9 @@ def test_schedule_for_100m():
     assert train.schedule_for(100_000_000) == {"total_steps": 6103, "warmup_steps": 305, "decay_start": 5188,
                                                "checkpoint_steps": [4272, 5188]}
     assert train.schedule_for(10_000_000)["checkpoint_steps"] == []
+    # the second branch point is where the decay starts, also where 85M tokens would round to another step
+    s = train.schedule_for(100_000_000, 1_700_000)
+    assert s["decay_start"] == 49 != round(85_000_000 / 1_700_000) and s["checkpoint_steps"] == [41, 49]
 
 
 def test_lr_scale_shape():
@@ -110,6 +113,8 @@ def test_optimizer_groups():
     model = ProxyLM(ModelConfig(vocab_size=300, n_layer=2, d_model=64, n_head=4, ffn_hidden=128))
     muon, adamw = train.build_optimizers(model)
     assert isinstance(muon, torch.optim.Muon) and isinstance(adamw, torch.optim.AdamW)
+    assert muon.ns_dtype == torch.float32
+    assert train.build_optimizers(model, ns_dtype=torch.bfloat16)[0].ns_dtype == torch.bfloat16
     in_muon = {id(p) for g in muon.param_groups for p in g["params"]}
     in_adamw = {id(p) for g in adamw.param_groups for p in g["params"]}
     assert id(model.embed.weight) in in_muon
@@ -141,6 +146,28 @@ def test_resolve_precision(monkeypatch):
         train.resolve_precision("mps", "fp16")
 
 
+def test_ns_dtype_follows_native_bf16(monkeypatch):
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported",
+                        lambda including_emulation=True: including_emulation)  # a T4
+    assert train.ns_dtype_for("cuda") == torch.float32
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda including_emulation=True: True)
+    assert train.ns_dtype_for("cuda") == torch.bfloat16
+    assert train.ns_dtype_for("mps") == torch.bfloat16 and train.ns_dtype_for("cpu") == torch.float32
+
+
+def test_a_run_gives_muon_the_ns_dtype_of_its_device(env, tmp_path, monkeypatch):
+    real, seen = train.optimizer_step, []
+
+    def note_then_step(model, optimizers, scaler=None):
+        seen.append(optimizers[0].ns_dtype)
+        return real(model, optimizers, scaler)
+
+    monkeypatch.setattr(train, "ns_dtype_for", lambda device: torch.bfloat16)  # as on a device with its own bf16
+    monkeypatch.setattr(train, "optimizer_step", note_then_step)
+    m = train.main(argv(env, tmp_path / "r", steps=1))
+    assert seen == [torch.bfloat16] and m["ns_dtype"] == "bf16"
+
+
 def test_fp16_needs_cuda(env, tmp_path):
     with pytest.raises(SystemExit, match="fp16 needs cuda"):
         train.main(argv(env, tmp_path / "r", extra=["--precision", "fp16"]))
@@ -148,10 +175,15 @@ def test_fp16_needs_cuda(env, tmp_path):
 
 
 def test_scaler_skip_guard():
-    with pytest.raises(RuntimeError, match="skipped 2 of 100"):
-        train.check_scaler(2, 100, 3.0)
-    train.check_scaler(1, 100, 3.0)
-    train.check_scaler(5, 99, 3.0)  # too few steps to judge the share
+    train.check_scaler(5, 10, 3.0)  # up to 5 skips are a GradScaler finding its scale
+    with pytest.raises(RuntimeError, match="skipped 6 of 10"):
+        train.check_scaler(6, 10, 3.0)
+    train.check_scaler(10, 1000, 3.0)  # then up to 1%
+    with pytest.raises(RuntimeError, match="skipped 11 of 1000"):
+        train.check_scaler(11, 1000, 3.0)
+    train.check_scaler(9, 10_000, 3.0, consecutive=9)
+    with pytest.raises(RuntimeError, match="10 consecutive"):
+        train.check_scaler(10, 10_000, 3.0, consecutive=10)
     for bad in (float("nan"), float("inf")):
         with pytest.raises(RuntimeError, match="non-finite loss"):
             train.check_scaler(0, 10, bad)
@@ -218,12 +250,54 @@ def test_fp16_run_saves_and_restores_the_scaler(env, tmp_path, cpu_fp16):
     assert_same_weights(tmp_path / "split", tmp_path / "straight")
 
 
+def _always_skips(*args):
+    return float("inf"), True
+
+
 def test_a_run_whose_steps_are_skipped_stops(env, tmp_path, cpu_fp16, monkeypatch):
-    monkeypatch.setattr(train, "MIN_STEPS_TO_JUDGE", 4)
-    monkeypatch.setattr(train, "optimizer_step", lambda *args: (float("inf"), True))
-    with pytest.raises(RuntimeError, match="skipped 4 of 4 steps"):
-        train.main(argv(env, tmp_path / "r", steps=8))
+    monkeypatch.setattr(train, "optimizer_step", _always_skips)
+    train.main(argv(env, tmp_path / "r", steps=20, extra=["--stop-after", "4"]))
+    with pytest.raises(RuntimeError, match="skipped 6 of 6 steps"):  # the count is carried over the resume
+        train.main(argv(env, tmp_path / "r", steps=20, extra=["--resume"]))
     assert not (tmp_path / "r" / "run_manifest.json").exists()
+
+
+def test_ten_skips_in_a_row_stop_the_run(env, tmp_path, cpu_fp16, monkeypatch):
+    monkeypatch.setattr(train, "SKIP_FLOOR", 1000)  # only the run of skips can stop it
+    monkeypatch.setattr(train, "optimizer_step", _always_skips)
+    train.main(argv(env, tmp_path / "r", steps=20, extra=["--stop-after", "6"]))
+    with pytest.raises(RuntimeError, match="10 consecutive"):
+        train.main(argv(env, tmp_path / "r", steps=20, extra=["--resume"]))
+    assert len(losses(tmp_path / "r")) == 10
+
+
+def test_a_good_step_ends_a_run_of_skips(env, tmp_path, cpu_fp16, monkeypatch):
+    calls = []
+
+    def nine_skips_then_a_good_step(*args):
+        calls.append(1)
+        return (1.0, False) if len(calls) % 10 == 0 else (float("inf"), True)
+
+    monkeypatch.setattr(train, "SKIP_FLOOR", 1000)
+    monkeypatch.setattr(train, "optimizer_step", nine_skips_then_a_good_step)
+    assert train.main(argv(env, tmp_path / "r", steps=25))["scaler_skipped_steps"] == 23
+
+
+def test_every_metrics_row_has_the_scale(env, tmp_path, cpu_fp16, monkeypatch):
+    real, calls = train.optimizer_step, []
+
+    def overflow_at_step_3(model, optimizers, scaler):
+        calls.append(1)
+        if len(calls) == 3:
+            model.norm.weight.grad[0] = float("inf")
+        return real(model, optimizers, scaler)
+
+    monkeypatch.setattr(train, "optimizer_step", overflow_at_step_3)
+    m = train.main(argv(env, tmp_path / "r", steps=4))
+    rows = jsonl(tmp_path / "r" / "metrics.jsonl")
+    assert [(r["skipped"], r["scaler_scale"]) for r in rows] == [(False, 1024.0), (False, 1024.0), (True, 512.0),
+                                                                 (False, 512.0)]
+    assert rows[2]["grad_norm"] is None and m["scaler_skipped_steps"] == 1
 
 
 def test_a_nonfinite_loss_stops_the_run_before_the_step(env, tmp_path, monkeypatch):
@@ -254,6 +328,7 @@ def test_first_loss_near_ln_vocab(env, tmp_path):
     assert (m["arm"], m["mix_name"], m["seed"], m["steps"], m["step_tokens"], m["total_tokens"]) == ("A", "A", 1, 4,
                                                                                                     STEP, 4 * STEP)
     assert m["platform"] == "cpu" and m["precision"] == "fp32" and m["device"] == "cpu"
+    assert m["ns_dtype"] == "fp32" and m["resume_mismatches"] == [] and rows[0]["scaler_scale"] is None
     assert m["scaler_skipped_steps"] == 0 and m["branch"] is None and m["branch_pending_tokens_dropped"] is None
     assert m["tokens_per_s_mean"] is None  # nothing left after the first 20 steps
     assert m["torch"] == torch.__version__ and m["git"]["commit"]
@@ -376,6 +451,22 @@ def test_keeps_two_rolling_checkpoints_and_the_named_ones(env, tmp_path, monkeyp
     assert m["disk"]["total_bytes_estimate"] > 4 * m["disk"]["ckpt_bytes_estimate"]
 
 
+def test_resume_warns_about_and_records_another_torch_or_code(env, tmp_path):
+    train.main(argv(env, tmp_path / "r", steps=8, extra=["--stop-after", "3"]))
+    path = tmp_path / "r" / "ckpt_3.pt"
+    ckpt = torch.load(path, weights_only=True)
+    assert ckpt["torch"] == torch.__version__ and set(ckpt["code_files_sha256"]) >= {"train.py", "muon.py"}
+    ckpt["torch"] = "0.0.1"
+    ckpt["code_files_sha256"]["model.py"] = "0" * 64
+    torch.save(ckpt, path)
+    with pytest.warns(RuntimeWarning, match="0.0.1"):
+        train.main(argv(env, tmp_path / "r", steps=8, extra=["--resume", "--stop-after", "5"]))
+    m = train.main(argv(env, tmp_path / "r", steps=8, extra=["--resume"]))  # kept by the next resume too
+    assert m["resume_mismatches"] == [
+        {"step": 3, "key": "torch", "checkpoint": "0.0.1", "resumed_with": torch.__version__},
+        {"step": 3, "key": "code_files_sha256", "files": ["model.py"]}]
+
+
 # --------------------------------------------------------------------------------------------------------- branch
 @pytest.fixture(scope="module")
 def parent(env, tmp_path_factory):
@@ -425,6 +516,30 @@ def test_branch_continues_pack_cursors(env, tmp_path, parent, monkeypatch):
     assert [c["step"] for c in jsonl(tmp_path / "b" / "composition.jsonl")] == list(range(21, 41))
 
 
+def test_branch_starts_from_the_parents_weights_and_optimizer_state(env, tmp_path, parent, monkeypatch):
+    ckpt = torch.load(parent, weights_only=True)
+    real, calls = train.optimizer_step, []
+
+    def check_then_step(model, optimizers, scaler=None):
+        if not calls:  # the first step's gradients are there, nothing has been updated
+            state = model.state_dict()
+            assert state.keys() == ckpt["model"].keys()
+            assert [k for k in state if not torch.equal(state[k], ckpt["model"][k])] == []
+            for name, optimizer, keys in zip(("muon", "adamw"), optimizers,
+                                             ({"momentum_buffer"}, {"exp_avg", "exp_avg_sq", "step"}), strict=True):
+                mine, theirs = optimizer.state_dict()["state"], ckpt[name]["state"]
+                assert theirs and mine.keys() == theirs.keys()
+                for i in theirs:
+                    assert mine[i].keys() == theirs[i].keys() == keys
+                    assert all(torch.equal(mine[i][k], theirs[i][k]) for k in keys), (name, i)
+        calls.append(1)
+        return real(model, optimizers, scaler)
+
+    monkeypatch.setattr(train, "optimizer_step", check_then_step)
+    train.main(branch_argv(env, tmp_path / "b", parent))
+    assert len(calls) == 20
+
+
 def test_continuing_the_same_mix_goes_through_the_branch_path(env, tmp_path, parent):
     m = train.main(branch_argv(env, tmp_path / "a", parent, mix="A"))
     assert m["arm"] == "A@20" and m["branch"] and m["branch_pending_tokens_dropped"] > 0
@@ -465,5 +580,5 @@ def test_mps_bf16_run_and_resume(env, tmp_path):
     args[args.index("--device") + 1] = "mps"
     assert train.main([*args, "--stop-after", "2"]) is None
     m = train.main([*args, "--resume"])
-    assert (m["platform"], m["precision"], m["steps"]) == ("mac-mps", "bf16", 4)
+    assert (m["platform"], m["precision"], m["ns_dtype"], m["steps"]) == ("mac-mps", "bf16", "bf16", 4)
     assert abs(m["first_step_loss"] - math.log(300)) < 0.3

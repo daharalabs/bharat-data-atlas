@@ -8,21 +8,24 @@
 **Steps.** One step is ``rows x seq_len`` tokens (16 x 1,024), ``--tokens`` rounded down to whole steps. The seed sets
 the model's initialisation (drawn on the CPU, so it is the same on every device) and the data order.
 
-**Optimizer and schedule.** ``torch.optim.Muon`` on every 2D matrix, the tied embedding included, and AdamW on the 0D
-and 1D parameters (D6's grouping and rates). WSD: 5% linear warmup, stable to 85%, linear decay to 0.
+**Optimizer and schedule.** Muon on every 2D matrix, the tied embedding included, and AdamW on the 0D and 1D
+parameters (D6's grouping and rates). The Muon is torch's with its Newton-Schulz iteration in bf16 where the device
+has bf16 of its own and in fp32 elsewhere (``bda.proxy.muon``). WSD: 5% linear warmup, stable to 85%, linear decay to 0.
 
 **Checkpoints.** ``ckpt_<step>.pt`` every ``--save-every`` steps and at ``--stop-after``; the last two are kept, plus,
-in a 100M-token run, the branch points at 70M and 85M. A checkpoint holds the sampler's state after the last batch that
+in a 100M-token run, the branch points: 70M tokens and the step where the decay starts (85%). A checkpoint holds the sampler's state after the last batch that
 was TRAINED ON (the prefetcher's sampler runs ahead of it). ``--resume`` takes the newest checkpoint in ``--out``,
-replays the sampler to it and ends with the weights the uninterrupted run would have had.
+replays the sampler to it and ends with the weights the uninterrupted run would have had. Another torch or other code
+than the checkpoint's is warned about and recorded in the manifest (``resume_mismatches``).
 
 **Branch.** ``--branch-from <ckpt> --decay-start <step>`` takes the model, optimizers and scaler of a parent run and
 trains ``--tokens`` more on ``--mix``: no warmup, decay from ``--decay-start``. Each pack goes on from the parent's
 cursor; the tokens the parent had drawn but not trained on are dropped and counted. Every paired arm of a study,
 the one that keeps the parent's mix too, goes through this path.
 
-**fp16** (a T4 has no bf16 of its own) uses a GradScaler; a step whose gradients overflow moves neither optimizer, and
-the run stops if more than 1% of its steps did that, or at once on a loss that is not finite.
+**fp16** (a T4 has no bf16 of its own) uses a GradScaler; a step whose gradients overflow moves neither optimizer. The
+run stops after 10 such steps in a row, or when there are more than 5 and more than 1% of the steps (checked at every
+step), and at once on a loss that is not finite. Every metrics row has the scale.
 
 Writes to ``--out`` (outside the repository, or under its ``data/runs/``): metrics.jsonl, composition.jsonl,
 ckpt_<step>.pt, model.pt and, last, run_manifest.json. A folder that has a manifest is a finished run.
@@ -39,6 +42,7 @@ import subprocess
 import sys
 import threading
 import time
+import warnings
 from pathlib import Path
 
 import torch
@@ -46,6 +50,7 @@ from tokenizers import Tokenizer
 
 from bda.proxy.mixture import MixtureSampler, load_mix
 from bda.proxy.model import ModelConfig, ProxyLM, autocast_ctx
+from bda.proxy.muon import Muon
 from bda.proxy.shards import EOS, discover_shards, shard_set_sha256, verify_shard
 
 ROWS, SEQ_LEN = 16, 1024
@@ -53,23 +58,23 @@ STEP_TOKENS = ROWS * SEQ_LEN
 OPTIM = {"muon_lr": 0.006, "adamw_lr": 0.001, "betas": (0.9, 0.999), "eps": 1e-8, "weight_decay": 0.0,
          "momentum": 0.95, "nesterov": True, "ns_steps": 5, "warmup_frac": 0.05, "decay_start_frac": 0.85}
 GRAD_CLIP = 1.0
-MAX_SKIPPED_SHARE, MIN_STEPS_TO_JUDGE = 0.01, 100
-BRANCH_RUN_TOKENS = 100_000_000  # a run of this size keeps the checkpoints at these token counts
-BRANCH_TOKENS = (70_000_000, 85_000_000)
+MAX_SKIPPED_SHARE, SKIP_FLOOR, MAX_SKIPS_IN_A_ROW = 0.01, 5, 10
+BRANCH_RUN_TOKENS = 100_000_000  # a run of this size keeps the checkpoint at this token count and at decay_start
+BRANCH_TOKENS = 70_000_000
 KEEP_ROLLING = 2
 CKPT_FORMAT = "bda-proxy-ckpt-v1"
 _HERE = Path(__file__).resolve().parent
 
 
 # ------------------------------------------------------------------------------------------- optimizers and schedule
-def build_optimizers(model) -> tuple[torch.optim.Muon, torch.optim.AdamW]:
+def build_optimizers(model, ns_dtype: torch.dtype = torch.float32) -> tuple[torch.optim.Muon, torch.optim.AdamW]:
     """Muon on every 2D parameter (its rate scaled by sqrt(max(1, rows / cols))), AdamW on the 0D and 1D ones."""
     parameters = list(model.parameters())
     if any(p.ndim > 2 for p in parameters):
         raise ValueError("Muon takes 2D matrices and AdamW 0D and 1D parameters; this model has more dimensions")
-    muon = torch.optim.Muon([p for p in parameters if p.ndim == 2], lr=OPTIM["muon_lr"], momentum=OPTIM["momentum"],
-                            nesterov=OPTIM["nesterov"], ns_steps=OPTIM["ns_steps"],
-                            weight_decay=OPTIM["weight_decay"], adjust_lr_fn="original")
+    muon = Muon([p for p in parameters if p.ndim == 2], ns_dtype=ns_dtype, lr=OPTIM["muon_lr"],
+                momentum=OPTIM["momentum"], nesterov=OPTIM["nesterov"], ns_steps=OPTIM["ns_steps"],
+                weight_decay=OPTIM["weight_decay"], adjust_lr_fn="original")
     adamw = torch.optim.AdamW([p for p in parameters if p.ndim < 2], lr=OPTIM["adamw_lr"], betas=OPTIM["betas"],
                               eps=OPTIM["eps"], weight_decay=OPTIM["weight_decay"])
     return muon, adamw
@@ -86,19 +91,31 @@ def lr_scale(step: int, *, total_steps: int, warmup_steps: int, decay_start: int
 
 def schedule_for(total_tokens: int, step_tokens: int = STEP_TOKENS) -> dict:
     total = total_tokens // step_tokens
-    named = [round(t / step_tokens) for t in BRANCH_TOKENS] if total_tokens == BRANCH_RUN_TOKENS else []
+    decay_start = round(OPTIM["decay_start_frac"] * total)
+    named = sorted({round(BRANCH_TOKENS / step_tokens), decay_start}) if total_tokens == BRANCH_RUN_TOKENS else []
     return {"total_steps": total, "warmup_steps": max(1, round(OPTIM["warmup_frac"] * total)),
-            "decay_start": round(OPTIM["decay_start_frac"] * total), "checkpoint_steps": named}
+            "decay_start": decay_start, "checkpoint_steps": named}
 
 
 # ------------------------------------------------------------------------------------------------- precision and fp16
+def native_bf16(device: str) -> bool:
+    """MPS, or a GPU that computes in bf16 itself. A T4 says it supports bf16 but only emulates it."""
+    if device == "cuda":
+        return torch.cuda.is_bf16_supported(including_emulation=False)
+    return device == "mps"
+
+
+def ns_dtype_for(device: str) -> torch.dtype:
+    """The dtype of Muon's Newton-Schulz iteration on ``device``."""
+    return torch.bfloat16 if native_bf16(device) else torch.float32
+
+
 def resolve_precision(device: str, precision: str) -> str:
     """``auto``: bf16 on MPS and on a GPU with bf16 of its own, fp16 on an older GPU (T4), fp32 on the CPU."""
     if precision == "auto":
-        if device == "cuda":
-            # without including_emulation=False a T4 says yes, because it can emulate bf16
-            return "bf16" if torch.cuda.is_bf16_supported(including_emulation=False) else "fp16"
-        return "bf16" if device == "mps" else "fp32"
+        if native_bf16(device):
+            return "bf16"
+        return "fp16" if device == "cuda" else "fp32"
     if precision == "fp16" and device != "cuda":
         raise SystemExit(f"--precision fp16 needs cuda, not {device}")
     return precision
@@ -111,13 +128,17 @@ def autocast_for(device: str, precision: str):
     return autocast_ctx(device, "bf16" if precision == "bf16" else "none")
 
 
-def check_scaler(skipped: int, steps: int, loss: float) -> None:
-    """Stop a run that would otherwise train silently on skipped steps."""
+def check_scaler(skipped: int, steps: int, loss: float, consecutive: int = 0) -> None:
+    """Stop a run that would otherwise train silently on skipped steps. A few skips are a GradScaler finding its
+    scale."""
     if not math.isfinite(loss):
         raise RuntimeError(f"non-finite loss ({loss}): stopping the run")
-    if steps >= MIN_STEPS_TO_JUDGE and skipped / steps > MAX_SKIPPED_SHARE:
-        raise RuntimeError(f"the GradScaler skipped {skipped} of {steps} steps, more than {MAX_SKIPPED_SHARE:.0%}: "
-                           f"the gradients overflow in fp16; stopping the run")
+    if consecutive >= MAX_SKIPS_IN_A_ROW:
+        raise RuntimeError(f"the GradScaler skipped {consecutive} consecutive steps: the gradients overflow in fp16; "
+                           f"stopping the run")
+    if skipped > max(SKIP_FLOOR, MAX_SKIPPED_SHARE * steps):
+        raise RuntimeError(f"the GradScaler skipped {skipped} of {steps} steps, more than {SKIP_FLOOR} and more than "
+                           f"{MAX_SKIPPED_SHARE:.0%}: the gradients overflow in fp16; stopping the run")
 
 
 def optimizer_step(model, optimizers, scaler=None) -> tuple[float, bool]:
@@ -265,6 +286,26 @@ def _log_rows(path: Path, first: int, last: int) -> list[str]:
     return [line for _, line in kept]
 
 
+def _code_hashes() -> dict[str, str]:
+    return {p.name: _sha256(p) for p in sorted(_HERE.glob("*.py"))}
+
+
+def _resume_mismatches(checkpoint: dict, code: dict[str, str]) -> list[dict]:
+    """What the process that goes on from ``checkpoint`` runs differently from the one that wrote it: warned about and
+    recorded, not refused."""
+    found = []
+    if checkpoint["torch"] != torch.__version__:
+        found.append({"step": checkpoint["step"], "key": "torch", "checkpoint": checkpoint["torch"],
+                      "resumed_with": str(torch.__version__)})
+    theirs = checkpoint["code_files_sha256"]
+    if files := sorted(name for name in theirs.keys() | code.keys() if theirs.get(name) != code.get(name)):
+        found.append({"step": checkpoint["step"], "key": "code_files_sha256", "files": files})
+    for mismatch in found:
+        warnings.warn(f"resuming from a checkpoint of another {mismatch['key']}: {mismatch}", RuntimeWarning,
+                      stacklevel=2)
+    return found
+
+
 def git_info() -> dict:
     """Commit and dirtiness of the checkout the code runs from; an installed package gives BDA_GIT_COMMIT."""
     def git(*args):
@@ -371,6 +412,7 @@ def main(argv=None) -> dict | None:
     if ckpt is not None and ckpt.get("format") != CKPT_FORMAT:
         raise SystemExit(f"{source}: not a {CKPT_FORMAT} checkpoint")
 
+    code = _code_hashes()  # as loaded: a long run may outlive an edit of the files
     tokenizer_sha256, vocab, eos = _load_tokenizer(a.tokenizer)
     mix = load_mix(a.mix)
     shards = _shards(a.shards, "train", tokenizer_sha256)
@@ -378,8 +420,10 @@ def main(argv=None) -> dict | None:
     cfg = ModelConfig(vocab_size=vocab, n_layer=a.n_layer, d_model=a.d_model, n_head=a.n_head,
                       ffn_hidden=a.ffn_hidden)
     platform = _platform(a.device)
+    ns_dtype = ns_dtype_for(a.device)
     same_run = {"tokenizer_sha256": tokenizer_sha256, "seed": a.seed, "rows": a.rows, "seq_len": a.seq_len,
-                "model_config": cfg.as_dict(), "precision": precision, "platform": platform}
+                "model_config": cfg.as_dict(), "precision": precision, "platform": platform,
+                "ns_dtype": "bf16" if ns_dtype == torch.bfloat16 else "fp32"}
 
     # where this run stands: a new one, a resumed one (branched or not) or a new branch
     pack_shards = _pack_shards(shards)
@@ -412,6 +456,7 @@ def main(argv=None) -> dict | None:
         _check_same(source, ckpt, {**same_run, "mix_sha256": mix.sha256, "shard_set_sha256": shard_set_sha256(shards),
                                    "schedule": schedule})
         pack_shards = ckpt["pack_shards"]
+        mismatches = ckpt["resume_mismatches"] + _resume_mismatches(ckpt, code)
     elif ckpt is not None:
         _check_same(source, ckpt, same_run)
         parent_packs = ckpt["pack_shards"]
@@ -419,6 +464,8 @@ def main(argv=None) -> dict | None:
             raise SystemExit(f"{source}: the shards of {differ} are not those the parent trained on, so its cursors "
                              f"mean nothing on them")
         pack_shards = {**parent_packs, **pack_shards}
+    if not a.resume:
+        mismatches = []
     stop = total if a.stop_after is None else min(a.stop_after, total)
     if stop <= step0:
         raise SystemExit(f"--stop-after {a.stop_after}: the run is already at step {step0}")
@@ -429,7 +476,7 @@ def main(argv=None) -> dict | None:
     if ckpt is not None:
         model.load_state_dict(ckpt["model"])
     model.to(a.device)
-    optimizers = build_optimizers(model)
+    optimizers = build_optimizers(model, ns_dtype)
     scaler = torch.amp.GradScaler("cuda") if precision == "fp16" else None
     cursors = None
     if ckpt is not None:
@@ -445,6 +492,7 @@ def main(argv=None) -> dict | None:
     if a.resume:
         sampler.load_state_dict(ckpt["sampler_state"])  # replays the steps of this run
     skipped = ckpt["scaler_skipped_steps"] if a.resume else 0
+    skips_in_a_row = ckpt["scaler_skips_in_a_row"] if a.resume else 0
 
     out.mkdir(parents=True, exist_ok=True)
     logs = (out / "metrics.jsonl", out / "composition.jsonl")
@@ -491,10 +539,11 @@ def main(argv=None) -> dict | None:
             t2 = time.time()
             peak = max(peak, mem_bytes(a.device))
             skipped += skip
-            check_scaler(skipped, step - run_start, loss)
+            skips_in_a_row = skips_in_a_row + 1 if skip else 0
 
             row = {"step": step, "loss": loss, "grad_norm": None if skip else norm, "lr_scale": scale,
                    "lr_muon": OPTIM["muon_lr"] * scale, "lr_adamw": OPTIM["adamw_lr"] * scale, "skipped": skip,
+                   "scaler_scale": None if scaler is None else scaler.get_scale(),
                    "tokens_per_s": step_tokens / (t2 - t0), "step_s": t2 - t0, "wall_step_s": t2 - t_prev,
                    "optimizer_share": (t2 - t1) / (t2 - t0), "peak_mem_gb": peak / 2**30, "elapsed_s": t2 - t_run}
             metrics.write(json.dumps(row) + "\n")
@@ -505,6 +554,7 @@ def main(argv=None) -> dict | None:
                  "lane_mean_ctx": batch.lane_mean_ctx, "ready_tokens": batch.ready_tokens}) + "\n")
             metrics.flush()  # both before a checkpoint that says these steps are done
             composition.flush()
+            check_scaler(skipped, step - run_start, loss, skips_in_a_row)  # after the row, before a checkpoint
             if step % 50 == 0 or step in (step0 + 1, stop):
                 print(f"step {step}/{total} loss {loss:.4f} lr x{scale:.3f} {row['tokens_per_s']:.0f} tok/s "
                       f"skipped {skipped} mem {peak / 2**30:.1f} GB", flush=True)
@@ -514,7 +564,9 @@ def main(argv=None) -> dict | None:
                            "scaler": None if scaler is None else scaler.state_dict(), "rng": _rng_state(a.device),
                            "sampler_state": batch.state, "schedule": schedule, "mix_sha256": mix.sha256,
                            "shard_set_sha256": shard_set_sha256(shards), "pack_shards": pack_shards,
-                           "scaler_skipped_steps": skipped, "branch": branch, **same_run}
+                           "scaler_skipped_steps": skipped, "scaler_skips_in_a_row": skips_in_a_row,
+                           "branch": branch, "torch": str(torch.__version__), "code_files_sha256": code,
+                           "resume_mismatches": mismatches, **same_run}
                 _write_atomically(out / f"ckpt_{step}.pt", lambda tmp, payload=payload: torch.save(payload, tmp))
                 prune_checkpoints(out, named)
                 t2 = time.time()  # the time to save is not part of the next step
@@ -534,7 +586,7 @@ def main(argv=None) -> dict | None:
         "args": {k: _shown(v) if k in paths else v for k, v in vars(a).items()},
         "steps": total, "step_tokens": step_tokens, "total_tokens": total * step_tokens, "schedule": schedule,
         "weights_file": _shown(mix.path), "weights_sha256": mix.sha256, "lane_weights": mix.lanes,
-        "code_files_sha256": {p.name: _sha256(p) for p in sorted(_HERE.glob("*.py"))},
+        "code_files_sha256": code, "resume_mismatches": mismatches,
         "weights_file_sha256": {Path(mix.path).name: mix.sha256},
         "train_shards": len(shards),
         "train_shard_manifests_sha256": {s.stem.name: s.manifest_sha256 for s in shards},
@@ -542,12 +594,13 @@ def main(argv=None) -> dict | None:
         "eval_shard_set_sha256": shard_set_sha256(eval_shards) if eval_shards else None,
         "tokenizer_sha256": tokenizer_sha256, "vocab_size": vocab, "bos_id": eos, "eos_id": eos,
         "model": cfg.as_dict(), "params": params,
-        "optimizer": {"name": "torch.optim.Muon + torch.optim.AdamW", "grouping": "all_2d_muon_0d_1d_adamw",
+        "optimizer": {"name": "bda.proxy.muon.Muon + torch.optim.AdamW", "grouping": "all_2d_muon_0d_1d_adamw",
                       "muon_parameters": sum(p.numel() for p in model.parameters() if p.ndim == 2),
                       "adamw_parameters": sum(p.numel() for p in model.parameters() if p.ndim < 2)},
         "optim_config": OPTIM, "grad_clip": GRAD_CLIP, "torch": torch.__version__, "device": a.device,
         "device_name": torch.cuda.get_device_name() if a.device == "cuda" else a.device,
-        "platform": platform, "precision": precision, "scaler_skipped_steps": skipped,
+        "platform": platform, "precision": precision, "ns_dtype": same_run["ns_dtype"],
+        "scaler_skipped_steps": skipped,
         "branch": branch and branch["parent_sha256"], "branch_parent_step": branch and branch["parent_step"],
         "branch_pending_tokens_dropped": branch and branch["pending_tokens_dropped"],
         "pack_epochs": batch.pack_epochs, "first_step_loss": rows[0]["loss"], "final": rows[-1],
