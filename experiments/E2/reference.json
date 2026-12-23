@@ -1,0 +1,13 @@
+{
+  "source": "ERA V5 lab, teams/03-tokenizer/COMPARE.md, 27 Oct 2026",
+  "url": "https://github.com/theschoolofai/era-v5-lab/blob/3af7741b/teams/03-tokenizer/COMPARE.md",
+  "data": "FLORES-200 dev+devtest",
+  "unit": "tokens per whitespace word",
+  "tag": "published",
+  "values": {
+    "brahmic-131k": {"en": 1.2352, "hi": 1.6429, "bn": 2.3295, "ta": 3.1166, "te": 3.0292, "kn": 3.2734, "ml": 3.4738, "mr": 2.5723, "gu": 2.2748, "pa": 2.5955, "or": 4.1287, "as": 2.7535},
+    "o200k": {"en": 1.2229, "hi": 1.6432, "bn": 2.3330, "ta": 3.1496, "te": 3.0486, "kn": 3.3039, "ml": 3.4955, "mr": 2.5741, "gu": 2.2901, "pa": 2.7187, "or": 6.7948, "as": 2.7624},
+    "gemma-4": {"en": 1.2366, "hi": 1.3857, "bn": 1.6764, "ta": 2.3649, "te": 2.8299, "kn": 3.2606, "ml": 3.3266, "mr": 1.9986, "gu": 2.4006, "pa": 2.8237, "or": 4.8339, "as": 2.8158},
+    "sarvam-30b": {"en": 1.2368, "hi": 1.3857, "bn": 1.6765, "ta": 2.3649, "te": 2.3186, "kn": 2.5618, "ml": 2.9350, "mr": 1.9986, "gu": 1.9340, "pa": 1.6313, "or": 1.9659, "as": 2.8159}
+  }
+}

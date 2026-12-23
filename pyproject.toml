@@ -13,7 +13,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Sourav Dhar" }]
 dependencies = [
     "torch",
-    "tokenizers",
+    "tokenizers>=0.21,<1",  # 1.0 has another API, and transformers (so mlx-lm) needs <1
     "huggingface_hub",
     "datasets",
     "fsspec",
@@ -44,7 +44,7 @@ line-length = 120
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--strict-markers"
+addopts = "--strict-markers --import-mode=importlib"  # two test files may share a name
 markers = [
     "net: needs network access",
     "slow: takes too long for CI",

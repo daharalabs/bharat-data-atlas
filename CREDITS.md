@@ -14,5 +14,7 @@ instructor and are not redistributed here. We are grateful for the questions it 
 - **Decontamination rule** from the course lab's Team 9. Cited and re-implemented, not copied.
 - **[BrahmicTokenizer-131K](https://huggingface.co/theschoolofai/BrahmicTokenizer-131K)** (Apache-2.0), used as a
   reference tokenizer.
+- **[FLORES-200](https://github.com/facebookresearch/flores)** (NLLB Team, CC-BY-SA-4.0), the parallel evaluation
+  sentences behind the fertility and parity numbers. The text is downloaded by the code and not redistributed here.
 
 Thank you to everyone whose work this builds on. If a credit is missing or wrong, please open an issue.
