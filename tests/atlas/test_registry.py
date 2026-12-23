@@ -187,3 +187,56 @@ def test_check_cli_fails_on_errors(tmp_path, capsys):
 
 def test_committed_registry_is_valid():
     assert validate(load_registry(REGISTRY)) == []
+
+
+@pytest.mark.parametrize("key", ["lang_configs", "lang_splits"])
+@pytest.mark.parametrize(
+    ("mapping", "ok"),
+    [
+        ({"hi": "hin_Deva", "bn": "ben_Beng"}, True),
+        (["hin_Deva"], False),
+        ({"hi": None}, False),
+        ({"hi": ""}, False),
+        ({False: "nob_Latn"}, False),  # YAML reads an unquoted ``no`` as False
+    ],
+)
+def test_validate_lang_mappings(key, mapping, ok):
+    sample = {"config": "hin_Deva", "split": "train", "text_field": "text", key: mapping}
+    noun = "config" if key == "lang_configs" else "split"
+    errors = validate([make(sample=sample)])
+    assert errors == ([] if ok else [f"alpha: sample {key} must map language codes to {noun} names"])
+
+
+@pytest.mark.parametrize("key", ["lang_configs", "lang_splits"])
+def test_validate_rejects_lang_mapping_with_data_files(key):
+    sample = {"config": None, "split": "train", "text_field": "text", "data_files": "a.parquet", key: {}}
+    assert validate([make(sample=sample)]) == [f"alpha: sample cannot have both data_files and {key}"]
+
+
+@pytest.mark.parametrize(
+    "source_id", ["indiccorp-v2", "sangraha-verified", "sangraha-unverified", "sangraha-synthetic"]
+)
+def test_sources_split_by_language_have_lang_splits(source_id):
+    (source,) = [s for s in load_registry(REGISTRY) if s.id == source_id]
+    splits = source.sample["lang_splits"]
+    assert splits["hi"] == source.sample["split"]
+    assert set(source.languages) - {"en"} <= set(splits)
+
+
+def test_fineweb_2_has_the_indic_lang_configs():
+    (source,) = [s for s in load_registry(REGISTRY) if s.id == "fineweb-2"]
+    assert source.sample["lang_configs"] == {
+        "hi": "hin_Deva",
+        "bn": "ben_Beng",
+        "mr": "mar_Deva",
+        "te": "tel_Telu",
+        "ta": "tam_Taml",
+        "gu": "guj_Gujr",
+        "ur": "urd_Arab",
+        "kn": "kan_Knda",
+        "or": "ory_Orya",
+        "ml": "mal_Mlym",
+        "pa": "pan_Guru",
+        "as": "asm_Beng",
+    }
+    assert "as" in source.languages

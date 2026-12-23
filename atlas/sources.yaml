@@ -23,7 +23,28 @@
     has small mai, gom, mni, brx, sat and doi parts.
   course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, ks, en]
-  sample: {config: verified, split: hin, text_field: text}
+  sample:
+    config: verified
+    split: hin
+    text_field: text
+    lang_splits:
+      as: asm
+      bn: ben
+      en: eng
+      gu: guj
+      hi: hin
+      kn: kan
+      ks: kas
+      ml: mal
+      mr: mar
+      ne: nep
+      or: ori
+      pa: pan
+      sa: san
+      sd: snd
+      ta: tam
+      te: tel
+      ur: urd
 - id: sangraha-unverified
   name: Sangraha (unverified)
   url: https://huggingface.co/datasets/ai4bharat/sangraha
@@ -36,7 +57,25 @@
   reason: Extra human Indic web text, mostly Hindi and Bengali. It is unverified, so it needs filtering first.
   course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
   languages: [hi, bn, ta, ur, te, mr, gu]
-  sample: {config: unverified, split: hin, text_field: text}
+  sample:
+    config: unverified
+    split: hin
+    text_field: text
+    lang_splits:
+      as: asm
+      bn: ben
+      gu: guj
+      hi: hin
+      kn: kan
+      ml: mal
+      mr: mar
+      ne: nep
+      or: ori
+      pa: pan
+      sa: san
+      ta: tam
+      te: tel
+      ur: urd
 - id: sangraha-synthetic
   name: Sangraha (synthetic)
   url: https://huggingface.co/datasets/ai4bharat/sangraha
@@ -49,7 +88,25 @@
   reason: About 65% of Sangraha's tokens. It is translated English Wikimedia, so it carries no India-first viewpoint.
   course_ref: transcript L446-457, 525; lesson §8; widgets 5, 6, 10, 11, 14
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
-  sample: {config: synthetic, split: hin_Deva, text_field: text}
+  sample:
+    config: synthetic
+    split: hin_Deva
+    text_field: text
+    lang_splits:
+      as: asm_Beng
+      bn: ben_Beng
+      gu: guj_Gujr
+      hi: hin_Deva
+      kn: kan_Knda
+      ml: mal_Mlym
+      mr: mar_Deva
+      ne: npi_Deva
+      or: ory_Orya
+      pa: pan_Guru
+      sa: san_Deva
+      ta: tam_Taml
+      te: tel_Telu
+      ur: urd_Arab
 - id: indiccorp-v2
   name: IndicCorp v2
   url: https://huggingface.co/datasets/ai4bharat/IndicCorpV2
@@ -63,7 +120,27 @@
     files have identical sizes, so check for duplicates.
   course_ref: transcript L67, 261, 525; widgets 6, 11, 22
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
-  sample: {config: indiccorp_v2, split: hin_Deva, text_field: text}
+  sample:
+    config: indiccorp_v2
+    split: hin_Deva
+    text_field: text
+    lang_splits:
+      as: asm_Beng
+      bn: ben_Beng
+      gu: guj_Gujr
+      hi: hin_Deva
+      kn: kan_Knda
+      ks: kas_Arab
+      ml: mal_Mlym
+      mr: mar_Deva
+      ne: npi_Deva
+      or: ory_Orya
+      pa: pan_Guru
+      sa: san_Deva
+      sd: snd_Deva
+      ta: tam_Taml
+      te: tel_Telu
+      ur: urd_Arab
 - id: fineweb-2
   name: FineWeb-2 (FineWeb family)
   url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
@@ -76,8 +153,24 @@
   reason: Recent human Indic web text with a clear licence (plus Common Crawl terms). It has no English, and language-ID
     errors are possible.
   course_ref: transcript L320, 446, 457, 547; widgets 11, 14
-  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, ne]
-  sample: {config: hin_Deva, split: train, text_field: text}
+  languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne]
+  sample:
+    config: hin_Deva
+    split: train
+    text_field: text
+    lang_configs:
+      hi: hin_Deva
+      bn: ben_Beng
+      mr: mar_Deva
+      te: tel_Telu
+      ta: tam_Taml
+      gu: guj_Gujr
+      ur: urd_Arab
+      kn: kan_Knda
+      or: ory_Orya
+      ml: mal_Mlym
+      pa: pan_Guru
+      as: asm_Beng
 - id: madlad-400
   name: MADLAD-400
   url: https://huggingface.co/datasets/allenai/MADLAD-400
