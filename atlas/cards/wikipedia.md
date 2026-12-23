@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Licence | CC-BY-SA-3.0 |
+| Licence | CC-BY-SA-4.0 |
 | Gated | no |
 | Origin | human |
 | Stages | PT, MID |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Clean human text in every major Indian language. It is share-alike (also GFDL) and feeds many benchmarks; omarkamali/wikipedia-monthly is a fresher build.
+Clean human text in every major Indian language. It is share-alike (also GFDL) and feeds many benchmarks; omarkamali/wikipedia-monthly is a fresher build. The Hugging Face card says CC-BY-SA-3.0 and GFDL; dumps.wikimedia.org/legal.html says CC BY-SA 4.0 for the dumps' text.
 
 ## Audit
 

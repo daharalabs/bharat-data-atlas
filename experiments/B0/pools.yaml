@@ -56,7 +56,7 @@ eval:
       lane: english
       lang: en
       source: wikipedia
-      licence: CC-BY-SA-3.0
+      licence: CC-BY-SA-4.0
       hf_id: wikimedia/wikipedia
       revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa
       files: "20231101.en/train-*.parquet"

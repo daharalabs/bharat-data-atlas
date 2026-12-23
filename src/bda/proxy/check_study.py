@@ -1,42 +1,78 @@
-"""Refuse a study whose runs cannot be compared (spec Verification).
+"""Refuse a study whose runs cannot be compared (spec Verification, ruling R-M3-14).
 
     python -m bda.proxy.check_study experiments
 
 A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``; a summary is a run's
-``run_manifest.json``. The runs of a study must share the platform, the precision, the torch minor version, the
-tokenizer, the train and eval shard sets and the tokens a step (``STEP_TOKENS``). A summary that does not say one of
-them is an error too. The command exits non-zero on any error. It reads committed summaries only, never ``data/``.
+``run_manifest.json``.
+
+* **All runs of a study** share the platform, the device name, the precision, the torch minor version, the tokenizer,
+  the eval shard set, the tokens a step (``STEP_TOKENS``), the model and the training tokens.
+* **The runs of one arm** (its seeds) also share the train shard set, the mix file, the schedule, the optimizer
+  settings and the gradient clip. Arms may differ in these.
+* **A train shard name** that two runs both read has the same hash in both.
+
+A summary that does not say one of these is an error too. The command exits non-zero on any error. It reads committed
+summaries only, never ``data/``.
 """
 import argparse
 import json
 from pathlib import Path
 
-KEYS = ("platform", "precision", "torch", "tokenizer_sha256", "train_shard_set_sha256", "eval_shard_set_sha256",
-        "step_tokens")
+STUDY_KEYS = ("platform", "device_name", "precision", "torch", "tokenizer_sha256", "eval_shard_set_sha256",
+              "step_tokens", "model", "total_tokens")
+ARM_KEYS = ("train_shard_set_sha256", "weights_sha256", "schedule", "optim_config", "grad_clip")
+SHARDS = "train_shard_manifests_sha256"  # shard name -> hash
+NAMES = {"torch": "torch minor version", "step_tokens": "step_tokens (STEP_TOKENS)"}
 
 
-def _value(manifest: dict, key: str):
+def _run(manifest: dict) -> str:
+    return f"{manifest.get('arm')} seed {manifest.get('seed')}"
+
+
+def _value(manifest: dict, key: str) -> str | None:
+    """A summary's ``key`` in a form two summaries can be compared and printed in; None if it does not say."""
     value = manifest.get(key)
-    if key == "torch" and value is not None:
+    if value is None:
+        return None
+    if key == "torch":
         return ".".join(str(value).split("+")[0].split(".")[:2])  # "2.16.0+cu126" is torch 2.16
-    return value
+    return json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else str(value)
+
+
+def _mixed(manifests: list[dict], keys: tuple[str, ...], who: str) -> list[str]:
+    errors = []
+    for key in keys:
+        runs: dict[str, list[str]] = {}
+        for manifest in manifests:
+            if (value := _value(manifest, key)) is not None:
+                runs.setdefault(value, []).append(_run(manifest))
+        if len(runs) > 1:
+            errors.append(f"{who} mixes {NAMES.get(key, key)}: "
+                          + "; ".join(f"{value} ({', '.join(found)})" for value, found in runs.items()))
+    return errors
+
+
+def _shards_that_differ(manifests: list[dict]) -> list[str]:
+    seen: dict[str, dict[str, list[str]]] = {}
+    for manifest in manifests:
+        for name, sha256 in (manifest.get(SHARDS) or {}).items():
+            seen.setdefault(name, {}).setdefault(sha256, []).append(_run(manifest))
+    return [f"train shard {name!r} is not the same in every run that reads it: "
+            + "; ".join(f"{sha256} ({', '.join(found)})" for sha256, found in hashes.items())
+            for name, hashes in sorted(seen.items()) if len(hashes) > 1]
 
 
 def check_study(manifests: list[dict]) -> list[str]:
     """The errors of one study's run summaries; an empty list if the runs can be compared."""
-    errors = []
-    for key in KEYS:
-        name = "torch minor version" if key == "torch" else "step_tokens (STEP_TOKENS)" if key == "step_tokens" else key
-        runs: dict = {}
-        for manifest in manifests:
-            run = f"{manifest.get('arm')} seed {manifest.get('seed')}"
-            if (value := _value(manifest, key)) is None:
-                errors.append(f"{run}: its summary has no {name}")
-            else:
-                runs.setdefault(value, []).append(run)
-        if len(runs) > 1:
-            errors.append(f"study mixes {name}: " + "; ".join(f"{v} ({', '.join(r)})" for v, r in runs.items()))
-    return errors
+    errors = [f"{_run(manifest)}: its summary has no {NAMES.get(key, key)}"
+              for manifest in manifests for key in (*STUDY_KEYS, *ARM_KEYS, SHARDS) if manifest.get(key) is None]
+    errors += _mixed(manifests, STUDY_KEYS, "study")
+    arms: dict = {}
+    for manifest in manifests:
+        arms.setdefault(manifest.get("arm"), []).append(manifest)
+    for arm, runs in arms.items():
+        errors += _mixed(runs, ARM_KEYS, f"arm {arm}")
+    return errors + _shards_that_differ(manifests)
 
 
 def main(argv: list[str] | None = None) -> int:

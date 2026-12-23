@@ -21,8 +21,9 @@ is one, so the dataset does not vouch for itself.
 **Jobs.** One run per job, under ``<work>/runs/<arm>/s<seed>``. A run is done only when it has both
 ``run_manifest.json`` and the scores of that model (``eval/eval.json``); a done run is never run again. A run with a
 manifest and no scores is scored; one with checkpoints and no manifest goes on with ``--resume``; one that was killed
-before its first checkpoint starts again. A run folder that is under ``--input`` (an earlier session's output,
-attached to the kernel) is copied into ``<work>`` before it is resumed.
+before its first checkpoint starts again. Run folders under ``--input`` (earlier sessions' outputs, attached to the
+kernel) are copied into ``<work>``, finished ones too, so that this session's output carries them on. Where several
+hold one job, a done run is taken, else a trained one, else the one with the furthest checkpoint.
 
 **Hours.** A job is estimated at ``tokens / tok_s / 3600`` (the tokens left, for a resumed run) plus 0.1 h. No job
 starts if the time passed plus its estimate is over ``max_hours``, and at ``max_hours`` what still runs is stopped,
@@ -222,20 +223,30 @@ def _check_job(run_dir: Path, job: Job, tokenizer_sha256: str) -> None:
         raise ValueError(f"{run_dir}: holds a finished run of another job (found, wanted): {differ}")
 
 
+def _progress(run_dir: Path) -> tuple[int, int]:
+    """How far the run in ``run_dir`` got: done, trained but not scored, its newest checkpoint, or nothing."""
+    state = job_state(run_dir)
+    if state == "resume":
+        return 1, max(train.find_checkpoints(run_dir))
+    return {"done": 3, "score": 2, "train": 0}[state], 0
+
+
 def _earlier_run(input_root: Path, job: Job) -> Path | None:
-    found = [path for path in Path(input_root).rglob(f"runs/{job.arm}/s{job.seed}") if job_state(path) != "train"]
-    if len(found) > 1:
-        raise ValueError(f"{job.arm} seed {job.seed}: {len(found)} earlier run folders under {input_root}; attach one")
-    return found[0] if found else None
+    """The furthest of the run folders of ``job`` under ``input_root``; None if none has got anywhere."""
+    found = sorted(path for path in Path(input_root).rglob(f"runs/{job.arm}/s{job.seed}") if path.is_dir())
+    found = [path for path in found if _progress(path) > (0, 0)]
+    return max(found, key=_progress, default=None)
 
 
 def _copy_run(source: Path, target: Path) -> None:
-    """A writable copy: the files of an attached output are read-only."""
-    for path in sorted(source.rglob("*")):
-        if path.is_file():
-            out = target / path.relative_to(source)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(path, out)
+    """A writable copy: the files of an attached output are read-only. The files that say the run is trained and
+    scored come last, so a copy that was cut short does not say so."""
+    files = sorted((path for path in source.rglob("*") if path.is_file()),
+                   key=lambda path: (path.name in ("run_manifest.json", "eval.json"), path))
+    for path in files:
+        out = target / path.relative_to(source)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, out)
 
 
 def _commands(job: Job, action: str, run_dir: Path, inputs: Inputs, device: str, model_args: dict) -> list[list[str]]:
@@ -268,7 +279,7 @@ def _gpu_env(gpu: int) -> dict:
 
 def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: float, device: str, model_args: dict,
            tokenizer_sha256: str, dry_run: bool) -> dict:
-    """What has to be done for ``job``, after copying its earlier run into ``work`` if it has to go on."""
+    """What has to be done for ``job``, after copying its earlier run, if there is one, into ``work``."""
     run_dir = work / "runs" / job.arm / f"s{job.seed}"
     found, source = run_dir, None
     if job_state(run_dir) == "train" and (earlier := _earlier_run(input_root, job)):
@@ -277,7 +288,7 @@ def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: flo
     if action in ("done", "score"):
         _check_job(found, job, tokenizer_sha256)
     done_tokens = max(train.find_checkpoints(found), default=0) * train.STEP_TOKENS if action == "resume" else 0
-    if source is not None and action != "done" and not dry_run:
+    if source is not None and not dry_run:
         _copy_run(source, run_dir)
     hours = {"done": 0.0, "score": RUN_OVERHEAD_H}.get(action)
     if hours is None:
@@ -454,13 +465,19 @@ def newton_schulz_compare(model, batch, device: str, precision: str, scale: floa
             "seconds_fp32": seconds["fp32"]}
 
 
-def _training_record(out: Path, stop_after: int) -> dict:
-    """What the probe's real ``train.py`` steps measured, from their log and checkpoint."""
-    rows = [json.loads(line) for line in (out / "metrics.jsonl").read_text(encoding="utf-8").splitlines()]
-    steady = rows[min(20, len(rows) // 2):]  # the first steps warm up, as in the manifest's mean
+def _metrics(out: Path) -> list[dict]:
+    return [json.loads(line) for line in (out / "metrics.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def _training_record(out: Path, step: int, resumed_at: int | None = None) -> dict:
+    """What the probe's real ``train.py`` steps up to ``step`` measured, from their log and checkpoint."""
+    rows = _metrics(out)
+    parts = [rows] if resumed_at is None else [rows[:resumed_at], rows[resumed_at:]]
+    # the first steps of a process warm up, as in the manifest's mean
+    steady = [row for part in parts for row in part[min(20, len(part) // 2):]]
     k = max(1, min(10, len(rows) // 2))
     first, last = (statistics.fmean(r["loss"] for r in part) for part in (rows[:k], rows[-k:]))
-    ckpt = torch.load(out / f"ckpt_{stop_after}.pt", map_location="cpu", weights_only=True)
+    ckpt = torch.load(out / f"ckpt_{step}.pt", map_location="cpu", weights_only=True)
     tensors = [*ckpt["model"].values(), *(v for name in ("muon", "adamw") for state in ckpt[name]["state"].values()
                                           for v in state.values() if torch.is_tensor(v))]
     trace, previous = [], None
@@ -484,7 +501,10 @@ def probe_worker(*, input_root: Path, mix: Path, out: Path, device: str, pools: 
                  tokenizer: Path | None = None, model_args: dict | None = None, stop_after: int = PROBE_STEPS,
                  total_tokens: int = TOKENS, rows: int = train.ROWS, seq_len: int = train.SEQ_LEN,
                  bench_steps: int = BENCH_STEPS) -> dict:
-    """Every check of the probe on one GPU. A check that fails is recorded under ``errors`` and the others still run."""
+    """Every check of the probe on one GPU. A check that fails is recorded under ``errors`` and the others still run;
+    ``report.json`` is written after each. The real steps stop halfway and are resumed, as a session that goes on from
+    an earlier one would be. ``newton_schulz`` (bf16 against fp32) is for information: the runs use fp32 where bf16 is
+    emulated, so its failure does not make the report not ok."""
     model_args = dict(model_args or {})
     inputs = load_inputs(input_root, pools=pools, tokenizer=tokenizer)
     tokenizer_sha256, vocab, eos = train._load_tokenizer(str(inputs.tokenizer))
@@ -492,8 +512,9 @@ def probe_worker(*, input_root: Path, mix: Path, out: Path, device: str, pools: 
     out = Path(out).expanduser().resolve()
     out.mkdir(parents=True, exist_ok=True)
     report = {"device_name": torch.cuda.get_device_name() if device == "cuda" else device,
-              "torch": str(torch.__version__), "errors": {}}
-    ckpt_path = out / "train" / f"ckpt_{stop_after}.pt"
+              "torch": str(torch.__version__), "errors": {}, "ok": False, "complete": False}
+    half = stop_after // 2
+    shutil.rmtree(out / "train", ignore_errors=True)  # this worker's own scratch run
 
     def check(name: str, function) -> None:
         t0 = time.time()
@@ -504,26 +525,37 @@ def probe_worker(*, input_root: Path, mix: Path, out: Path, device: str, pools: 
             report["errors"][name] = f"{type(error).__name__}: {error}"
             traceback.print_exc()
         print(f"{name}: {json.dumps(report.get(name, report['errors'].get(name)))}", flush=True)
+        _write_json(out / "report.json", report)
         if device == "cuda":
             torch.cuda.empty_cache()
 
-    def real_steps() -> dict:
+    def steps(stop: int, *extra: str) -> None:
         argv = ["--mix", str(mix), "--shards", str(inputs.shards), "--seed", "1234", "--tokens", str(total_tokens),
                 "--rows", str(rows), "--seq-len", str(seq_len), "--device", device, "--out", str(out / "train"),
-                "--tokenizer", str(inputs.tokenizer), "--stop-after", str(stop_after),
-                "--save-every", str(stop_after)]
+                "--tokenizer", str(inputs.tokenizer), "--stop-after", str(stop), "--save-every", str(stop_after)]
         for name, value in model_args.items():
             argv += [f"--{name.replace('_', '-')}", str(value)]
-        train.main(argv)
-        return _training_record(out / "train", stop_after)
+        train.main([*argv, *extra])
+
+    def first_half() -> dict:
+        steps(half)
+        return _training_record(out / "train", half)
+
+    def resume() -> dict:
+        steps(stop_after, "--resume")
+        report["train"].update(_training_record(out / "train", stop_after, resumed_at=half))
+        log = _metrics(out / "train")
+        ckpt = torch.load(out / "train" / f"ckpt_{stop_after}.pt", map_location="cpu", weights_only=True)
+        return {"stopped_at": half, "resumed_to": stop_after, "loss_before": log[half - 1]["loss"],
+                "loss_after": log[half]["loss"], "resume_mismatches": ckpt["resume_mismatches"]}
 
     def trained_model() -> tuple[ProxyLM, str, float]:
         """The model after the real steps, or the untrained one if they failed."""
         torch.manual_seed(1234)
         model = ProxyLM(cfg)
         precision, scale = train.resolve_precision(device, "auto"), 1.0
-        if ckpt_path.is_file():
-            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=True)
+        if found := train.find_checkpoints(out / "train"):
+            ckpt = torch.load(found[max(found)], map_location="cpu", weights_only=True)
             model.load_state_dict(ckpt["model"])
             scale = ckpt["scaler"]["scale"] if ckpt["scaler"] else 1.0
         return model.to(device), precision, scale
@@ -540,7 +572,8 @@ def probe_worker(*, input_root: Path, mix: Path, out: Path, device: str, pools: 
         shards = eval_bpb.eval_shards(inputs.shards, tokenizer_sha256)
         t0 = time.time()
         docs = eval_bpb.score_slices(model, shards, seq_len=seq_len, bos_id=eos, device=device, precision=precision,
-                                     out_dir=out / "eval", step=stop_after)
+                                     out_dir=out / "eval",
+                                     step=max(train.find_checkpoints(out / "train"), default=0))
         seconds = time.time() - t0
         return {"slices": len(shards), "docs": len(docs), "tokens": int(docs["tokens"].sum()), "seconds": seconds,
                 "scored_tok_s": int(docs["tokens"].sum()) / seconds}
@@ -549,14 +582,17 @@ def probe_worker(*, input_root: Path, mix: Path, out: Path, device: str, pools: 
         return measure_throughput(cfg, device, rows=rows, seq_len=seq_len, steps=bench_steps, autocast="none")
 
     # the real steps first: their peak memory is then their own
-    for name, function in (("train", real_steps), ("newton_schulz", newton_schulz), ("eval", score),
+    for name, function in (("train", first_half), ("resume", resume), ("newton_schulz", newton_schulz),
+                           ("eval", score),
                            ("segment_mask", lambda: segment_mask_check(
                                ModelConfig(vocab_size=vocab, init_std=0.04, **model_args), device)),
                            ("bench", bench)):
         check(name, function)
-    ckpt_path.unlink(missing_ok=True)  # nothing reads it again
-    report["ok"] = (not report["errors"] and report["segment_mask"]["pass"] and report["train"]["finite_weights"]
-                    and report["train"]["loss_fell"])
+    for path in train.find_checkpoints(out / "train").values():
+        path.unlink()  # nothing reads them again
+    report["ok"] = (not report["errors"].keys() - {"newton_schulz"} and report["segment_mask"]["pass"]
+                    and report["train"]["finite_weights"] and report["train"]["loss_fell"])
+    report["complete"] = True
     _write_json(out / "report.json", report)
     return report
 
@@ -590,17 +626,20 @@ def probe(*, input_root: Path, mix: Path, work: Path, max_hours: float, device: 
             process.kill()
             process.wait()
         print(f"--- GPU {gpu}\n{_tail(log, 15)}", flush=True)
-        if (out / "report.json").is_file():
-            reports.append(_read_json(out / "report.json"))
-        else:
-            reports.append({"ok": False, "errors": {"worker": f"no report: exit code {process.returncode}\n"
-                                                              f"{_tail(log, 30)}"}})
+        found = out / "report.json"
+        record = _read_json(found) if found.is_file() else {"ok": False, "errors": {}}
+        if not record.get("complete"):
+            record["errors"]["worker"] = (f"stopped before the last check: exit code {process.returncode}\n"
+                                          f"{_tail(log, 30)}")
+        reports.append(record)
     rates = [r["train"]["tok_s"] for r in reports if "train" in r]
     rate = min(rates) if len(rates) == gpus else None
     notes = []
     if device == "cuda" and (gpus != GPUS or not all("T4" in r.get("device_name", "") for r in reports)):
         notes.append(f"expected {GPUS} T4s, got {[r.get('device_name') for r in reports]}")
     ok = not notes and all(r["ok"] for r in reports)
+    notes += [f"GPU {gpu}: the bf16 against fp32 comparison failed (for information): {r['errors']['newton_schulz']}"
+              for gpu, r in enumerate(reports) if "newton_schulz" in r["errors"]]
     if rate is not None and rate < CUT_TOK_S:
         notes.append(f"under {CUT_TOK_S} tok/s: apply the spec's cut order before any study")
     elif rate is not None and rate < WARN_TOK_S:
@@ -614,6 +653,16 @@ def probe(*, input_root: Path, mix: Path, work: Path, max_hours: float, device: 
 
 
 # --------------------------------------------------------------------------------------------- the dataset of batch 0
+WIKIPEDIA_NOTICE = (
+    "`eval/india_knowledge` holds text of English Wikipedia articles by Wikipedia contributors "
+    "(https://en.wikipedia.org/), from the 20231101 dump as redistributed in wikimedia/wikipedia, revision b04c8d1c. "
+    "It is licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0, "
+    "https://creativecommons.org/licenses/by-sa/4.0/); the original text is also offered under the GFDL. Changes: 500 "
+    "articles chosen by a rule on their first paragraph, normalised to NFC and tokenized. Provided without "
+    "warranties. If you share this text or an adaptation, keep this notice and use CC BY-SA 4.0 or a compatible "
+    "licence.")
+
+
 def _notices(pools: dict, tokenizer_sha256: str) -> str:
     lines = [
         "# Licences and notices: bda-b0-shards", "",
@@ -631,13 +680,8 @@ def _notices(pools: dict, tokenizer_sha256: str) -> str:
         lines.append(f"| {shard['split']} | `{shard['name']}` | {shard['licence']} | {'; '.join(sources)} | "
                      f"{'research use only' if shard.get('research_only') else 'as licensed'} | "
                      f"{shard.get('status') or 'not in the atlas'} |")
-    if shared := [f"`{s['split']}/{s['name']}`" for s in pools["shards"] if s["licence"].startswith("CC-BY-SA")]:
-        lines += ["", "## Text under CC BY-SA", "",
-                  f"{', '.join(shared)}: text of English Wikipedia articles by Wikipedia contributors, licensed",
-                  "CC BY-SA (CC-BY-SA-3.0 as recorded in pools.json, https://creativecommons.org/licenses/by-sa/3.0/).",
-                  "Changes: articles chosen by a rule on their first paragraph, normalised to NFC and tokenized. A",
-                  '`doc_id` is the first 16 hex digits of sha256("<source>\\0<text>"). Anyone who shares this text must',
-                  "share it under the same licence, with this notice."]
+    if any(shard["name"] == "india_knowledge" for shard in pools["shards"]):
+        lines += ["", "## Text under CC BY-SA", "", WIKIPEDIA_NOTICE]
     lines += ["", "## Code", "",
               "The `code` shards hold files of codeparrot/github-code-clean under their repositories' own licences,",
               "kept only where that is MIT, Apache-2.0, BSD, ISC, CC0 or Unlicense. Repository names are not stored in",
@@ -648,7 +692,7 @@ def _notices(pools: dict, tokenizer_sha256: str) -> str:
 def stage_dataset(out: Path, *, input_root: Path, metadata: Path, pools: Path | None = None,
                   tokenizer: Path | None = None) -> dict[str, int]:
     """Copy into ``out`` exactly what the private dataset holds: the shards of ``pools.json``, the tokenizer,
-    ``pools.json``, the licence notices and ``dataset-metadata.json``. Returns each file's size in bytes. Uploads
+    ``pools.json``, the licence README and ``dataset-metadata.json``. Returns each file's size in bytes. Uploads
     nothing."""
     out = Path(out)
     if out.exists() and any(out.iterdir()):
@@ -666,7 +710,7 @@ def stage_dataset(out: Path, *, input_root: Path, metadata: Path, pools: Path | 
     shutil.copyfile(inputs.tokenizer, out / "tokenizer.json")
     shutil.copyfile(inputs.pools, out / "pools.json")
     shutil.copyfile(metadata, out / "dataset-metadata.json")
-    (out / "LICENCES.md").write_text(_notices(record, file_sha256(inputs.tokenizer)), encoding="utf-8")
+    (out / "README.md").write_text(_notices(record, file_sha256(inputs.tokenizer)), encoding="utf-8")
     return {path.relative_to(out).as_posix(): path.stat().st_size for path in sorted(out.rglob("*")) if path.is_file()}
 
 
@@ -769,7 +813,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     for entry in report["jobs"]:
         print(f"{entry['arm']} seed {entry['seed']}: {entry['action']} -> {entry['status']}")
-    print(f"{'SESSION OK' if report['ok'] else 'SESSION FAILED'} after {report['elapsed_h']} h", flush=True)
+    line = "SESSION OK" if report["ok"] else "SESSION FAILED"
+    if left := [f"{e['arm']} seed {e['seed']}" for e in report["jobs"] if e["status"] == "deferred"]:
+        line += f", {len(left)} JOB(S) DEFERRED ({', '.join(left)})" + (": run another session" if report["ok"] else "")
+    print(f"{line} after {report['elapsed_h']} h", flush=True)
     return 0 if report["ok"] else 1
 
 

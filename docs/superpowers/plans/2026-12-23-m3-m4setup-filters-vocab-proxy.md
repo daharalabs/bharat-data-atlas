@@ -600,7 +600,7 @@ The spec's cross-check, "reproduce D6's B0 seed-1234 bpb within seed noise", can
     - A job with checkpoints and no manifest is resumed (`--resume`).
     - No new job starts once `elapsed + estimate > max_hours`.
     - It writes `work/session_report.json`.
-  - `check_study(manifests: list[dict]) -> list[str]`: errors if a study mixes `platform`, `precision`, `torch` minor version, `tokenizer_sha256`, shard-set sha256 or `STEP_TOKENS`. The CLI exits non-zero on any error (spec Verification).
+  - `check_study(manifests: list[dict]) -> list[str]` (ruling R-M3-14). Across all runs of a study: errors on a mix of `platform`, `device_name`, `precision`, `torch` minor version, `tokenizer_sha256`, `eval_shard_set_sha256`, `step_tokens` (`STEP_TOKENS`), `model` or `total_tokens`. Within one arm: also `train_shard_set_sha256`, `weights_sha256`, `schedule`, `optim_config` and `grad_clip`; arms may differ in these. A train shard name read by two runs must have the same hash in `train_shard_manifests_sha256`. A missing key is an error. The CLI exits non-zero on any error (spec Verification).
 - Kaggle scripts:
   - Both scripts `pip install` the repo at a **pinned commit** of `github.com/daharalabs/bharat-data-atlas`.
   - They check `torch.__version__` and `hasattr(torch.optim, "Muon")`; if the image's torch lacks Muon, they install `torch==2.16.0` and record it.

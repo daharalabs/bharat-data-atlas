@@ -63,7 +63,7 @@ A slice is then filled from further candidates of the same source (the same lang
 | `indic.as` | 341,979 | 500 | 0 | 0 | 0 | ODC-By-1.0 | green | FineWeb-2 test, 681 of 2,681 rows left after E5's |
 | `en_global` | 336,053 | 500 | 0 | 0 | 0 | ODC-By-1.0 | not in the atlas | E5's spare FineWeb, non-`.in` hosts |
 | `en_indian` | 350,995 | 500 | 0 | 0 | 0 | ODC-By-1.0 | not in the atlas | E5's spare FineWeb, `.in` hosts |
-| `india_knowledge` | 570,204 | 500 | 0 | 1 | 0 | CC-BY-SA-3.0 | amber | English Wikipedia, 24,067 matching articles in 6 of 41 files |
+| `india_knowledge` | 570,204 | 500 | 0 | 1 | 0 | CC-BY-SA-4.0 | amber | English Wikipedia, 24,067 matching articles in 6 of 41 files |
 | `code` | 1,091,807 | 500 | 38 | 0 | 0 | per repository (permissive only) | amber | E3's code, 62 or 63 files per language |
 | `math` | 759,986 | 500 | 5 | 0 | 0 | ODC-By-1.0 | green | E3's FineMath |
 | `agentic_json` | 170,989 | 500 | 0 | 10 | 0 | CC-BY-4.0 | amber, research only | E3's xLAM calls, eval only |
@@ -82,6 +82,7 @@ Limits of these slices:
 - `en_global` and `en_indian` are E5's 500 spares each, with nothing to refill from: a spare the screen dropped would leave the slice short. `.in` hosting is not proof of Indian authorship.
 - `india_knowledge` keeps an article when its first paragraph has "India" or one of the 36 state and union territory names as whole words, so "Indian" alone does not count, and "Punjab" also names a province of Pakistan.
 - `code` and `math` are the documents E3 measured, which E4's pools leave out.
+- **Wikipedia's licence.** `india_knowledge` is recorded as CC-BY-SA-4.0: [dumps.wikimedia.org/legal.html](https://dumps.wikimedia.org/legal.html) gives CC BY-SA 4.0 (and the GFDL) for the text of the dumps `published`. The Hugging Face card of `wikimedia/wikipedia` still says CC-BY-SA-3.0 and GFDL `published`.
 - Indian-language instruction and tool-call (IPI) slices are not here; they come in M5.
 
 ### Licences

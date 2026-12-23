@@ -235,13 +235,14 @@
   name: Wikipedia
   url: https://huggingface.co/datasets/wikimedia/wikipedia
   hf_id: wikimedia/wikipedia
-  licence: CC-BY-SA-3.0
+  licence: CC-BY-SA-4.0
   gated: 'no'
   origin: human
   stages: [PT, MID]
   status: amber
   reason: Clean human text in every major Indian language. It is share-alike (also GFDL) and feeds many benchmarks; omarkamali/wikipedia-monthly
     is a fresher build.
+    The Hugging Face card says CC-BY-SA-3.0 and GFDL; dumps.wikimedia.org/legal.html says CC BY-SA 4.0 for the dumps' text.
   course_ref: transcript L39, 457, 577-611, 756; widget 14
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, en]
   sample: {config: 20231101.hi, split: train, text_field: text, lang_configs: {hi: 20231101.hi, bn: 20231101.bn, mr: 20231101.mr, te: 20231101.te, ta: 20231101.ta, gu: 20231101.gu, ur: 20231101.ur, kn: 20231101.kn, or: 20231101.or, ml: 20231101.ml, pa: 20231101.pa, as: 20231101.as, en: 20231101.en}, revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa}
