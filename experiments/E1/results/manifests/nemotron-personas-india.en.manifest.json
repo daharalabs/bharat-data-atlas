@@ -1,0 +1,30 @@
+{
+  "source_id": "nemotron-personas-india",
+  "hf_id": "nvidia/Nemotron-Personas-India",
+  "revision": "adefeefcc0fc3f85726d20bed0e4ed8d66372a54",
+  "files": [
+    "data/en_IN-00000-of-00011.parquet",
+    "data/en_IN-00001-of-00011.parquet",
+    "data/en_IN-00002-of-00011.parquet",
+    "data/en_IN-00003-of-00011.parquet",
+    "data/en_IN-00004-of-00011.parquet",
+    "data/en_IN-00005-of-00011.parquet",
+    "data/en_IN-00006-of-00011.parquet",
+    "data/en_IN-00007-of-00011.parquet",
+    "data/en_IN-00008-of-00011.parquet",
+    "data/en_IN-00009-of-00011.parquet",
+    "data/en_IN-00010-of-00011.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "default",
+  "split": "en_IN",
+  "lang": "en",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 90162,
+  "chars": 19999975,
+  "sha256": "bc5da3da5c4e0f8871c0519ed1a3702f0c70a9cb9ac6bfec6df881b2e228c1c7",
+  "seed": 1234,
+  "created_utc": "2026-12-23T11:01:55+00:00"
+}

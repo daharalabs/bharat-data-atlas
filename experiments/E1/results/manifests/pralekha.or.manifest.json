@@ -1,0 +1,20 @@
+{
+  "source_id": "pralekha",
+  "hf_id": "ai4bharat/Pralekha",
+  "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+  "files": [
+    "alignable/ori-00000-of-00001.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "alignable",
+  "split": "ori",
+  "lang": "or",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 5937,
+  "chars": 19998630,
+  "sha256": "06ee3a6fbee61f4267a5bd25bc755188600f1c00750a5f3e45c2c37a7109922e",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:51:39+00:00"
+}

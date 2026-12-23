@@ -1,0 +1,27 @@
+{
+  "source_id": "kanoongpt-legal-documents",
+  "hf_id": "KanoonGPT/indian-legal-documents",
+  "revision": "2076bfec32606be71d5d86d5964678b9ee5fac9a",
+  "files": [
+    "data/train-00000.parquet",
+    "data/train-00001.parquet",
+    "data/train-00002.parquet",
+    "data/train-00003.parquet",
+    "data/train-00004.parquet",
+    "data/train-00005.parquet",
+    "data/train-00006.parquet",
+    "data/train-00007.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 1000,
+  "rows": 407,
+  "chars": 19740319,
+  "sha256": "288006fb8083c157b2c48fde2b03419545d9197d1fe2b1d36f1dbdd08e40b498",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:53:43+00:00"
+}

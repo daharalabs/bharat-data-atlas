@@ -12,13 +12,13 @@
         "exact_dup_rate": 0.017170253093990413,
         "near_dup_rate": 0.01895417549336604,
         "pii_per_1k_docs": {
-          "aadhaar": 0.1114951499609767,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 3.233359348868324,
           "email": 0.4459805998439068
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.050004255362131315,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 1.4501234055018082,
           "email": 0.20001702144852526
@@ -26,14 +26,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.14707433323192373,
-        "unigram_entropy": 10.643045114927592,
-        "ttr_words": 98610,
+        "ttr": 0.14694,
+        "unigram_entropy": 10.654344138110662,
+        "ttr_words": 100000,
         "clean_chars": 19687860,
         "manifest_sha256": "84360cc4f3ad7a4156312edaf5d23740c0d77c5caca0bbff3298a9e3c8b729b7",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 7876,
@@ -57,14 +58,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.25061949059592964,
-        "unigram_entropy": 12.607859925397907,
-        "ttr_words": 98468,
+        "ttr": 0.24906,
+        "unigram_entropy": 12.613199181373796,
+        "ttr_words": 100000,
         "clean_chars": 19997111,
         "manifest_sha256": "d1bf517a1d58fdd397befc555e9f999e5ab11f319ade5ea42720136b48157266",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 9375,
@@ -88,14 +90,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2621291098636728,
-        "unigram_entropy": 12.653204630979097,
-        "ttr_words": 99760,
+        "ttr": 0.2622,
+        "unigram_entropy": 12.656247522348702,
+        "ttr_words": 100000,
         "clean_chars": 19999410,
         "manifest_sha256": "414969c7cd76986f5ffdae7eb230385573c3845c57d124b993697827fe0c0d34",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 9892,
@@ -121,14 +124,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.3902377288190507,
-        "unigram_entropy": 13.796394957496222,
-        "ttr_words": 98768,
+        "ttr": 0.38806,
+        "unigram_entropy": 13.799595297929686,
+        "ttr_words": 100000,
         "clean_chars": 19991598,
         "manifest_sha256": "3dc87c77b920bcff515ff3771a485c727d2347c33c3f044f0e77d7e4b0a71a64",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 7767,
@@ -152,14 +156,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.360717469028853,
-        "unigram_entropy": 13.654311913456445,
-        "ttr_words": 99851,
+        "ttr": 0.36066,
+        "unigram_entropy": 13.656085243302229,
+        "ttr_words": 100000,
         "clean_chars": 19998926,
         "manifest_sha256": "ea78137603692bce89c5456a25f275c9eb2765a1c2a9d56b895db2304a7431b1",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 8168,
@@ -190,7 +195,8 @@
         "manifest_sha256": "f3dec0ce187c3d93824ea847fd5d0fa59589d1e186e2885155351ad5af764943",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 7435,
@@ -214,14 +220,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.17296571664601404,
-        "unigram_entropy": 10.85016984198111,
-        "ttr_words": 96840,
+        "ttr": 0.17063,
+        "unigram_entropy": 10.854098625393892,
+        "ttr_words": 100000,
         "clean_chars": 19999727,
         "manifest_sha256": "0360217d52c3f91e249f3d83fb618af165055cf171b9e8c47a054f51bf03f949",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "kn": {
         "docs": 9575,
@@ -245,14 +252,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.3471133071937265,
-        "unigram_entropy": 13.514947819429768,
-        "ttr_words": 99976,
+        "ttr": 0.34705,
+        "unigram_entropy": 13.514667649139856,
+        "ttr_words": 100000,
         "clean_chars": 19999912,
         "manifest_sha256": "24224ebb42955b0d792c79777ecfb8d50ca893fa62759577c39fd2e9eaafdf56",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
         "docs": 10601,
@@ -276,14 +284,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.26355428085829613,
-        "unigram_entropy": 12.67367085673702,
-        "ttr_words": 94140,
+        "ttr": 0.25718,
+        "unigram_entropy": 12.680258622371664,
+        "ttr_words": 100000,
         "clean_chars": 19999886,
         "manifest_sha256": "9ce3129770713042a1bd243bb488cd2f1c3473c263fd1221f55034d3f042791a",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ml": {
         "docs": 10664,
@@ -314,7 +323,8 @@
         "manifest_sha256": "3ef64e539efeb13c64f7fb54a3fc39d4309a7d6152485bbef2b1ca1944de62a8",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "pa": {
         "docs": 8365,
@@ -345,7 +355,8 @@
         "manifest_sha256": "fad055118ed5cba2b3bdb23770d36fbaff82819f18eb8be4cae201a50f809a07",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "as": {
         "docs": 7032,
@@ -371,14 +382,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.28195397902280916,
-        "unigram_entropy": 12.899738248383068,
-        "ttr_words": 99346,
+        "ttr": 0.28105,
+        "unigram_entropy": 12.899599972983776,
+        "ttr_words": 100000,
         "clean_chars": 19994222,
         "manifest_sha256": "75fc5267477392b328d3a2ecce34fac1bc442921fe7a650573d0318368cdafda",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "en": {
         "docs": 7373,
@@ -412,7 +424,8 @@
         "manifest_sha256": "0c6108f947eacac1481f0bf958fd44d32c68404f6e4da1700ca9a16ab9c13666",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -452,7 +465,8 @@
         "manifest_sha256": "7d49e05fff32571d81c09222595fc1a61dbc3e5152e126487eb717ab02826df3",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 9516,
@@ -483,7 +497,8 @@
         "manifest_sha256": "21a889e56b21d69546290e3cd1c6da251583801f71a91817de45cd220b64c0ea",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 8568,
@@ -514,7 +529,8 @@
         "manifest_sha256": "040edf912e53292140f3c4760902d02993bf9cd1a6d109bd386839ca68d3901b",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 8062,
@@ -547,7 +563,8 @@
         "manifest_sha256": "a0f64a73d27ca6a011c549d637e813048afe24d3f25c86152c3ace11ac1b28b8",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 6888,
@@ -578,7 +595,8 @@
         "manifest_sha256": "00676c1a14d42cff68ec6aba9075d4db1dfd311788a71e8b452c1d8c44f3bd46",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 8384,
@@ -609,7 +627,8 @@
         "manifest_sha256": "dd2877aea375f55cb19a5c8de8a7319d18000a5137e9575fc96a5116b575da7f",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 6081,
@@ -633,14 +652,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.12046670706531229,
-        "unigram_entropy": 10.279814074347337,
-        "ttr_words": 97363,
+        "ttr": 0.11986,
+        "unigram_entropy": 10.29499650665755,
+        "ttr_words": 100000,
         "clean_chars": 19998000,
         "manifest_sha256": "a7cf971e3baed44f405a160291c090665c22b55d60adc569ae1d8dc413254a59",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -680,7 +700,8 @@
         "manifest_sha256": "c8561214c8eb2954d2b4677b6aded7da20656bee480e5692f12f42a2c4897e08",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 6631,
@@ -713,7 +734,8 @@
         "manifest_sha256": "e60bb3266b4988fe671b64d6ba2ec4699b49464f98a5b27471f2e799aa3eee0d",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 6344,
@@ -746,7 +768,8 @@
         "manifest_sha256": "f423c4f4d477864218b38c757bf2454fc12741fe5892cd84ec4b01658aa2003c",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 6028,
@@ -777,7 +800,8 @@
         "manifest_sha256": "67d1e8dc00ca10903ee21012034be374562d12e88f278a1c4b0ccd52d69cd0a1",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 4415,
@@ -808,7 +832,8 @@
         "manifest_sha256": "03f47c15c9e00e5fbff7360523f77c027de736c0b04f024d45b71740ede86deb",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 5608,
@@ -841,7 +866,8 @@
         "manifest_sha256": "cc613a0b79fb24ea14843a9e381de76ab03c07f8be75ec46a6105b834e9f6af6",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 5649,
@@ -872,7 +898,8 @@
         "manifest_sha256": "a545ca43bdb3308736fe717e643eef74ea9c2a6393548b557e64a01aafb4c8a7",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "kn": {
         "docs": 5275,
@@ -905,7 +932,8 @@
         "manifest_sha256": "50e12fed3c2e6794bfc8892aa80c678de86bfd43345e8dca5ae863976fec8217",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
         "docs": 6126,
@@ -931,14 +959,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.176686706746827,
-        "unigram_entropy": 11.57460202684762,
-        "ttr_words": 98802,
+        "ttr": 0.17626,
+        "unigram_entropy": 11.580967835470876,
+        "ttr_words": 100000,
         "clean_chars": 19988331,
         "manifest_sha256": "011f190da94c3006d856fdb38040000fe659a47361f6859127cf727e6697668c",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ml": {
         "docs": 6011,
@@ -969,7 +998,8 @@
         "manifest_sha256": "38d058a27fdd1cab27304c99251ae364dd6caa57b51f222289e2e30e99491e56",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "pa": {
         "docs": 5918,
@@ -1002,7 +1032,8 @@
         "manifest_sha256": "a586998af93670c58924fde9f788c456ffdc6c43ddc69e480b0bc3e222db1260",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "as": {
         "docs": 6062,
@@ -1035,17 +1066,48 @@
         "manifest_sha256": "7b0b247049091a26506f1a7e8803269441569de858c55ca09cd4cc0c1216ed16",
         "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
   "indiccorp-v2": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/IndicCorpV2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/IndicCorpV2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22, 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 68032,
+        "chars": 19999702,
+        "mean_doc_chars": 294,
+        "script_purity": 0.9920183275282412,
+        "exact_dup_rate": 0.00042626999059266227,
+        "near_dup_rate": 0.0005438617121354657,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.764346190028222,
+          "email": 0.1322906867356538
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.6000387405772347,
+          "email": 0.450006705099906
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.14614,
+        "unigram_entropy": 10.565261981973324,
+        "ttr_words": 100000,
+        "clean_chars": 19997565,
+        "manifest_sha256": "786f988a2273f86821a3bc9689db5719d244e37c0fee9560a6e029c6acb7e0b0",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "text-lines/1"
       },
       "bn": {
         "docs": 67088,
@@ -1077,6 +1139,7 @@
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "mr": {
@@ -1101,14 +1164,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2843810901492777,
-        "unigram_entropy": 12.704597377308874,
-        "ttr_words": 99546,
+        "ttr": 0.28395,
+        "unigram_entropy": 12.705837444388086,
+        "ttr_words": 100000,
         "clean_chars": 19957553,
         "manifest_sha256": "98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "te": {
@@ -1133,14 +1197,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.3326361298199614,
-        "unigram_entropy": 13.364488227299093,
-        "ttr_words": 99923,
+        "ttr": 0.33255,
+        "unigram_entropy": 13.364610983925296,
+        "ttr_words": 100000,
         "clean_chars": 19823417,
         "manifest_sha256": "58a8b5bbd1d3c5207ff7b09cb60fbdff66eb9191a379798c9bf2e83987bae599",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "ta": {
@@ -1173,6 +1238,7 @@
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "gu": {
@@ -1197,14 +1263,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2529860152451834,
-        "unigram_entropy": 12.1032409029686,
-        "ttr_words": 99966,
+        "ttr": 0.25296,
+        "unigram_entropy": 12.103530468011067,
+        "ttr_words": 100000,
         "clean_chars": 19987812,
         "manifest_sha256": "7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "ur": {
@@ -1229,14 +1296,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.14491313642248518,
-        "unigram_entropy": 10.589466097385557,
-        "ttr_words": 99639,
+        "ttr": 0.14479,
+        "unigram_entropy": 10.590419016504956,
+        "ttr_words": 100000,
         "clean_chars": 19951905,
         "manifest_sha256": "d2e4798cac07b96d6aff4b0a66d4e9d8ab2f6e9fb76158d93e19a2dee76d676f",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "kn": {
@@ -1269,6 +1337,7 @@
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "or": {
@@ -1295,14 +1364,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.21908430940027548,
-        "unigram_entropy": 12.097040257672061,
-        "ttr_words": 96561,
+        "ttr": 0.21656,
+        "unigram_entropy": 12.106701196025211,
+        "ttr_words": 100000,
         "clean_chars": 19793131,
         "manifest_sha256": "16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "ml": {
@@ -1335,6 +1405,7 @@
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "pa": {
@@ -1359,14 +1430,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.1519910038354184,
-        "unigram_entropy": 10.709308475679865,
-        "ttr_words": 99598,
+        "ttr": 0.15181,
+        "unigram_entropy": 10.711745617383649,
+        "ttr_words": 100000,
         "clean_chars": 19991646,
         "manifest_sha256": "19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5",
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       },
       "as": {
@@ -1377,13 +1449,13 @@
         "exact_dup_rate": 0.008012926638676608,
         "near_dup_rate": 0.008781108035442301,
         "pii_per_1k_docs": {
-          "aadhaar": 0.013244506840787783,
+          "aadhaar": 0.0,
           "pan": 0.013244506840787783,
           "mobile": 0.3178681641789068,
           "email": 0.09271154788551449
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.05000033000217802,
+          "aadhaar": 0.0,
           "pan": 0.05000033000217802,
           "mobile": 1.2000079200522724,
           "email": 0.3500023100152461
@@ -1399,6 +1471,7 @@
         "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
         "sample_date": "2026-12-22",
         "max_chars": 20000000,
+        "audit_version": 2,
         "reader": "datasets text loader (older reader)"
       }
     }
@@ -1432,14 +1505,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.13427104846309626,
-        "unigram_entropy": 10.53999689580443,
-        "ttr_words": 99746,
+        "ttr": 0.13409,
+        "unigram_entropy": 10.540077204173793,
+        "ttr_words": 100000,
         "clean_chars": 19986507,
         "manifest_sha256": "f0d3625163eef5f3d32c738d992e0f554ff98c5da4b720b7e0dff4c8a8d2a69e",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 8165,
@@ -1470,7 +1544,8 @@
         "manifest_sha256": "74a5d226749442ca801d2b22f12b889c49fdfddb35f3d5258912e9a18ec1c444",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 7412,
@@ -1494,14 +1569,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2956778193823731,
-        "unigram_entropy": 12.951805051024811,
-        "ttr_words": 99348,
+        "ttr": 0.29512,
+        "unigram_entropy": 12.954621564958833,
+        "ttr_words": 100000,
         "clean_chars": 19999354,
         "manifest_sha256": "02e0f38dfa5a57e3c8540acf6bc41ebfb1d183aa89fb57c093109154302efa65",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 5358,
@@ -1511,13 +1587,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.0,
         "pii_per_1k_docs": {
-          "aadhaar": 0.1866368047779022,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 13.437849944008958,
           "email": 10.451661067562524
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.050001475043513786,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 3.6001062031329925,
           "email": 2.8000826024367718
@@ -1532,7 +1608,8 @@
         "manifest_sha256": "9f9137c85960d49c1f057221ec5bdff3c469bb689f1e3dd2f54671ab893391b0",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 6318,
@@ -1563,7 +1640,8 @@
         "manifest_sha256": "bf42ae6c049750ea7b56db4e49618c9537e5e122a0ad55b2c61465ba4a9c7385",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 7033,
@@ -1587,14 +1665,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.23338468309859156,
-        "unigram_entropy": 11.921276847359474,
-        "ttr_words": 99968,
+        "ttr": 0.23337,
+        "unigram_entropy": 11.921586050870953,
+        "ttr_words": 100000,
         "clean_chars": 19999778,
         "manifest_sha256": "80e234c500b1862b15d2b734d674ee887e58706b628acec72bc0ddd948209c12",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 7715,
@@ -1604,13 +1683,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.0,
         "pii_per_1k_docs": {
-          "aadhaar": 0.2592352559948153,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 1.9442644199611148,
           "email": 5.573558003888529
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.10000746555730386,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.7500559916797789,
           "email": 2.1501605094820326
@@ -1618,14 +1697,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.12875824859097018,
-        "unigram_entropy": 10.400851173015552,
-        "ttr_words": 99714,
+        "ttr": 0.12865,
+        "unigram_entropy": 10.402016540277195,
+        "ttr_words": 100000,
         "clean_chars": 19998507,
         "manifest_sha256": "2c9eceac8a70d0db4fd6757445260906a2248d3ff44cb60b39e7eba9f0a493db",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "kn": {
         "docs": 7233,
@@ -1649,14 +1729,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.3646330220066541,
-        "unigram_entropy": 13.653763639825879,
-        "ttr_words": 99788,
+        "ttr": 0.3646,
+        "unigram_entropy": 13.65590420653631,
+        "ttr_words": 100000,
         "clean_chars": 19972653,
         "manifest_sha256": "df4362d85a2c56458bf0b7f66135a9361d9835d812ac4d068d3d3a8ff06f7c9f",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
         "docs": 12098,
@@ -1682,14 +1763,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.216710749266438,
-        "unigram_entropy": 12.308976734704373,
-        "ttr_words": 96788,
+        "ttr": 0.21363,
+        "unigram_entropy": 12.314689914895371,
+        "ttr_words": 100000,
         "clean_chars": 19971250,
         "manifest_sha256": "421a6896a3d9d4cc9f659dc8560415e5654ed4cfa0f5db04565c88f4629bda3a",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ml": {
         "docs": 7037,
@@ -1713,14 +1795,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.4480881998554101,
-        "unigram_entropy": 14.184127903843313,
-        "ttr_words": 99592,
+        "ttr": 0.44757,
+        "unigram_entropy": 14.185884869241347,
+        "ttr_words": 100000,
         "clean_chars": 19987314,
         "manifest_sha256": "aaeb9afcf4af378365f0cd8511622bb1cc5cc3c7effeee82298c8ed99584d61f",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "pa": {
         "docs": 6438,
@@ -1746,14 +1829,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.14064804872908995,
-        "unigram_entropy": 10.723627265941444,
-        "ttr_words": 99653,
+        "ttr": 0.14039,
+        "unigram_entropy": 10.723381473567091,
+        "ttr_words": 100000,
         "clean_chars": 19996310,
         "manifest_sha256": "bb3ed1d848aeb52ab796e55166bb14ab9b329f3bb93b598a929c49192a7e4970",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "as": {
         "docs": 8210,
@@ -1777,14 +1861,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.23357583884558036,
-        "unigram_entropy": 12.452013250401382,
-        "ttr_words": 99929,
+        "ttr": 0.23346,
+        "unigram_entropy": 12.452562814247152,
+        "ttr_words": 100000,
         "clean_chars": 19993637,
         "manifest_sha256": "d6a737484ec7d63ae169184837dfb6f2176ba07e3eb599ab0e6019031bc47552",
         "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -1817,14 +1902,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.16196362174655812,
-        "unigram_entropy": 10.791393776360401,
-        "ttr_words": 99510,
+        "ttr": 0.16175,
+        "unigram_entropy": 10.794485058422172,
+        "ttr_words": 100000,
         "clean_chars": 19936558,
         "manifest_sha256": "5d601812c0b0b906d5dfb9edc8c1defb52bd4de0937a81129f1fdca563a08eff",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 5046,
@@ -1857,7 +1943,8 @@
         "manifest_sha256": "adea8f2fb2ebaa124a6f3d5529d85fd07e98f002006fdab1018aec120231e155",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 17914,
@@ -1881,14 +1968,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2938623371143239,
-        "unigram_entropy": 12.847299244710573,
-        "ttr_words": 99533,
+        "ttr": 0.29333,
+        "unigram_entropy": 12.847825237764056,
+        "ttr_words": 100000,
         "clean_chars": 19906012,
         "manifest_sha256": "d06054008682ee27f258622722f6d9307719f24f9c3904f216da1e35164e66e9",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 6648,
@@ -1912,14 +2000,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.30618542194347287,
-        "unigram_entropy": 12.97302769476135,
-        "ttr_words": 99492,
+        "ttr": 0.30582,
+        "unigram_entropy": 12.977621546493387,
+        "ttr_words": 100000,
         "clean_chars": 19994546,
         "manifest_sha256": "03cebee6cd3189a914aec38a8a211341bde470dd5f21f5ee286f217e40c5b431",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 7976,
@@ -1929,13 +2018,13 @@
         "exact_dup_rate": 0.00012537612838515547,
         "near_dup_rate": 0.00012537612838515547,
         "pii_per_1k_docs": {
-          "aadhaar": 0.12537612838515547,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.25075225677031093,
           "email": 0.8776328986960883
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.050011897830493875,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.10002379566098775,
           "email": 0.35008328481345713
@@ -1945,14 +2034,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.36840087181143044,
-        "unigram_entropy": 13.628405126668865,
-        "ttr_words": 99104,
+        "ttr": 0.36701,
+        "unigram_entropy": 13.628969141551515,
+        "ttr_words": 100000,
         "clean_chars": 19989855,
         "manifest_sha256": "3e20169f16914f577dec5ea905778d0a750217184c116c884c9a1c4b8874873a",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 14363,
@@ -1983,7 +2073,8 @@
         "manifest_sha256": "214e803ce32c0497aeff29a686d473d52bf3446af6dce4e78ce6960f39b25ec9",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 7173,
@@ -2007,14 +2098,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.12529800525092796,
-        "unigram_entropy": 10.37675878147625,
-        "ttr_words": 99411,
+        "ttr": 0.12512,
+        "unigram_entropy": 10.377767916053001,
+        "ttr_words": 100000,
         "clean_chars": 19904345,
         "manifest_sha256": "5dbb030b34fe4ab385aa9f3ff47776e0d72d428308e045661543d77aed4fb29e",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "kn": {
         "docs": 3037,
@@ -2047,7 +2139,8 @@
         "manifest_sha256": "ea1a61f2ffbcda0dfc97c8bafbbf0913fb29b7680ad8ce7dc7407b6fdda91e0d",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
         "docs": 12647,
@@ -2071,14 +2164,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.24882184633510057,
-        "unigram_entropy": 12.395720475966087,
-        "ttr_words": 95064,
+        "ttr": 0.24517,
+        "unigram_entropy": 12.413008565893872,
+        "ttr_words": 100000,
         "clean_chars": 19846977,
         "manifest_sha256": "3527a339bc84e6b9051b9fa206c00655912aa484ee72dbf69a9b1a598ee22ce7",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ml": {
         "docs": 5575,
@@ -2109,7 +2203,8 @@
         "manifest_sha256": "8a7955b551ac3506ff8642372e9e7f16be5d50e807da4f7d90b160315a99a10a",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "pa": {
         "docs": 16079,
@@ -2119,13 +2214,13 @@
         "exact_dup_rate": 0.01100814727284035,
         "near_dup_rate": 0.14354126500404255,
         "pii_per_1k_docs": {
-          "aadhaar": 0.06219292244542571,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 1.1816655264630884,
           "email": 0.12438584489085142
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.050002725148520596,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.9500517778218913,
           "email": 0.10000545029704119
@@ -2142,7 +2237,8 @@
         "manifest_sha256": "4f2e37b201ccbc2179e07078ca1af39065217838ec543a3dcc6e7aa901d485a6",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "as": {
         "docs": 7160,
@@ -2175,7 +2271,8 @@
         "manifest_sha256": "a07e75afa9d30324f74cda5a2904292418074d969fb0acfee9cbaa8b86708f06",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "en": {
         "docs": 4501,
@@ -2185,13 +2282,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.012886025327704954,
         "pii_per_1k_docs": {
-          "aadhaar": 0.22217285047767163,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.0,
           "email": 0.22217285047767163
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.050001052522155594,
+          "aadhaar": 0.0,
           "pan": 0.0,
           "mobile": 0.0,
           "email": 0.050001052522155594
@@ -2199,14 +2296,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.17075818806924423,
-        "unigram_entropy": 10.921688928456742,
-        "ttr_words": 99474,
+        "ttr": 0.17068,
+        "unigram_entropy": 10.923830484595205,
+        "ttr_words": 100000,
         "clean_chars": 19989911,
         "manifest_sha256": "9ae93cc04b4d45f4adfc1fc1425038519fea88e2987c970449c642aca73745de",
         "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2239,14 +2337,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.13571270762618248,
-        "unigram_entropy": 10.547323663542482,
-        "ttr_words": 99578,
+        "ttr": 0.13563,
+        "unigram_entropy": 10.551195968095776,
+        "ttr_words": 100000,
         "clean_chars": 19990763,
         "manifest_sha256": "c9f429bf34679dee5ec26a048716f86fd767819ddec4e9a363b894c766afaa48",
         "revision": "c735840575b629292b41da8dde11dcd523d4f91c",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2277,14 +2376,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.13332465920691794,
-        "unigram_entropy": 10.426159108249005,
-        "ttr_words": 99914,
+        "ttr": 0.1333,
+        "unigram_entropy": 10.42742108827317,
+        "ttr_words": 100000,
         "clean_chars": 19996569,
         "manifest_sha256": "3cba5f4ebee61dc566d36f54ada554c6242e5806f430e7d9b24c1cb92e76cbbe",
         "revision": "a3b142c183aebe5af344955ae20836eb34dcf69b",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2322,7 +2422,8 @@
         "manifest_sha256": "80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289",
         "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2362,7 +2463,8 @@
         "manifest_sha256": "daa8d0d265e39e26c64ce4d336e46bc2e311b29bb52c65da19c2cd2c69075041",
         "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2379,13 +2481,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.00026659557451346307,
         "pii_per_1k_docs": {
-          "aadhaar": 3.199146894161557,
+          "aadhaar": 2.6659557451346307,
           "pan": 0.0,
           "mobile": 20.261263663023193,
           "email": 54.38549720074647
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.6000661272872271,
+          "aadhaar": 0.5000551060726892,
           "pan": 0.0,
           "mobile": 3.800418806152438,
           "email": 10.20112416388286
@@ -2403,7 +2505,8 @@
         "manifest_sha256": "3310940d230224118dc2620f59e6132c10b21f79c673867b98a6379b963e71cd",
         "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2446,14 +2549,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.13537454458101453,
-        "unigram_entropy": 10.458991099214861,
-        "ttr_words": 99908,
+        "ttr": 0.13534,
+        "unigram_entropy": 10.45903065633729,
+        "ttr_words": 100000,
         "clean_chars": 19981270,
         "manifest_sha256": "5a14f0a0597558a20f5a50d42d835113bc3e5dd21a8bfb25e0dd3a470c03e95f",
         "revision": "78cf4a5ed0099214979c094c963e699c19163838",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2470,13 +2574,13 @@
         "exact_dup_rate": 0.0005237734970610487,
         "near_dup_rate": 0.0005819705522900541,
         "pii_per_1k_docs": {
-          "aadhaar": 0.3491823313740325,
+          "aadhaar": 0.23278822091602164,
           "pan": 0.0,
           "mobile": 1.2221381598091137,
           "email": 0.0
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.3000046050706878,
+          "aadhaar": 0.20000307004712523,
           "pan": 0.0,
           "mobile": 1.0500161177474074,
           "email": 0.0
@@ -2486,14 +2590,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.047917732528394555,
-        "unigram_entropy": 8.816215669406759,
-        "ttr_words": 97730,
+        "ttr": 0.04766,
+        "unigram_entropy": 8.825083402740745,
+        "ttr_words": 100000,
         "clean_chars": 19981798,
         "manifest_sha256": "41036a1f92a4ddd3886903240ef0696b57331d9942b76835c1ea4f2b29f71b3d",
         "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2533,7 +2638,8 @@
         "manifest_sha256": "b7d71ce9d52e6ed7c527b5a480ff04be9c271a8efbbce4ebadc8d9c954c38e59",
         "revision": "740312add88f781978c0658806c59bc2815b9866",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2550,13 +2656,13 @@
         "exact_dup_rate": 0.06736209335219236,
         "near_dup_rate": 0.0724009900990099,
         "pii_per_1k_docs": {
-          "aadhaar": 2.2984441301272986,
+          "aadhaar": 1.768033946251768,
           "pan": 0.0,
           "mobile": 16.0007072135785,
           "email": 2.828854314002829
         },
         "pii_per_1m_chars": {
-          "aadhaar": 1.3000520670852869,
+          "aadhaar": 1.0000400516040668,
           "pan": 0.0,
           "mobile": 9.050362467016804,
           "email": 1.600064082566507
@@ -2566,14 +2672,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.059229317687334374,
-        "unigram_entropy": 8.910199959786812,
-        "ttr_words": 96979,
+        "ttr": 0.05849,
+        "unigram_entropy": 8.916814855987703,
+        "ttr_words": 100000,
         "clean_chars": 18288224,
         "manifest_sha256": "bae934bb84741713e150759a86dbfa0aace5daebcbcd2902da5f3613fd780638",
         "revision": "802411c3010cb00d1b05bad57ca77365a3c699d6",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2590,13 +2697,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.0,
         "pii_per_1k_docs": {
-          "aadhaar": 5.272407732864675,
+          "aadhaar": 1.757469244288225,
           "pan": 0.0,
           "mobile": 19.332161687170476,
           "email": 149.38488576449913
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.15034253290985516,
+          "aadhaar": 0.05011417763661839,
           "pan": 0.0,
           "mobile": 0.5512559540028023,
           "email": 4.259705099112563
@@ -2611,7 +2718,8 @@
         "manifest_sha256": "13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c",
         "revision": "eadf535931451525f3e5621d0f960c240bc62fd9",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2644,14 +2752,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.047243850554534374,
-        "unigram_entropy": 8.214895535529198,
-        "ttr_words": 96838,
+        "ttr": 0.04667,
+        "unigram_entropy": 8.225115883339388,
+        "ttr_words": 100000,
         "clean_chars": 19029018,
         "manifest_sha256": "bfebd532a1f7cb0e4b906fe8d36f3592e8c2dff01085bcd3df3df44f1b4709cc",
         "revision": "b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2668,13 +2777,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.00020614306328592042,
         "pii_per_1k_docs": {
-          "aadhaar": 0.15460729746444032,
+          "aadhaar": 0.10307153164296022,
           "pan": 0.0,
           "mobile": 0.25767882910740053,
           "email": 9.74025974025974
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.15000579022350263,
+          "aadhaar": 0.10000386014900176,
           "pan": 0.0,
           "mobile": 0.2500096503725044,
           "email": 9.450364784080666
@@ -2684,24 +2793,58 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.12091212227906302,
-        "unigram_entropy": 10.338646884901834,
-        "ttr_words": 96566,
+        "ttr": 0.12016,
+        "unigram_entropy": 10.353599604110128,
+        "ttr_words": 100000,
         "clean_chars": 19995326,
         "manifest_sha256": "819ebd43383efd407477b6a187e47f68e074fc4b7c106e2a08f5221c16589ddc",
         "revision": "5f839b1f368a76b161028bb9edff055db34022b2",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
   "ultrafeedback": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `openbmb/UltraFeedback`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `openbmb/UltraFeedback`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 34697,
+        "chars": 19997932,
+        "mean_doc_chars": 576,
+        "script_purity": 0.9912864638001514,
+        "exact_dup_rate": 0.0004611349684410756,
+        "near_dup_rate": 0.007118771075309105,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.08646280658270167,
+          "pan": 0.0,
+          "mobile": 0.20174654869297057,
+          "email": 2.795630746174021
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15001551160389984,
+          "pan": 0.0,
+          "mobile": 0.35003619374243294,
+          "email": 4.850501541859428
+        },
+        "bench_hits_per_1m_docs": 1325.7630342680923,
+        "bench_docs_per_1m_docs": 144.10467763783612,
+        "benchmarks_hit": [
+          "GSM8K test",
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12354,
+        "unigram_entropy": 10.339853018958744,
+        "ttr_words": 100000,
+        "clean_chars": 19701303,
+        "manifest_sha256": "a50e23730cf64bc6110e74e17acba62968dc73ae828c5d418875554571a6331a",
+        "revision": "40b436560ca83a8dba36114c22ab3c66e43f6d5e",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "datasets-5.2.0"
       }
     }
   },
@@ -2734,14 +2877,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.12235436818354697,
-        "unigram_entropy": 10.528227507805083,
-        "ttr_words": 97283,
+        "ttr": 0.12094,
+        "unigram_entropy": 10.533559554517648,
+        "ttr_words": 100000,
         "clean_chars": 15576203,
         "manifest_sha256": "89e03b7b998c173654ccb3e810a128a28eaf2d803fcbce667168dfb49333fa99",
         "revision": "f6d145777bcbde96137596340fab89793acd1031",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
@@ -2772,14 +2916,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.13321234119782213,
-        "unigram_entropy": 10.52385863948236,
-        "ttr_words": 99180,
+        "ttr": 0.13294,
+        "unigram_entropy": 10.527075172294412,
+        "ttr_words": 100000,
         "clean_chars": 19804848,
         "manifest_sha256": "afb85a7805938b4642328672e2c980ba55cfc5ef58cc09c4a078d1298dc5c11b",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 4502,
@@ -2803,14 +2948,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.21680433608672173,
-        "unigram_entropy": 12.51022936327519,
-        "ttr_words": 99998,
+        "ttr": 0.2168,
+        "unigram_entropy": 12.510223589532286,
+        "ttr_words": 100000,
         "clean_chars": 18852332,
         "manifest_sha256": "7c0b0d1c227f69377fb53b80d40b68462de003f0a77425c686a7bdd5127a3880",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 4092,
@@ -2841,7 +2987,8 @@
         "manifest_sha256": "04888da0cbed23867dcc98875a06862c1c79f1ba3a227e6904b592cfbdcabed6",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 4096,
@@ -2867,14 +3014,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.3209338302510372,
-        "unigram_entropy": 13.47390221549465,
-        "ttr_words": 99547,
+        "ttr": 0.32071,
+        "unigram_entropy": 13.478674366026427,
+        "ttr_words": 100000,
         "clean_chars": 19209930,
         "manifest_sha256": "531956b0a461498d145c16f1efbb4d7e80b933ffdcf46f6dbac87c5234a1683d",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 3497,
@@ -2898,14 +3046,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.33250403779982546,
-        "unigram_entropy": 13.383994921291315,
-        "ttr_words": 99683,
+        "ttr": 0.33225,
+        "unigram_entropy": 13.385319165493657,
+        "ttr_words": 100000,
         "clean_chars": 18631068,
         "manifest_sha256": "c83203aeb9e25630b2929c32d9be476c3e73a35f41ea3dcf8f03e039e4702c41",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 4026,
@@ -2929,14 +3078,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.21580685226136742,
-        "unigram_entropy": 12.010601880170784,
-        "ttr_words": 99033,
+        "ttr": 0.2154,
+        "unigram_entropy": 12.014945482620078,
+        "ttr_words": 100000,
         "clean_chars": 18567720,
         "manifest_sha256": "99797a060dd28bf2ef4b1f38711d0d4ad13cecfdae6104e5ca9fe1f975015712",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
         "docs": 3783,
@@ -2960,14 +3110,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.10476305633646706,
-        "unigram_entropy": 10.167799751644942,
-        "ttr_words": 99243,
+        "ttr": 0.10446,
+        "unigram_entropy": 10.174326544119227,
+        "ttr_words": 100000,
         "clean_chars": 17989930,
         "manifest_sha256": "4e20f7521ea308aba536021419a4ebe3d6bf97b93e569740e1aca2e34cb0a5ec",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "kn": {
         "docs": 5603,
@@ -2998,7 +3149,8 @@
         "manifest_sha256": "16a10a97271112c534996a67a8bafbf2527757ea75797f1c888ea094877128cb",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
         "docs": 6711,
@@ -3022,14 +3174,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.2046557144939305,
-        "unigram_entropy": 12.38460365310346,
-        "ttr_words": 96054,
+        "ttr": 0.20169,
+        "unigram_entropy": 12.393579043149746,
+        "ttr_words": 100000,
         "clean_chars": 19507761,
         "manifest_sha256": "420b9f3f064f8d680f3c74542c39a244ddd233dcd5947429e3ae4a19ef4c767b",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ml": {
         "docs": 3735,
@@ -3060,7 +3213,8 @@
         "manifest_sha256": "83ca956f68a11aa4d6be0570ef8c62f8b36a092f250c64e4e8cff20e5227d96a",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "pa": {
         "docs": 3446,
@@ -3091,7 +3245,8 @@
         "manifest_sha256": "9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "as": {
         "docs": 3809,
@@ -3122,7 +3277,8 @@
         "manifest_sha256": "253ba775ed722a748a6d9e53465168ace7bea956b27d1e1fc99cf4390340272d",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "en": {
         "docs": 4402,
@@ -3132,13 +3288,13 @@
         "exact_dup_rate": 0.012948659700136301,
         "near_dup_rate": 0.017037710131758293,
         "pii_per_1k_docs": {
-          "aadhaar": 0.9086778736937755,
+          "aadhaar": 0.22716946842344388,
           "pan": 0.0,
           "mobile": 4.08905043162199,
           "email": 94.95683780099955
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.2011148500037684,
+          "aadhaar": 0.0502787125009421,
           "pan": 0.0,
           "mobile": 0.9050168250169578,
           "email": 21.016501825393796
@@ -3155,12 +3311,13 @@
         "manifest_sha256": "77e119e6164e7b72edab5c4f9e788ae9c45aaaee315df54e005572bd06f95883",
         "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       }
     }
   },
   "nemotron-indic-specialized": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Pretraining-Indic-Specialized-v1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Pretraining-Indic-Specialized-v1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22, 2026-12-23.",
     "origin": "synthetic",
     "status": "amber",
     "languages": {
@@ -3172,13 +3329,13 @@
         "exact_dup_rate": 0.0,
         "near_dup_rate": 0.0,
         "pii_per_1k_docs": {
-          "aadhaar": 0.5437737901033171,
+          "aadhaar": 0.18125793003443902,
           "pan": 0.0,
           "mobile": 3.62515860068878,
           "email": 4.893964110929853
         },
         "pii_per_1m_chars": {
-          "aadhaar": 0.15000219753219385,
+          "aadhaar": 0.05000073251073128,
           "pan": 0.0,
           "mobile": 1.0000146502146257,
           "email": 1.3500197777897447
@@ -3188,14 +3345,15 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.08494176967123596,
-        "unigram_entropy": 9.905369805983897,
-        "ttr_words": 97973,
+        "ttr": 0.08507,
+        "unigram_entropy": 9.928782446321554,
+        "ttr_words": 100000,
         "clean_chars": 19992011,
         "manifest_sha256": "1713c5db48aae18e398968bb95eff5daebf6d7234cf3cb534275b3bbe9dea0b3",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 4194,
@@ -3219,17 +3377,48 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.12053181066360447,
-        "unigram_entropy": 10.900971117622829,
-        "ttr_words": 94921,
+        "ttr": 0.11743,
+        "unigram_entropy": 10.88785259041923,
+        "ttr_words": 100000,
         "clean_chars": 19993062,
         "manifest_sha256": "006a4eef6c3327e8346e37e74eb7a045ba4148d6b5f5d3b43b47a7972350b14b",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4058,
+        "chars": 19994486,
+        "mean_doc_chars": 4927,
+        "script_purity": 0.8894012183079834,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2464268112370626,
+          "pan": 0.0,
+          "mobile": 1.4785608674223756,
+          "email": 4.435682602267127
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050013788801572596,
+          "pan": 0.0,
+          "mobile": 0.30008273280943554,
+          "email": 0.9002481984283067
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.16426,
+        "unigram_entropy": 11.406817751434064,
+        "ttr_words": 100000,
+        "clean_chars": 19994486,
+        "manifest_sha256": "4d3478d1c54ca7dfa76b6f3e18ee8e2ae27874d69336262d7456ca559dcccb4f",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "te": {
         "docs": 2856,
@@ -3255,23 +3444,114 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.1763654029023856,
-        "unigram_entropy": 11.766442552799596,
-        "ttr_words": 96748,
+        "ttr": 0.17359,
+        "unigram_entropy": 11.759924068432209,
+        "ttr_words": 100000,
         "clean_chars": 19985555,
         "manifest_sha256": "85ade81d745361f2db998c6328ae732c8c0ebd44e53a20e82918e74241f0c548",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3323,
+        "chars": 19982434,
+        "mean_doc_chars": 6013,
+        "script_purity": 0.8738731484817691,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.30093289196509176,
+          "pan": 0.0,
+          "mobile": 2.1065302437556426,
+          "email": 6.319590731266928
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05004395360445079,
+          "pan": 0.0,
+          "mobile": 0.3503076752311555,
+          "email": 1.0509230256934665
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.17395,
+        "unigram_entropy": 11.657037422991477,
+        "ttr_words": 100000,
+        "clean_chars": 19982434,
+        "manifest_sha256": "b53bf0a9eed13a0789cb84cb5b0bff6f9a49bd41c07915dd38a49fbeccf3aa90",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "gu": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4889,
+        "chars": 19998854,
+        "mean_doc_chars": 4091,
+        "script_purity": 0.7927658402589961,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2045408058907752,
+          "pan": 0.0,
+          "mobile": 3.886275311924729,
+          "email": 1.022704029453876
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050002865164173904,
+          "pan": 0.0,
+          "mobile": 0.9500544381193042,
+          "email": 0.2500143258208695
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13151,
+        "unigram_entropy": 10.875360118183536,
+        "ttr_words": 100000,
+        "clean_chars": 19998854,
+        "manifest_sha256": "4c4a173a5d6259eee803f6c5c33e6426c7916bc2f8e09b531d2cae5072366db5",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ur": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4394,
+        "chars": 19999964,
+        "mean_doc_chars": 4552,
+        "script_purity": 0.7902111064604219,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.8206645425580337,
+          "email": 1.137915339098771
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.400000720001296,
+          "email": 0.25000045000081
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.09642,
+        "unigram_entropy": 10.214194846501611,
+        "ttr_words": 100000,
+        "clean_chars": 19999964,
+        "manifest_sha256": "429f8f3205e37d0fb59efe1508590af17ae61535e86287b323d8178bf77c3dad",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "kn": {
         "docs": 3768,
@@ -3297,31 +3577,154 @@
         "benchmarks_hit": [
           "MILU-1.5 test"
         ],
-        "ttr": 0.19818421990648522,
-        "unigram_entropy": 11.856253034224556,
-        "ttr_words": 95386,
+        "ttr": 0.19447,
+        "unigram_entropy": 11.858637668882514,
+        "ttr_words": 100000,
         "clean_chars": 19990725,
         "manifest_sha256": "2694f940be5fcea75a97c726fb0e09669ae0c8144fbf00e028c436b661e3e927",
         "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "or": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 4069,
+        "chars": 19997002,
+        "mean_doc_chars": 4914,
+        "script_purity": 0.8330454771123691,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.4915212582944212,
+          "pan": 0.0,
+          "mobile": 2.2118456623248957,
+          "email": 9.584664536741213
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10001499224733787,
+          "pan": 0.0,
+          "mobile": 0.4500674651130204,
+          "email": 1.9502923488230886
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.11092,
+        "unigram_entropy": 10.81406411464517,
+        "ttr_words": 100000,
+        "clean_chars": 19997002,
+        "manifest_sha256": "225bdf5a80bd52866fd723c8c67c3438097e9184783c743036f3bb0add5e9967",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ml": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3524,
+        "chars": 19999573,
+        "mean_doc_chars": 5675,
+        "script_purity": 0.8763088674228338,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.28376844494892167,
+          "pan": 0.0,
+          "mobile": 2.2701475595913734,
+          "email": 2.5539160045402953
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000106752279161,
+          "pan": 0.0,
+          "mobile": 0.4000085401823329,
+          "email": 0.4500096077051245
+        },
+        "bench_hits_per_1m_docs": 1986.3791146424517,
+        "bench_docs_per_1m_docs": 567.5368898978434,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.19217,
+        "unigram_entropy": 11.741505136863912,
+        "ttr_words": 100000,
+        "clean_chars": 19982908,
+        "manifest_sha256": "60a39e8a17ad78767b4733ab999bee2f3f2e2c5dbbc57349c922335ce781d5dc",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "pa": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6716,
+        "chars": 19998515,
+        "mean_doc_chars": 2978,
+        "script_purity": 0.7871790157476994,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.169148302561048,
+          "email": 2.531268612269208
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.4001039577188605,
+          "email": 0.8500631171864511
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13977,
+        "unigram_entropy": 10.866984620675273,
+        "ttr_words": 100000,
+        "clean_chars": 19998515,
+        "manifest_sha256": "492c585c940d344f2a24c027d6c686c1f507b7ec634d69dbc8a7b5d90639c4c7",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "as": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 2195,
+        "chars": 19999668,
+        "mean_doc_chars": 9111,
+        "script_purity": 0.8558028724762059,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.9111617312072893,
+          "pan": 0.0,
+          "mobile": 2.277904328018223,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000166002755646,
+          "pan": 0.0,
+          "mobile": 0.25000415006889115,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.08622,
+        "unigram_entropy": 10.478738600888683,
+        "ttr_words": 100000,
+        "clean_chars": 19999668,
+        "manifest_sha256": "eae292478f400011d43fc1d92109faab29e3851a72fbaea3cd290986b764cff7",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "pralekha": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/Pralekha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/Pralekha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22, 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
@@ -3347,14 +3750,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.10734859180329558,
-        "unigram_entropy": 10.188017175879772,
-        "ttr_words": 97039,
+        "ttr": 0.10619,
+        "unigram_entropy": 10.199763164416348,
+        "ttr_words": 100000,
         "clean_chars": 19009109,
         "manifest_sha256": "f0707284a215ea87ed57314fded7d07c0f654a9e4c1f1bf5a9f1567aa8412ad4",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "bn": {
         "docs": 7495,
@@ -3378,14 +3782,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.16072483355859238,
-        "unigram_entropy": 11.645153177242037,
-        "ttr_words": 99885,
+        "ttr": 0.16072,
+        "unigram_entropy": 11.646122059100335,
+        "ttr_words": 100000,
         "clean_chars": 17235880,
         "manifest_sha256": "ae302a60c67ea830c2b84fa675ef1354495abf75b8fe39d65a442dab4214b3f6",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "mr": {
         "docs": 6935,
@@ -3409,14 +3814,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.1980661069448973,
-        "unigram_entropy": 11.940218887647884,
-        "ttr_words": 98144,
+        "ttr": 0.19836,
+        "unigram_entropy": 11.963886865705229,
+        "ttr_words": 100000,
         "clean_chars": 18223443,
         "manifest_sha256": "8cc21d4fe7cc3a25335c9124ef9b955aef50c86d10fcf7981b55a1bb81ac5d69",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "te": {
         "docs": 6130,
@@ -3440,14 +3846,15 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.22873619431878386,
-        "unigram_entropy": 12.477052237819667,
-        "ttr_words": 98148,
+        "ttr": 0.2276,
+        "unigram_entropy": 12.493100486958513,
+        "ttr_words": 100000,
         "clean_chars": 17923032,
         "manifest_sha256": "58e382142d760d2c07691bb2d05a75639dac4cc98a524b8019b58d3cbab42f1f",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ta": {
         "docs": 8926,
@@ -3478,7 +3885,8 @@
         "manifest_sha256": "da79456151b9279d4be2bb67b65589164dd45c3ed57c728b235273d8fdee1779",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "gu": {
         "docs": 6109,
@@ -3502,32 +3910,215 @@
         "bench_hits_per_1m_docs": 0.0,
         "bench_docs_per_1m_docs": 0.0,
         "benchmarks_hit": [],
-        "ttr": 0.17427010054044262,
-        "unigram_entropy": 11.53881162780317,
-        "ttr_words": 99363,
+        "ttr": 0.17381,
+        "unigram_entropy": 11.541173233051376,
+        "ttr_words": 100000,
         "clean_chars": 16986316,
         "manifest_sha256": "3072f77a333be4c0a9efd3eec5d401d76081bf4a57827eb87627e0b823013b9f",
         "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
         "sample_date": "2026-12-22",
-        "max_chars": 20000000
+        "max_chars": 20000000,
+        "audit_version": 2
       },
       "ur": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6136,
+        "chars": 19997008,
+        "mean_doc_chars": 3259,
+        "script_purity": 0.9589905987256259,
+        "exact_dup_rate": 0.03992829204693611,
+        "near_dup_rate": 0.04286179921773142,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.7926988265971318,
+          "email": 2.444589308996089
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5500822923109298,
+          "email": 0.7501122167876314
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.11022,
+        "unigram_entropy": 10.308313068942777,
+        "ttr_words": 100000,
+        "clean_chars": 19211103,
+        "manifest_sha256": "34975e352d12e3c9c988b123710d3bd98d760dbd60e3480042555e768aff0fac",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "kn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5554,
+        "chars": 19998956,
+        "mean_doc_chars": 3601,
+        "script_purity": 0.9836187015190166,
+        "exact_dup_rate": 0.13773856679870364,
+        "near_dup_rate": 0.1523226503420958,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.6010082823190492,
+          "email": 2.8808066258552394
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.0000522027249823,
+          "email": 0.8000417621799858
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.24326,
+        "unigram_entropy": 12.437235640325868,
+        "ttr_words": 100000,
+        "clean_chars": 16844380,
+        "manifest_sha256": "7da5d153d7e52223ab0f44dea7ed593f00abfe92e5909c1eafb02f732899ad66",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "or": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5937,
+        "chars": 19998630,
+        "mean_doc_chars": 3368,
+        "script_purity": 0.9785352405643093,
+        "exact_dup_rate": 0.14535960923025096,
+        "near_dup_rate": 0.1571500757958565,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.358093313121105,
+          "email": 1.5159171298635674
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.7000479532848,
+          "email": 0.45003082711165715
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.15715,
+        "unigram_entropy": 11.568739914061787,
+        "ttr_words": 100000,
+        "clean_chars": 16811464,
+        "manifest_sha256": "06ee3a6fbee61f4267a5bd25bc755188600f1c00750a5f3e45c2c37a7109922e",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ml": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6976,
+        "chars": 19997735,
+        "mean_doc_chars": 2867,
+        "script_purity": 0.9689926591152483,
+        "exact_dup_rate": 0.1198394495412844,
+        "near_dup_rate": 0.12915711009174313,
+        "pii_per_1k_docs": {
+          "aadhaar": 1.003440366972477,
+          "pan": 0.0,
+          "mobile": 21.932339449541285,
+          "email": 4.157110091743119
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.3500396419894553,
+          "pan": 0.0,
+          "mobile": 7.650866460626666,
+          "email": 1.450164231099172
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.31149,
+        "unigram_entropy": 13.165004036358296,
+        "ttr_words": 100000,
+        "clean_chars": 17596982,
+        "manifest_sha256": "10d6785917a9806bf22ba0c8e3975ed321fa1ba59c9221a8a953c18e44840f6d",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "pa": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5932,
+        "chars": 19999434,
+        "mean_doc_chars": 3371,
+        "script_purity": 0.9646288398703531,
+        "exact_dup_rate": 0.09238031018206339,
+        "near_dup_rate": 0.098111935266352,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.517194875252866,
+          "email": 3.034389750505732
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.4500127353604107,
+          "email": 0.9000254707208214
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.11408,
+        "unigram_entropy": 10.349721739305643,
+        "ttr_words": 100000,
+        "clean_chars": 18127847,
+        "manifest_sha256": "789d4d7df17e370d21cea66768bea0d69aa23f48e87014d6b1e4f42afbcc8859",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 5730,
+        "chars": 19999436,
+        "mean_doc_chars": 3490,
+        "script_purity": 0.9985625446566646,
+        "exact_dup_rate": 0.03019197207678883,
+        "near_dup_rate": 0.034031413612565446,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 9.075043630017452,
+          "email": 4.712041884816754
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.6000733220676824,
+          "email": 1.3500380710736042
+        },
+        "bench_hits_per_1m_docs": 9249.56369982548,
+        "bench_docs_per_1m_docs": 872.6003490401396,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12087,
+        "unigram_entropy": 10.356398307328897,
+        "ttr_words": 100000,
+        "clean_chars": 19290340,
+        "manifest_sha256": "7b23e658462e86d5261a97ed2bd70749fad44aa5197c11742018d048ead1d544",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
@@ -3537,113 +4128,666 @@
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "not sampled": "sampling failed (ReadTimeout)"
       },
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "not sampled": "sampling failed (ReadTimeout)"
       }
     }
   },
   "lok-sabha-qa": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `opensansad/lok-sabha-qa`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `opensansad/lok-sabha-qa`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 2405,
+        "chars": 19996092,
+        "mean_doc_chars": 8314,
+        "script_purity": 0.9960210775352188,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.4158004158004158,
+          "pan": 0.0,
+          "mobile": 3.7422037422037424,
+          "email": 4.573804573804574
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0500097719094311,
+          "pan": 0.0,
+          "mobile": 0.45008794718487993,
+          "email": 0.5501074910037421
+        },
+        "bench_hits_per_1m_docs": 3326.4033264033264,
+        "bench_docs_per_1m_docs": 2079.002079002079,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.1345,
+        "unigram_entropy": 10.568810013044583,
+        "ttr_words": 100000,
+        "clean_chars": 19975468,
+        "manifest_sha256": "cedcdab3455d998393b3f3f1e4b9a1eb7e75b3b2900c1e98dd7ae9ac73f80a15",
+        "revision": "3726236b9f85858fbee625fe3eb9383f78270ade",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "openindica-gazetteers": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `bebhuvan/openindica`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `bebhuvan/openindica`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "ocr",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 7276,
+        "chars": 19996982,
+        "mean_doc_chars": 2748,
+        "script_purity": 0.9999028766003714,
+        "exact_dup_rate": 0.0017866959868059373,
+        "near_dup_rate": 0.0031610775151181968,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 137.43815283122595,
+        "bench_docs_per_1m_docs": 137.43815283122595,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13026,
+        "unigram_entropy": 10.635560619179916,
+        "ttr_words": 100000,
+        "clean_chars": 19965950,
+        "manifest_sha256": "5f9049f8b94fe300cd1375b6c03add1b87bbd24cc50af84f9d7e7c8e497626b3",
+        "revision": "531c1fbfc5dcba649449b829132377574b0c714a",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "kanoongpt-case-laws": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-case-laws`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-case-laws`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 47327,
+        "chars": 19999778,
+        "mean_doc_chars": 423,
+        "script_purity": 1.0,
+        "exact_dup_rate": 0.0023453842415534472,
+        "near_dup_rate": 0.002556680119170875,
+        "pii_per_1k_docs": {
+          "aadhaar": 19.8618124960382,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.08451835104697107
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 47.00052170579094,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.20000222002464227
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.09463,
+        "unigram_entropy": 8.647263082952248,
+        "ttr_words": 100000,
+        "clean_chars": 19945520,
+        "manifest_sha256": "3e76c7fa8e78e91fa7936076ee929c5b4dbf0f273be4775e757c0bd8b6876ab3",
+        "revision": "42dd6a97345e9811b3d6219f15c250f1ce2bc5af",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "kanoongpt-legal-documents": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-legal-documents`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-legal-documents`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 407,
+        "chars": 19740319,
+        "mean_doc_chars": 48502,
+        "script_purity": 0.9488202887526156,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.002457002457002457,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 496.3144963144963,
+          "email": 707.6167076167076
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 10.23286401805361,
+          "email": 14.589429887125938
+        },
+        "bench_hits_per_1m_docs": 56511.05651105651,
+        "bench_docs_per_1m_docs": 14742.014742014742,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.06923,
+        "unigram_entropy": 9.285878799837235,
+        "ttr_words": 100000,
+        "clean_chars": 19348919,
+        "manifest_sha256": "288006fb8083c157b2c48fde2b03419545d9197d1fe2b1d36f1dbdd08e40b498",
+        "revision": "2076bfec32606be71d5d86d5964678b9ee5fac9a",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "aya-dataset": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `CohereLabs/aya_dataset`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `CohereLabs/aya_dataset`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "human",
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 1153,
+        "chars": 480795,
+        "mean_doc_chars": 417,
+        "script_purity": 0.9956771564821292,
+        "exact_dup_rate": 0.07372072853425846,
+        "near_dup_rate": 0.12922810060711187,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 13876.843018213356,
+        "bench_docs_per_1m_docs": 1734.6053772766695,
+        "benchmarks_hit": [
+          "Belebele hi/bn/ta/te",
+          "FLORES-200 devtest"
+        ],
+        "ttr": 0.09922145328719723,
+        "unigram_entropy": 10.029487743055116,
+        "ttr_words": 92480,
+        "clean_chars": 410687,
+        "manifest_sha256": "dced59f75a81fb4af29abd4018c005da048baf7197171bab22567d5952429ffe",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "bn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 1534,
+        "chars": 811330,
+        "mean_doc_chars": 529,
+        "script_purity": 0.9990537178769953,
+        "exact_dup_rate": 0.03259452411994785,
+        "near_dup_rate": 0.04432855280312908,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.18194,
+        "unigram_entropy": 11.96191195402925,
+        "ttr_words": 100000,
+        "clean_chars": 787613,
+        "manifest_sha256": "f87e3db9ec20647c04455cdd89f603c841d91cd20e2d777aa538ca63335c8b84",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "mr": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3545,
+        "chars": 910349,
+        "mean_doc_chars": 257,
+        "script_purity": 0.9887432172378912,
+        "exact_dup_rate": 0.08293370944992948,
+        "near_dup_rate": 0.13653032440056417,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.22391,
+        "unigram_entropy": 12.250360923980557,
+        "ttr_words": 100000,
+        "clean_chars": 795391,
+        "manifest_sha256": "52ee52ad010947e392cc26ca80017718ae230f8cb1921f389f28968bc68871c5",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "te": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 8439,
+        "chars": 4508876,
+        "mean_doc_chars": 534,
+        "script_purity": 0.9969758916997884,
+        "exact_dup_rate": 0.05723426946320654,
+        "near_dup_rate": 0.0714539637397796,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.11849745230477544,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.2217847640964178,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.35454,
+        "unigram_entropy": 13.576291224925413,
+        "ttr_words": 100000,
+        "clean_chars": 4201751,
+        "manifest_sha256": "68ebc2115cdec90b3c9afa0364c590b2bc590f34b284788f394409b8f721a68e",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ta": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 14133,
+        "chars": 12323022,
+        "mean_doc_chars": 872,
+        "script_purity": 0.9982240507269634,
+        "exact_dup_rate": 0.11122903842071746,
+        "near_dup_rate": 0.20929738908936532,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.36597,
+        "unigram_entropy": 13.636474772415713,
+        "ttr_words": 100000,
+        "clean_chars": 9813470,
+        "manifest_sha256": "a40cb39aa7c1f356eed6e92e79edb4c081b707b05c09afd3221bec799d6a28ae",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "gu": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3989,
+        "chars": 2749019,
+        "mean_doc_chars": 689,
+        "script_purity": 0.9961834007132601,
+        "exact_dup_rate": 0.08824266733517172,
+        "near_dup_rate": 0.14013537227375283,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.5013787916771121
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.7275322578708987
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.23354,
+        "unigram_entropy": 12.078920749826995,
+        "ttr_words": 100000,
+        "clean_chars": 2226960,
+        "manifest_sha256": "9d63e9d0f61816e4cd3d1d19ae73fe41231b69b767bdbf5543acb53236118b8f",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ur": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 654,
+        "chars": 1282146,
+        "mean_doc_chars": 1960,
+        "script_purity": 0.9643241015993649,
+        "exact_dup_rate": 0.05504587155963303,
+        "near_dup_rate": 0.154434250764526,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 3.058103975535168
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 1.559884755714248
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.11068,
+        "unigram_entropy": 10.195053642253514,
+        "ttr_words": 100000,
+        "clean_chars": 1131976,
+        "manifest_sha256": "a725ae61dbac7c163a9a3062db71cd07fa5fa4a3d082d1d9b860e47d0d40e985",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "kn": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 334,
+        "chars": 79701,
+        "mean_doc_chars": 239,
+        "script_purity": 0.9981388733374692,
+        "exact_dup_rate": 0.08982035928143713,
+        "near_dup_rate": 0.10778443113772455,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.4555509613396734,
+        "unigram_entropy": 11.168690334514478,
+        "ttr_words": 9674,
+        "clean_chars": 68649,
+        "manifest_sha256": "97db13c9395ed63d324b0c71f691117925eb14030f4231adc5fd0994a7c0c4dc",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "ml": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 1749,
+        "chars": 460523,
+        "mean_doc_chars": 263,
+        "script_purity": 0.9970126547959443,
+        "exact_dup_rate": 0.09376786735277301,
+        "near_dup_rate": 0.11778158947970269,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.40368534161755004,
+        "unigram_entropy": 12.9614006503404,
+        "ttr_words": 46997,
+        "clean_chars": 411758,
+        "manifest_sha256": "13900e968cdb6d59ad1da85b0060371c1352d7ad73f38ba2a7ba8e5b3e95a5ad",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "pa": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 6385,
+        "chars": 5723111,
+        "mean_doc_chars": 896,
+        "script_purity": 0.9961625259422572,
+        "exact_dup_rate": 0.022396241190289743,
+        "near_dup_rate": 0.12043852779953015,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.31323414252153486,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.3494602847996483,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.1194,
+        "unigram_entropy": 10.167650967674899,
+        "ttr_words": 100000,
+        "clean_chars": 4483141,
+        "manifest_sha256": "ea3f624e0073a50dd59078d86ddeae37af6d1d84b771ebc3cbab65ea494ad8b7",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 3943,
+        "chars": 2045710,
+        "mean_doc_chars": 519,
+        "script_purity": 0.997614951350012,
+        "exact_dup_rate": 0.0788739538422521,
+        "near_dup_rate": 0.13238650773522698,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 8.622875982754248
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 16.620146550586348
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12803,
+        "unigram_entropy": 10.54692528996309,
+        "ttr_words": 100000,
+        "clean_chars": 1671134,
+        "manifest_sha256": "b1c176a4a5f5e3b260e9ce759c0dc8d2f5585ba5492650b452758c11e728577c",
+        "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "nemotron-personas-india": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Personas-India`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Personas-India`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "hi": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 92733,
+        "chars": 19999873,
+        "mean_doc_chars": 216,
+        "script_purity": 0.9973998329511107,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.08315,
+        "unigram_entropy": 8.981781960931261,
+        "ttr_words": 100000,
+        "clean_chars": 19999873,
+        "manifest_sha256": "a11023d15d5d6864c6dcc77e253199598f73282c8071af0b00f937ba9c6d8783",
+        "revision": "adefeefcc0fc3f85726d20bed0e4ed8d66372a54",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       },
       "en": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 90162,
+        "chars": 19999975,
+        "mean_doc_chars": 222,
+        "script_purity": 0.9998214381480144,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.08116,
+        "unigram_entropy": 9.277603770253862,
+        "ttr_words": 100000,
+        "clean_chars": 19999975,
+        "manifest_sha256": "bc5da3da5c4e0f8871c0519ed1a3702f0c70a9cb9ac6bfec6df881b2e228c1c7",
+        "revision": "adefeefcc0fc3f85726d20bed0e4ed8d66372a54",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "parquet-rows/1"
       }
     }
   },
   "hinglish-everyday": {
-    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `Abhishekcr448/Hinglish-Everyday-Conversations-1M`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `Abhishekcr448/Hinglish-Everyday-Conversations-1M`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-23.",
     "origin": "synthetic",
     "status": "green",
     "languages": {
       "all": {
-        "not sampled": "pending: not reached in this run"
+        "docs": 170369,
+        "chars": 19999963,
+        "mean_doc_chars": 117,
+        "top_scripts": {
+          "Latin": 0.9999,
+          "Devanagari": 0.0001,
+          "Arabic": 0.0
+        },
+        "exact_dup_rate": 0.009332683762891137,
+        "near_dup_rate": 0.012748798196855062,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.011739224858982562,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.10000018500034225,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.04276,
+        "unigram_entropy": 8.328096328324367,
+        "ttr_words": 100000,
+        "clean_chars": 19935725,
+        "manifest_sha256": "11e9b5f4d293d920e2a28b59f179a49fe540610d6a2549507f3e8d3398f3864b",
+        "revision": "cf040b1b80857c6038eb73ddad441f0b435e02a6",
+        "sample_date": "2026-12-23",
+        "max_chars": 20000000,
+        "audit_version": 2,
+        "reader": "datasets-5.2.0"
       }
     }
   }

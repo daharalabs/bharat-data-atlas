@@ -1,0 +1,22 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/hi-1.txt",
+    "data/hi-2.txt",
+    "data/hi-3.txt"
+  ],
+  "reader": "text-lines/1",
+  "config": "indiccorp_v2",
+  "split": "hin_Deva",
+  "lang": "hi",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 68032,
+  "chars": 19999702,
+  "sha256": "786f988a2273f86821a3bc9689db5719d244e37c0fee9560a6e029c6acb7e0b0",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:14:07+00:00"
+}

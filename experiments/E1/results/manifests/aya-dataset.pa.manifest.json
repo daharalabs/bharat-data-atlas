@@ -1,0 +1,20 @@
+{
+  "source_id": "aya-dataset",
+  "hf_id": "CohereLabs/aya_dataset",
+  "revision": "f9ea04583f02a8f86404ff6c58bf75fe637df8a2",
+  "files": [
+    "data/train-00000-of-00001.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "default",
+  "split": "train",
+  "lang": "pa",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 6385,
+  "chars": 5723111,
+  "sha256": "ea3f624e0073a50dd59078d86ddeae37af6d1d84b771ebc3cbab65ea494ad8b7",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:59:49+00:00"
+}
