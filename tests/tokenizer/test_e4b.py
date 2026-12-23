@@ -1,12 +1,17 @@
 import hashlib
 import json
+import shutil
 from collections import Counter
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 from tokenizers import Tokenizer
 
+from bda.tokenizer import e4b
 from bda.tokenizer.budget import BUCKETS, combine, piece_bucket, split_corpus, split_pieces, train_buckets
 from bda.tokenizer.corpus import read_corpus
+from bda.tokenizer.e2 import write_csv
 from bda.tokenizer.e4b import (
     allocation,
     budgets_for,
@@ -181,3 +186,144 @@ def test_check_baseline_holds_the_row_to_the_csvs_six_decimals():
     check_baseline({"merges": 261632, "parity_ur": 1.3002084, "tag": "measured"}, committed)
     with pytest.raises(ValueError, match="parity_ur"):
         check_baseline({"merges": 261632, "parity_ur": 1.300210, "tag": "measured"}, committed)
+
+
+# decide, the proxy and the interference table, on a tiny experiment folder
+
+WANTED = ["mean_indic_fertility", "mean_indic_parity", "fertility_en", *[f"fertility_{lang}" for lang in INDIC],
+          *[f"parity_{lang}" for lang in INDIC], "code_tpu", "math_tpu"]
+SMALL, FULL = 1500, 3000
+
+
+@pytest.fixture(scope="module")
+def tiny_buckets(corpus_dir, tmp_path_factory):
+    out = tmp_path_factory.mktemp("e4b_tiny")
+    split_corpus(corpus_dir, out / "buckets", workers=1)
+    train_buckets(out / "buckets", dict.fromkeys(BUCKETS, 600), out / "tok")
+    return out / "tok", count_pieces(list(read_corpus(corpus_dir))[:100], workers=1)
+
+
+def fake_measure(path, name, sentences, sets, held, o200k):
+    """A row that depends only on the tokenizer, so that decide can run without FLORES and E3."""
+    row = dict.fromkeys(WANTED, 1.25)
+    return row | {"tokenizer_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}, []
+
+
+@pytest.fixture
+def experiment(tiny_buckets, tmp_path, monkeypatch):
+    """A folder as the steps before ``decide`` leave it: two settings of ``FULL`` tokens, their interference, and
+    E4's 64K cut with its record.
+    """
+    monkeypatch.setattr(e4b, "PROXY_VOCAB", SMALL)
+    monkeypatch.setattr(e4b, "_measurement", lambda args: ({}, [], (), {}))
+    monkeypatch.setattr(e4b, "measure_tokenizer", fake_measure)
+    buckets, held = tiny_buckets
+    args = SimpleNamespace(exp=tmp_path / "exp", data=tmp_path / "data", e4_exp=tmp_path / "e4",
+                           figures=tmp_path / "figures")
+    results = args.exp / "results"
+    results.mkdir(parents=True)
+    shutil.copytree(buckets, args.data / "tok" / "buckets")
+    for bucket, counts in held.items():
+        e4b._write_counts(args.data / "held_pieces" / f"{bucket}.parquet", counts)
+    e4_cut = tmp_path / "e4_64k.json"
+    (args.exp / "settings.yaml").write_text(json.dumps({
+        "total_tokens": FULL, "e4_alpha": 0.3, "e4_proxy": str(e4_cut),
+        "settings": {"S0": {}, "S1": {}}}), encoding="utf-8")
+    budgets = dict.fromkeys(BUCKETS, 250) | {"common": 400, "other": 0}
+    rows = [{"bucket": bucket, "e4_ids": 1, "budget_S0": budgets[bucket],
+             "budget_S1": budgets[bucket] * (2 if bucket == "Arabic" else 1), "depth": 600} for bucket in BUCKETS]
+    write_csv(results / "allocation.csv", [*rows, {"bucket": "unseen", "e4_ids": 0, "budget_S0": "",
+                                                   "budget_S1": "", "depth": ""}])
+    e4b.combine_settings(args)
+    truncate(args.data / "tok" / "S0" / f"tokenizer_{FULL}.json", SMALL, e4_cut)
+    sha = hashlib.sha256(e4_cut.read_bytes()).hexdigest()
+    (args.e4_exp / "results").mkdir(parents=True)
+    (args.e4_exp / "results" / "decision.json").write_text(
+        json.dumps({"proxy": {"sha256": sha, "rebuild": "make e4"}}), encoding="utf-8")
+    write_csv(args.e4_exp / "results" / "sweep.csv",
+              [{"alpha": 0.3, "vocab": SMALL, **fake_measure(e4_cut, "E4", {}, [], (), {})[0]}])
+    write_csv(results / "interference.csv", e4b._interference_rows(
+        args, {name: args.data / "tok" / name / f"tokenizer_{FULL}.json" for name in ("S0", "S1")}))
+    return args
+
+
+def settings_rows(args, **s1):
+    rows = [e4_row(), setting_row("S0", ur=-0.001, pa=-0.001, others=0.0, code=1.0),
+            setting_row("S1", **s1)]
+    write_csv(args.exp / "results" / "settings_rows.csv", rows)
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_decide_adopts_and_records_the_proxy(experiment):
+    args, results = experiment, experiment.exp / "results"
+    settings_rows(args)
+    e4b.decide(args)
+    e4b.decide(args)  # a second run leaves the same tables, not the proxy's interference twice
+    assert read_json(results / "decision.json")["adopted"] == "S1"
+    record = read_json(results / "proxy_tokenizer.json")
+    path = args.data / "tok" / "S1_64k" / f"tokenizer_{SMALL}.json"
+    assert (record["setting"], record["path"], record["vocab"]) == ("S1", path.as_posix(), SMALL)
+    assert record["eos_id"] == Tokenizer.from_file(str(path)).token_to_id("<|endoftext|>") is not None
+    assert load_proxy_tokenizer(results / "proxy_tokenizer.json") == (path, record["sha256"])
+    at_64k = pd.read_csv(results / "settings_rows_64k.csv")
+    assert at_64k["setting"].tolist() == ["E4", "S0", "S1"] and set(at_64k["vocab"]) == {SMALL}
+    shas = dict(zip(at_64k["setting"], at_64k["tokenizer_sha256"], strict=True))
+    assert shas["S1"] == record["sha256"]
+    control = args.data / "tok" / "S0_64k" / f"tokenizer_{SMALL}.json"
+    assert shas["S0"] == hashlib.sha256(control.read_bytes()).hexdigest()
+    table = pd.read_csv(results / "interference.csv")
+    assert table["setting"].unique().tolist() == ["S0", "S1", "S1_64k"]
+    assert not table.duplicated(["setting", "bucket"]).any()
+
+
+def test_decide_falls_back_to_e4s_cut_when_nothing_passes(experiment):
+    args, results = experiment, experiment.exp / "results"
+    settings_rows(args, pa=-0.020)
+    e4b.decide(args)
+    assert read_json(results / "decision.json")["adopted"] is None
+    record = read_json(results / "proxy_tokenizer.json")
+    cut = read_json(args.exp / "settings.yaml")["e4_proxy"]
+    assert (record["setting"], record["path"], record["rebuild"]) == (None, cut, "make e4")
+    assert record["sha256"] == read_json(args.e4_exp / "results" / "decision.json")["proxy"]["sha256"]
+    assert "no setting passes" in record["source"]
+    assert pd.read_csv(results / "settings_rows_64k.csv")["setting"].tolist() == ["E4", "S0"]
+    assert pd.read_csv(results / "interference.csv")["setting"].unique().tolist() == ["S0", "S1"]
+
+
+@pytest.mark.parametrize("adopted", [None, "S1"])
+def test_proxy_refuses_a_cut_that_is_not_e4s(experiment, adopted):
+    # E4's 64K cut is the fallback proxy and the baseline of the 64K table, so it is checked either way
+    args = experiment
+    settings_rows(args, **({"pa": -0.020} if adopted is None else {}))
+    cut = read_json(args.exp / "settings.yaml")["e4_proxy"]
+    with open(cut, "a", encoding="utf-8") as handle:
+        handle.write("\n")
+    with pytest.raises(ValueError, match="make e4"):
+        e4b.decide(args)
+
+
+def test_proxy_of_an_adopted_setting_is_its_cut(experiment):
+    args = experiment
+    path, source = e4b._proxy(args, "S1")
+    full = args.data / "tok" / "S1" / f"tokenizer_{FULL}.json"
+    assert path.read_bytes() == truncate(full, SMALL, args.data / "cut.json").read_bytes()
+    assert "S1" in source and not path.with_name("cut.json").exists()
+    assert json.loads((path.parent / "budget_report.json").read_text(encoding="utf-8"))["written"]
+
+
+def test_interference_rows_cover_the_buckets_with_pieces_and_a_budget(experiment):
+    args = experiment
+    combined = {name: args.data / "tok" / name / f"tokenizer_{FULL}.json" for name in ("S1", "S0")}
+    rows = e4b._interference_rows(args, combined)
+    held = {bucket: e4b._read_counts(args.data / "held_pieces" / f"{bucket}.parquet") for bucket in BUCKETS}
+    used = [bucket for bucket in BUCKETS if held[bucket] and bucket != "other"]
+    assert [(row["setting"], row["bucket"]) for row in rows] == [(name, bucket) for name in combined
+                                                                 for bucket in used]
+    for row in rows:
+        assert row["held_pieces"] == sum(held[row["bucket"]].values())
+        assert row["different_pieces"] == len(held[row["bucket"]])
+        assert row["taken"] <= row["budget"] and 0 <= row["interference"] < 0.05
+    assert {row["budget"] for row in rows if row["bucket"] == "Arabic"} == {250, 500}
