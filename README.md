@@ -150,6 +150,8 @@ You need Python 3.12 and [uv](https://docs.astral.sh/uv/). From a clone:
 ```bash
 uv venv --python 3.12
 uv pip install -e '.[dev]'
+# the filter-bias experiment (E5) and its tests also need datatrove and spaCy; no model or data download
+uv pip install -e '.[filters]'
 .venv/bin/pytest -q -m "not net and not slow"
 ```
 

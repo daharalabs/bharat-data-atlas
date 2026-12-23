@@ -26,14 +26,19 @@ are removed (C4:14); it must end in terminal punctuation but not "..." and have 
 "lorem ipsum" drops the document, "javascript" the line, "{" the document and a policy phrase the line
 (C4:17-24, 115-127). A document needs 5 sentences (C4:132).
 
+E5's "English original" is datatrove itself (``bda.filters.datatrove_ref``). This module is the base of the
+script-aware variant; its ``ENGLISH`` profile exists to check the rules against datatrove.
+
 Where this is not datatrove:
 
-- A word is a whitespace token, by this project's plan; datatrove uses nltk's ``word_tokenize``, which makes
-  punctuation marks tokens of their own. Here they stay attached: a word followed by a comma does not match a stop
-  word, mean word length includes them, and the "#", ellipsis and alpha ratios have fewer tokens under them.
-- "All punctuation" means all characters in Unicode categories P or S, not datatrove's own list (T:13-18, 181).
-- C4 sentences are runs of terminal punctuation, not nltk punkt. C4's bad-words filter is left out (English only).
-- Every failed rule is reported; datatrove stops at the first. Nothing is rewritten.
+- A word is a whitespace token. datatrove tokenises with spaCy (blank "en"), which makes punctuation marks tokens of
+  their own. Here they stay attached: a word followed by a comma does not match a stop word, mean word length includes
+  them, and the "#", ellipsis and alpha ratios have fewer tokens under them.
+- "All punctuation" means all characters in Unicode categories P or S, not datatrove's own list (T:13-18, 181), which
+  lacks the bullet sign among others.
+- C4 sentences are runs of terminal punctuation, not spaCy's sentencizer. C4's bad-words filter is a separate
+  datatrove step and is left out (English only).
+- Every failed rule is reported, in datatrove's order; datatrove stops at the first. Nothing is rewritten.
 
 The script-aware variant is this project's: its own stop words, matched after NFC and lower-casing; letters and marks
 as alphabetic; the danda and Arabic marks as sentence ends. Word length and all bounds are the same.
@@ -188,7 +193,7 @@ def gopher_repetition(text: str, profile: LangProfile = ENGLISH) -> Verdict:
         return Verdict(False, ("empty",))
     t, size, words, failed = THRESHOLDS, len(text), text.split(), []
     paragraphs, lines = regex.split(r"\n{2,}", text.strip()), regex.split(r"\n+", text)
-    for unit, label, parts in (("line", "line", lines), ("para", "paragraph", paragraphs)):
+    for unit, parts in (("para", paragraphs), ("line", lines)):  # datatrove's order
         count, chars = _duplicates(parts)
         if count / len(parts) > t[f"max_dup_{unit}_frac"]:
             failed.append(f"dup_{unit}_frac")

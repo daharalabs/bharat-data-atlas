@@ -32,6 +32,8 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "ruff>=0.17.8,<1"]
 mac = ["mlx-lm"]
+# E5: datatrove is the "English original" filter; its default English tokeniser is spaCy (blank, no model download)
+filters = ["datatrove==0.11.0", "spacy>=3.8,<4"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/bda"]
