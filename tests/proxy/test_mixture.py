@@ -2,6 +2,7 @@
 # Adapted: bda-shard-v1 fixture shards and tokenizer, lanes from a mix file, tests for pack cursors and saved state.
 import json
 import random
+import warnings
 from collections import Counter
 from fractions import Fraction
 from itertools import pairwise
@@ -22,6 +23,8 @@ from bda.proxy.mixture import (
 from bda.proxy.pools import indic_shares
 from bda.proxy.shards import discover_shards, open_shard, write_shard
 
+# the tiny fixture packs wrap often; the tests of the warning itself catch it
+pytestmark = pytest.mark.filterwarnings("ignore:pack .* so documents repeat:RuntimeWarning")
 REPO = Path(__file__).resolve().parents[2]
 PACKS = {  # pack -> (lane, documents)
     "en-a": ("english", 90), "en-b": ("english", 30), "code-a": ("code", 80), "finemath": ("math_stem", 60),
@@ -152,18 +155,19 @@ def test_exact_lane_every_batch(make_sampler):
         assert total == 15 * 16_384 * t // 100
 
 
-@pytest.mark.parametrize("seq_len", [1024, 256])
-def test_piece_lanes_within_one_piece(make_sampler, seq_len):
-    """Scheduled tokens are at or above the target by less than one piece (the quota-debt rule); delivered tokens stay
-    within one piece of it on these shards (D6 measured up to 1.5 pieces cumulative on its own, so this is a guard)."""
+@pytest.mark.parametrize("seq_len", [1024, 64, 32])
+def test_piece_lanes_delivery_bounds(make_sampler, seq_len):
+    """With k piece lanes and pieces of L tokens, at every step: 0 <= taken - target < L, and
+    -(k-1) L < delivered - target < L (proof in bda.proxy.mixture)."""
     sampler = make_sampler(rows=16, seq_len=seq_len)
-    n, delivered = 16 * seq_len, Counter()
+    n, k, delivered = 16 * seq_len, len(PIECE_LANES), Counter()
     for t in range(1, 201):
         delivered.update(sampler.next_batch().lane_tokens)
         for lane in PIECE_LANES:
-            target = Fraction(str(B0[lane])) * n * t
-            assert 0 <= sampler.lanes[lane].taken - target < seq_len, (lane, t)
-            assert abs(delivered[lane] - target) < seq_len, (lane, t)
+            ls, target = sampler.lanes[lane], Fraction(str(B0[lane])) * n * t
+            assert ls.taken - delivered[lane] == sum(len(p.tokens) for p in ls.ready), (lane, t)
+            assert 0 <= ls.taken - target < seq_len, (lane, t)
+            assert -(k - 1) * seq_len < delivered[lane] - target < seq_len, (lane, t)
 
 
 def test_lane_shares_when_the_exact_lane_is_unnamed(make_sampler, mix):
@@ -190,6 +194,16 @@ def test_pack_weights_inside_a_lane(make_sampler, mix):
         count["en-a"] / (count["en-a"] + count["en-b"]), abs=0.02)
 
 
+def test_pack_shares_in_the_exact_lane(make_sampler, mix):
+    sampler = make_sampler(mix(packs={"indic": {"fineweb-2.hi": 1, "fineweb-2.bn": 3}}), rows=16, seq_len=1024)
+    got = Counter()
+    for _ in range(150):
+        batch = sampler.next_batch()
+        got.update(batch.pack_tokens)
+        assert batch.pack_tokens.get("fineweb-2.hi", 0) + batch.pack_tokens.get("fineweb-2.bn", 0) in (2457, 2458)
+    assert got["fineweb-2.bn"] / (got["fineweb-2.hi"] + got["fineweb-2.bn"]) == pytest.approx(0.75, abs=0.01)
+
+
 # ---------------------------------------------------------------------------------------------- determinism and order
 def test_same_seed_same_batches(make_sampler):
     a, b = make_sampler(seed=5), make_sampler(seed=5)
@@ -211,6 +225,31 @@ def test_without_replacement_within_epoch_then_new_epoch(shards):
     assert stream.cursor() == (0, len(docs)) and set(first) == docs
     second = ["".join(map(chr, stream.next_doc())) for _ in docs]
     assert stream.cursor() == (1, len(docs)) and set(second) == docs and second != first
+
+
+def test_first_wrap_of_a_pack_warns_once(shards):
+    infos = [s for s in shards if s.pack_id == "finemath"]
+    stream = PackStream("finemath", infos, seed=3, eos_id=open_shard(infos[0])[0][-1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for _ in range(stream.n_docs):
+            stream.next_doc()
+    with pytest.warns(RuntimeWarning, match="finemath.*epoch 1"):
+        stream.next_doc()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for _ in range(2 * stream.n_docs):  # past two more wraps
+            stream.next_doc()
+    assert stream.epoch == 3
+
+
+def test_summary_has_the_pack_epochs(make_sampler):
+    sampler = make_sampler(rows=16, seq_len=256)
+    assert sampler.summary()["pack_epochs"] == dict.fromkeys(PACKS, 0)
+    with pytest.warns(RuntimeWarning, match="documents repeat"):
+        batches = [sampler.next_batch() for _ in range(20)]
+    epochs = sampler.summary()["pack_epochs"]
+    assert epochs == batches[-1].pack_epochs and set(epochs) == set(PACKS) and max(epochs.values()) > 0
 
 
 def record_docs(sampler) -> dict[str, list[bytes]]:

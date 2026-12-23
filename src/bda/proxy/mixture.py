@@ -30,8 +30,13 @@ How a batch is made (rows x seq_len target tokens, e.g. 16 x 1,024 = 16,384):
 6. Inputs are the targets shifted right inside a segment; ``seg`` numbers the segments, and attention is allowed only
    inside one (and causal), so nothing crosses a document boundary.
 
-The tokens a lane has TAKEN are within one piece above its target at every step (rule 2). The tokens DELIVERED follow
-the target loosely, with no proven bound (D6 measured up to 1.5 pieces cumulative on its shards).
+**Bounds** at every step, with k >= 2 piece lanes (all but the exact one) and pieces of at most L tokens: a lane's
+tokens TAKEN are in [target, target + L), and its tokens DELIVERED in (target - (k-1) L, target + L). Proof: rule 2
+and delivered <= taken give the upper side; the piece lanes together deliver at least the sum of their targets (rule 3
+rounds the exact lane down) and each other lane is less than L over, so no lane is (k-1) L or more under.
+
+**Running out of a pool.** A pack that has handed out every document starts its next epoch, in a new order; the first
+time, it warns. ``summary()["pack_epochs"]`` and ``Batch.pack_epochs`` say where each pack is.
 
 **Cursors and state.** A pack cursor is (epoch, position): the next document the pack hands out. ``start_cursors`` lets
 a run of another mix (a branch) go on from where a parent run stopped. Documents already drawn but not yet in a batch
@@ -41,6 +46,7 @@ prefetched), and ``load_state_dict`` replays a new sampler to it.
 """
 import hashlib
 import math
+import warnings
 import zlib
 from collections import Counter, deque
 from collections.abc import Mapping, Sequence
@@ -116,6 +122,7 @@ class PackStream:
         if not any((np.diff(offsets) >= 2).any() for offsets in self.idx):
             raise ValueError(f"pack {pack_id}: no document of 2 or more tokens")
         self.tokens_served = 0
+        self._warned = False  # of its first wrap
         self.seek(0, 0)
 
     def seek(self, epoch: int, pos: int) -> None:
@@ -133,6 +140,10 @@ class PackStream:
         while True:
             if self.pos >= self.n_docs:
                 self.seek(self.epoch + 1, 0)
+                if not self._warned:
+                    self._warned = True
+                    warnings.warn(f"pack {self.pack_id}: all {self.n_docs} documents handed out; starting epoch "
+                                  f"{self.epoch}, so documents repeat", RuntimeWarning, stacklevel=2)
             g = int(self.perm[self.pos])
             self.pos += 1
             s = int(np.searchsorted(self.cum, g, side="right")) - 1
@@ -441,6 +452,7 @@ class MixtureSampler:
         return {"packs": {k: {"lane": p.shards[0].lane, "train_tokens": p.token_count, "docs": p.n_docs,
                               "epoch": p.epoch, "docs_into_epoch": p.pos, "tokens_served": p.tokens_served}
                           for k, p in self.packs.items()},
+                "pack_epochs": {k: p.epoch for k, p in self.packs.items()},
                 "lane_target": dict(self.mix.lanes),
                 "lane_tokens_taken": {lane: ls.taken for lane, ls in self.lanes.items()},
                 "lane_tokens_delivered": {lane: ls.delivered for lane, ls in self.lanes.items()},
