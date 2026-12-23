@@ -459,7 +459,7 @@ packs:
 
 - [ ] **Step 1: Write the failing tests** on synthetic shards written with `write_shard` and a tiny fixture tokenizer.
   - `test_exact_lane_every_batch`: with rows 16 × seq_len 1,024 and indic 0.15, each batch has 2,457 or 2,458 indic tokens, and the cumulative count equals the floor of `0.15 × 16,384 × t`.
-  - `test_piece_lanes_delivery_bounds`: over 200 steps at `seq_len` 1,024, 64 and 32, with k piece lanes (all but the exact one), every piece lane has `0 ≤ taken − target < seq_len` and `−(k−1) × seq_len < delivered − target < seq_len`. (Ruling R-M3-8: the first text, delivered within `seq_len` of the target, was a plan-text error; the sampler does not have that bound.)
+  - `test_piece_lanes_delivery_bounds`: over 200 steps at `seq_len` 1,024, 64 and 32, with k piece lanes (all but the exact one), every piece lane has `0 ≤ taken − target < seq_len` and `−(k−1) × seq_len < delivered − target < seq_len`. (The first text, delivered within `seq_len` of the target, was a plan-text error; the sampler does not have that bound.)
   - `test_same_seed_same_batches` / `test_other_seed_other_batches`.
   - `test_pack_order_independent_of_mix`: the same seed with two mixes gives the same document order inside each pack.
   - `test_start_cursors_continue_pack_order`: sampler A with B0, fast-forwarded 50 steps; sampler B with another mix and `start_cursors=A.pack_cursors()`. The next documents of each shared pack in B are the ones A would draw next.
