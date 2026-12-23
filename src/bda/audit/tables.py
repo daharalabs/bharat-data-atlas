@@ -43,9 +43,10 @@ def _source_tables(audits: dict, measured: dict) -> list[str]:
     quality, pii, older, outdated = [], [], [], []
     for source, entries in sorted(measured.items()):
         name = source
-        if any("older reader" in a.get("reader", "") for a in entries):
+        drawn = [lang for lang, a in audits[source]["languages"].items() if "older reader" in a.get("reader", "")]
+        if drawn:
             name = f"{source} †"
-            older.append(source)
+            older.append(f"{source} ({', '.join(drawn)})")
         langs = [lang for lang, a in audits[source]["languages"].items() if older_definitions(a)]
         if langs:
             name = f"{name} ‡"

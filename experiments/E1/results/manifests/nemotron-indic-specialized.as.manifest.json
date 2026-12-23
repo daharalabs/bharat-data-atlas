@@ -1,0 +1,29 @@
+{
+  "source_id": "nemotron-indic-specialized",
+  "hf_id": "nvidia/Nemotron-Pretraining-Indic-Specialized-v1",
+  "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+  "files": [
+    "data/as-Beng-IN/train-00331-of-01420.parquet",
+    "data/as-Beng-IN/train-00418-of-01420.parquet",
+    "data/as-Beng-IN/train-00584-of-01420.parquet",
+    "data/as-Beng-IN/train-00836-of-01420.parquet",
+    "data/as-Beng-IN/train-00895-of-01420.parquet",
+    "data/as-Beng-IN/train-00922-of-01420.parquet",
+    "data/as-Beng-IN/train-01156-of-01420.parquet",
+    "data/as-Beng-IN/train-01163-of-01420.parquet",
+    "data/as-Beng-IN/train-01250-of-01420.parquet",
+    "data/as-Beng-IN/train-01388-of-01420.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "as-Beng-IN",
+  "split": "train",
+  "lang": "as",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 2195,
+  "chars": 19999668,
+  "sha256": "eae292478f400011d43fc1d92109faab29e3851a72fbaea3cd290986b764cff7",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:45:44+00:00"
+}

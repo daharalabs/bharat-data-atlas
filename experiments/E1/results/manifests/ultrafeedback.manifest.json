@@ -1,0 +1,25 @@
+{
+  "source_id": "ultrafeedback",
+  "hf_id": "openbmb/UltraFeedback",
+  "revision": "40b436560ca83a8dba36114c22ab3c66e43f6d5e",
+  "files": [
+    "evol_instruct.jsonl",
+    "false_qa.jsonl",
+    "flan.jsonl",
+    "sharegpt.jsonl",
+    "truthful_qa.jsonl",
+    "ultrachat.jsonl"
+  ],
+  "reader": "datasets-5.2.0",
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 34697,
+  "chars": 19997932,
+  "sha256": "a50e23730cf64bc6110e74e17acba62968dc73ae828c5d418875554571a6331a",
+  "seed": 1234,
+  "created_utc": "2026-12-23T11:01:11+00:00"
+}

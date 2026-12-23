@@ -1,0 +1,20 @@
+{
+  "source_id": "hinglish-everyday",
+  "hf_id": "Abhishekcr448/Hinglish-Everyday-Conversations-1M",
+  "revision": "cf040b1b80857c6038eb73ddad441f0b435e02a6",
+  "files": [
+    "hinglish_conversations.csv"
+  ],
+  "reader": "datasets-5.2.0",
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 170369,
+  "chars": 19999963,
+  "sha256": "11e9b5f4d293d920e2a28b59f179a49fe540610d6a2549507f3e8d3398f3864b",
+  "seed": 1234,
+  "created_utc": "2026-12-23T11:01:53+00:00"
+}

@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (atlas, tokenizer), with the E1 source audits still partial; M3–M7 planned (see the board).
+Status: M0–M2 done (atlas, tokenizer), M3–M7 planned (see the board).
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -71,13 +71,14 @@ comes from xLAM. [E4 notes](experiments/E4/NOTES.md) · [decision](experiments/E
 
 *Fertility is still falling at the largest size tried; no size is marked, because none passes the rule.*
 
-### 4. The first source audits find what exact deduplication misses (partial)
+### 4. The source audits find what exact deduplication misses
 
-**Partial: 104 of 141 (source, language) pairs are audited, all under older audit definitions (marked ‡), and a resume
-is running.** In the sampled Gujarati Wikipedia, 53% of articles are near duplicates of an earlier one, against 0.2%
-exact duplicates. The translated Sangraha set has a lower type-token ratio than every human source compared in 11 of 12
-languages, and lower unigram entropy in 11 of 12 (the sources are not topic-matched, so genre is mixed in). Verbatim
-benchmark overlap is at most 0.21% of documents. [E1 notes](experiments/E1/NOTES.md) ·
+**138 of 141 (source, language) pairs are audited, from 30 of 32 sampleable sources (2.55B characters, at most 20M characters
+per pair); 3 failed and are listed in the notes.** In the sampled Gujarati Wikipedia, 53% of articles are near
+duplicates of an earlier one, against 0.2% exact duplicates. The translated Sangraha set has a lower type-token ratio
+than every human source compared in 11 of 12 languages, and lower unigram entropy in 11 of 12 (the sources are not
+topic-matched, so genre is mixed in). Verbatim benchmark overlap is highest in `kanoongpt-legal-documents`: 6 of 407
+documents (1.47%) share a 13-gram with MILU-1.5, not yet checked by hand. [E1 notes](experiments/E1/NOTES.md) ·
 [per-pair results](experiments/E1/results/summary.csv)
 
 <picture>
@@ -100,9 +101,9 @@ languages, and India-first.
 
 | Question | Where it is answered | Status |
 |---|---|---|
-| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value; [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas in progress; the rest planned |
-| 2. Cleaning | [E1](experiments/E1/NOTES.md) duplicates and PII; [E5](https://github.com/daharalabs/bharat-data-atlas/issues/6) filter bias; [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8) cleaning choices | Audits in progress; the rest planned |
-| 3. Testing | [E1](experiments/E1/NOTES.md) benchmark overlap; [E8](https://github.com/daharalabs/bharat-data-atlas/issues/9) India Perspective Index; E12 capability scorecard ([spec](docs/specs/2026-12-22-bharat-data-atlas-design.md)) | Overlap in progress; the rest planned |
+| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value; [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas measured (138 of 141 pairs); the rest planned |
+| 2. Cleaning | [E1](experiments/E1/NOTES.md) duplicates and PII; [E5](https://github.com/daharalabs/bharat-data-atlas/issues/6) filter bias; [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8) cleaning choices | Audits measured; the rest planned |
+| 3. Testing | [E1](experiments/E1/NOTES.md) benchmark overlap; [E8](https://github.com/daharalabs/bharat-data-atlas/issues/9) India Perspective Index; E12 capability scorecard ([spec](docs/specs/2026-12-22-bharat-data-atlas-design.md)) | Overlap measured; the rest planned |
 | 4. Fertility per language and domain, and vocabulary size | [E2](experiments/E2/NOTES.md), [E3](experiments/E3/NOTES.md), [E4](experiments/E4/NOTES.md) (targets per language and domain) | Fertility measured; vocabulary size open (finding 3) |
 
 ## How it works
@@ -158,7 +159,7 @@ There is no lockfile, so a new install may resolve newer packages. The versions 
 | Run | What it does | Needs |
 |---|---|---|
 | `bash experiments/E0/run_mac.sh` | proxy-model throughput | Apple MPS and `caffeinate` (macOS); random data |
-| `bash experiments/E1/run.sh` | source audits, cards, atlas map | network (Hugging Face, FLORES); about 15 GB of download |
+| `bash experiments/E1/run.sh` | source audits, cards, atlas map | network (Hugging Face, FLORES); about 35 GB of download (measured over two runs, including failed Sansad attempts) |
 | `bash experiments/E2/run.sh` | fertility and parity on FLORES-200 | network (FLORES, tokenizers) |
 | `bash experiments/E3/run.sh` | fertility by domain | network; xLAM terms accepted, `HF_TOKEN` set |
 | `bash experiments/E4/run.sh` | tokenizer training and vocabulary sweep | E2 and E3 run first; network; xLAM terms and `HF_TOKEN`; about 25 GB of memory and of free disk |

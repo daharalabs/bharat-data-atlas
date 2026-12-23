@@ -1,0 +1,24 @@
+{
+  "source_id": "lok-sabha-qa",
+  "hf_id": "opensansad/lok-sabha-qa",
+  "revision": "3726236b9f85858fbee625fe3eb9383f78270ade",
+  "files": [
+    "data/train-00000-of-00005.parquet",
+    "data/train-00001-of-00005.parquet",
+    "data/train-00002-of-00005.parquet",
+    "data/train-00003-of-00005.parquet",
+    "data/train-00004-of-00005.parquet"
+  ],
+  "reader": "parquet-rows/1",
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 2405,
+  "chars": 19996092,
+  "sha256": "cedcdab3455d998393b3f3f1e4b9a1eb7e75b3b2900c1e98dd7ae9ac73f80a15",
+  "seed": 1234,
+  "created_utc": "2026-12-23T10:52:38+00:00"
+}

@@ -24,8 +24,6 @@ Setup: E1 audit (tag: measured). Data: at most 20M characters per language from 
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | en | 3943 | 19997878 | 5072 | 0.99978 | 0 | 0 | aadhaar: 0, pan: 0, mobile: 2.53614, email: 26.1222 | aadhaar: 0, pan: 0, mobile: 0.500053, email: 5.15055 | 0 | 0 | none | 0.13832 | 10.595 | 100000 | 19997878 |
 
-| lang | manifest_sha256 | revision | sample_date | max_chars |
-|---|---|---|---|---|
-| en | 80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289 | 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9 | 2026-12-22 | 20000000 |
-
-Older definitions (en): these values were measured before the current audit version. Aadhaar counts allow any first digit, and the type-token and entropy window stopped on whitespace tokens (94,140 to 100,000 words).
+| lang | manifest_sha256 | revision | sample_date | max_chars | audit_version |
+|---|---|---|---|---|---|
+| en | 80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289 | 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9 | 2026-12-22 | 20000000 | 2 |
