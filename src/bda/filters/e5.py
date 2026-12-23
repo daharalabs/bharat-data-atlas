@@ -2,6 +2,7 @@
 
 ``python -m bda.filters.e5 draw --config experiments/E5/slices.yaml --out data/E5 [--smoke]``
 ``python -m bda.filters.e5 score --config experiments/E5/slices.yaml --slices data/E5/slices --out data/E5/results``
+``python -m bda.filters.e5 tables --results data/E5/results`` (the aggregate files again, from the saved scores)
 
 **Slices** are read from parquet column by column: the files are put in an order set by the seed, rows are taken in turn
 from up to ``interleave`` of them, and they pass through a shuffle buffer. It is deterministic, not uniform over the
@@ -37,6 +38,7 @@ import platform
 import random
 import subprocess
 import time
+import unicodedata
 import warnings
 from collections import Counter
 from collections.abc import Iterator
@@ -147,12 +149,17 @@ def source_filtering(slice_name: str) -> str:
     return "pre-filtered" if group in PREFILTERED else "raw"
 
 
-def column_label(filter_name: str, variant: str) -> str:
-    """What a (filter, variant) column of the retention table is."""
+def _per_language(filter_name: str, variant: str, lang: str) -> bool:
+    """Whether a row's classifier threshold is its language's own; English and romanized rows keep the default."""
+    return (filter_name, variant) == ("edu", "script-aware") and lang in LANG_SCRIPT
+
+
+def column_label(filter_name: str, variant: str, lang: str) -> str:
+    """What the retention of ``lang`` under (filter, variant) was measured with."""
     if filter_name == "edu":
-        return (
-            f"FineWeb-Edu int_score>={KEEP_INT_SCORE}" if variant == "english-original" else "per-language thresholds"
-        )
+        if _per_language(filter_name, variant, lang):
+            return "per-language thresholds"
+        return f"FineWeb-Edu int_score>={KEEP_INT_SCORE}"
     if variant == "english-original":
         return "datatrove 0.11.0, FineWeb C4 arguments" if filter_name == "c4_fineweb" else "datatrove 0.11.0 defaults"
     return "ours, English profile" if variant == "english-ours" else "ours, script-aware profile"
@@ -235,7 +242,9 @@ def _stream(
 
 
 def _nfc(value: str | None) -> str:
-    return normalise(value or "")
+    """NFC and nothing else, as in our pipeline. ``bda.audit.text.normalise`` also lower-cases, which would change what
+    the case-sensitive stop-word rule sees."""
+    return unicodedata.normalize("NFC", value or "")
 
 
 def _text_hash(text: str) -> str:
@@ -431,6 +440,8 @@ def _draw_english(cfg: dict, out: Path) -> dict[str, Path]:
     names = [*SPARE, *(f"{name}_spare" for name in SPARE)]
     if (out / "manifests" / "spare_ids.json").exists() and (done := _drawn(out, dict.fromkeys(names, settings))):
         return done
+    # written last: a redraw that dies half way must not leave the ids of the spares it replaces
+    (out / "manifests" / "spare_ids.json").unlink(missing_ok=True)
     files, prefix = _files(block)
     stats, seen, taken = Counter(), set(), {name: [] for name in SPARE}
     rows = _stream(
@@ -685,7 +696,9 @@ def retention_table(scores: pd.DataFrame) -> pd.DataFrame:
     table["retention"] = table["kept"] / table["n_docs"]
     table["chars_retention"] = table.pop("chars_kept") / table.pop("chars")
     table["ci_low"], table["ci_high"] = _wilson(table["kept"].to_numpy(), table["n_docs"].to_numpy())
-    table["label"] = [column_label(f, v) for f, v in zip(table["filter"], table["variant"], strict=True)]
+    table["label"] = [
+        column_label(f, v, lang) for f, v, lang in zip(table["filter"], table["variant"], table["lang"], strict=True)
+    ]
     table["source_filtering"] = [source_filtering(name) for name in table["slice"]]
     return table
 
@@ -699,7 +712,9 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
       half B. As an extra comparison, ``en_indian`` and ``en_parliament`` against PIB English.
 
     ``result`` is True or False only where ``decidable``; else it is "not decidable" (see the module's note).
-    ``threshold_basis`` is "per-language thresholds" for the script-aware classifier, "same threshold" otherwise.
+    ``confounded`` marks a comparison of pre-filtered text with raw text.
+    ``threshold_basis`` is "per-language thresholds" for the script-aware classifier on an Indic language, "same
+    threshold" otherwise (its English and romanized rows keep the default).
     """
     rows = []
 
@@ -714,17 +729,19 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
                 "rule": rule,
                 "filter": key[0],
                 "variant": key[1],
-                "label": column_label(*key),
+                "label": column_label(*key, lang),
                 "slice": slice_name,
                 "lang": lang,
                 "source_filtering": source_filtering(slice_name),
                 "n_docs": int(n_docs),
                 "retention": round(float(retention), 6),
                 "reference": reference_name,
+                "reference_source_filtering": source_filtering(reference_name),
+                "confounded": source_filtering(slice_name) != source_filtering(reference_name),
                 "reference_n": int(reference_n),
                 "reference_retention": round(float(reference_retention), 6),
                 "ratio": round(float(retention / reference_retention), 6) if reference_retention else None,
-                "threshold_basis": "per-language thresholds" if key == ("edu", "script-aware") else "same threshold",
+                "threshold_basis": "per-language thresholds" if _per_language(*key, lang) else "same threshold",
                 "decidable": bool(decidable),
                 "result": bool(check(retention, reference_retention)) if decidable else "not decidable",
             }
@@ -760,6 +777,35 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
                     by_slice[english],
                 )
     return rows
+
+
+def failed_rules(scores: pd.DataFrame) -> pd.DataFrame:
+    """The first failing rule of the dropped documents: per slice, filter and variant, how many and what share of the
+    slice's documents. Most frequent first."""
+    keys = ["slice", "lang", "filter", "variant"]
+    n_docs = scores.groupby(keys, sort=False).size().rename("n_docs")
+    dropped = scores[~scores["kept"].astype(bool)].groupby([*keys, "failed"], sort=False).size().rename("n_failed")
+    table = dropped.reset_index().join(n_docs, on=keys)
+    table["share_of_docs"] = table["n_failed"] / table["n_docs"]
+    table["source_filtering"] = [source_filtering(name) for name in table["slice"]]
+    return table.sort_values([*keys, "n_failed"], ascending=[True, True, True, True, False], ignore_index=True)
+
+
+def summary_line(rows: list[dict]) -> str:
+    """Material-bias rows before and after the script-aware fix, over the (filter, slice) pairs that can be decided both
+    ways: a pair with no script-aware row (an uncalibrated language) counts on neither side."""
+    results = {
+        (row["filter"], row["slice"], row["variant"]): row["result"]
+        for row in rows
+        if row["rule"] == "material_bias" and row["result"] != "not decidable"
+    }
+    pairs = {(f, name) for f, name, variant in results if variant == "script-aware"}
+    pairs &= {(f, name) for f, name, variant in results if variant == "english-original"}
+    before, after = (sum(results[*pair, variant] for pair in pairs) for variant in ("english-original", "script-aware"))
+    return (
+        f"material bias, over the {len(pairs)} (filter, slice) pairs decidable both ways: "
+        f"{before} before the script-aware fix, {after} after"
+    )
 
 
 # ---------------------------------------------------------------------------------------------------------------- runs
@@ -805,6 +851,34 @@ def _code_commit() -> str:
     if not commit:
         return "unknown"
     return f"{commit}-dirty" if _output([*git, "status", "--porcelain", "--untracked-files=no"]) else commit
+
+
+def write_aggregates(rows: pd.DataFrame, thresholds: dict[str, dict], out: Path) -> tuple[pd.DataFrame, list[dict]]:
+    """Write the retention tables, the failed rules and ``decision.json`` from the per-document ``rows`` and the
+    calibration; return the retention of every slice and the decision rows."""
+    table = retention_table(rows)
+    half_b = retention_table(rows[(rows["half"] == "B") & rows["slice"].str.startswith("pralekha.")])
+    for name, frame in (("retention", table), ("retention_half_b", half_b), ("failed_rules", failed_rules(rows))):
+        frame.assign(tag="measured").to_csv(out / f"{name}.csv", index=False, float_format="%.6f")
+    decisions = decide(table, half_b)
+    _write_json(
+        out / "decision.json",
+        {
+            "tag": "measured",
+            "rules": {
+                "material_bias": "retention 15 points or more below en_global, same filter and variant (issue #6); "
+                "decidable only if en_global retention is at least 15%",
+                "recipe_acceptable": "retention within 5 points of the English reference, at matched quality "
+                "(spec, E5); decidable only if the reference retention is above 5%",
+                "calibration": f"{CALIBRATION_MIN_PAIRS} half-A pairs and {CALIBRATION_MIN_PASSES} English passes, "
+                "else no per-language threshold",
+            },
+            "uncalibrated": [lang for lang, entry in thresholds.items() if entry["status"] != "calibrated"],
+            "not_covered": list(NOT_COVERED),
+            "rows": decisions,
+        },
+    )
+    return table, decisions
 
 
 def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int = 32) -> None:
@@ -853,10 +927,7 @@ def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int
     calibrated = {lang: entry["threshold"] for lang, entry in thresholds.items() if entry["status"] == "calibrated"}
     rows = pd.concat([heuristics, edu_rows(docs, scores, calibrated)], ignore_index=True)
     rows.to_parquet(out / "scores.parquet")
-    table = retention_table(rows)
-    half_b = retention_table(rows[(rows["half"] == "B") & rows["slice"].str.startswith("pralekha.")])
-    table.to_csv(out / "retention.csv", index=False, float_format="%.6f")
-    half_b.to_csv(out / "retention_half_b.csv", index=False, float_format="%.6f")
+    table, decisions = write_aggregates(rows, thresholds, out)
     setup = {
         "tag": "measured",
         "date": datetime.now(UTC).date().isoformat(),
@@ -875,23 +946,7 @@ def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int
         "seconds": seconds,
     }
     _write_json(out / "setup.json", setup)
-    _write_json(
-        out / "decision.json",
-        {
-            "tag": "measured",
-            "rules": {
-                "material_bias": "retention 15 points or more below en_global, same filter and variant (issue #6); "
-                "decidable only if en_global retention is at least 15%",
-                "recipe_acceptable": "retention within 5 points of the English reference, at matched quality "
-                "(spec, E5); decidable only if the reference retention is above 5%",
-                "calibration": f"{CALIBRATION_MIN_PAIRS} half-A pairs and {CALIBRATION_MIN_PASSES} English passes, "
-                "else no per-language threshold",
-            },
-            "uncalibrated": [lang for lang, entry in thresholds.items() if entry["status"] != "calibrated"],
-            "not_covered": list(NOT_COVERED),
-            "rows": decide(table, half_b),
-        },
-    )
+    print(summary_line(decisions))
     print(f"{len(docs):,} documents, {len(table)} retention rows -> {out}", flush=True)
 
 
@@ -908,7 +963,14 @@ def main(argv: list[str] | None = None) -> None:
     run.add_argument("--out", type=Path, required=True)
     run.add_argument("--device", default="mps")
     run.add_argument("--batch", type=int, default=32)
+    again = commands.add_parser("tables", help="rewrite the aggregate files from scores.parquet and thresholds.json")
+    again.add_argument("--results", type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == "tables":
+        thresholds = json.loads((args.results / "thresholds.json").read_text(encoding="utf-8"))
+        _, decisions = write_aggregates(pd.read_parquet(args.results / "scores.parquet"), thresholds, args.results)
+        print(summary_line(decisions))
+        return
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     smoke = cfg.pop("smoke", {})
     if args.command == "score":

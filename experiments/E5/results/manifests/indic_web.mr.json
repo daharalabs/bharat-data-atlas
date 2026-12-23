@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.mr",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/mar_Deva/test/000_00000.parquet"
+  ],
+  "bytes_read": 22964546,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 5026297,
+  "sha256": "c36c236f19c61d704a6e8badc9dc432f4c0d1fffd2be9ba7467dbb89004818fe",
+  "created_utc": "2026-12-23T15:39:44+00:00"
+}

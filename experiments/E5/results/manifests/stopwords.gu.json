@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.gu",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/guj_Gujr/test/000_00000.parquet"
+  ],
+  "bytes_read": 21211728,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 4590802,
+  "sha256": "01341e189c507b29ca215b2c796f60f527e68e9473166ae695ce65a8bce82368",
+  "created_utc": "2026-12-23T15:40:18+00:00"
+}

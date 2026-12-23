@@ -1,0 +1,22 @@
+{
+  "slice": "stopwords.ta",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/tam_Taml/test/000_00000.parquet"
+  ],
+  "bytes_read": 25638430,
+  "rows_scanned": 14000,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "after": 2000,
+  "split_of_stop_words": "test, documents in no scored slice",
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 5979046,
+  "sha256": "a7ff3ee9b69852bfdc636e25e67bc43e1b423fbcf58744a70d4f9e36cc646581",
+  "created_utc": "2026-12-23T15:40:08+00:00"
+}

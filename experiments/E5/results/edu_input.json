@@ -1,0 +1,156 @@
+{
+  "by_slice": {
+    "en_global": {
+      "unk_token_share": 7.803986970232126e-05,
+      "docs_truncated_share": 0.381
+    },
+    "en_indian": {
+      "unk_token_share": 0.00019939308024069204,
+      "docs_truncated_share": 0.3945
+    },
+    "en_parliament": {
+      "unk_token_share": 0.00029928773824595853,
+      "docs_truncated_share": 0.6925
+    },
+    "hinglish": {
+      "unk_token_share": 4.95687518588282e-05,
+      "docs_truncated_share": 0.0
+    },
+    "indic_web.as": {
+      "unk_token_share": 0.21086741269198567,
+      "docs_truncated_share": 0.4725
+    },
+    "indic_web.bn": {
+      "unk_token_share": 0.02205087013652971,
+      "docs_truncated_share": 0.9085
+    },
+    "indic_web.gu": {
+      "unk_token_share": 0.8516557394605014,
+      "docs_truncated_share": 0.2435
+    },
+    "indic_web.hi": {
+      "unk_token_share": 0.03938809975238036,
+      "docs_truncated_share": 0.8425
+    },
+    "indic_web.kn": {
+      "unk_token_share": 0.7987021441604979,
+      "docs_truncated_share": 0.1385
+    },
+    "indic_web.ml": {
+      "unk_token_share": 0.801850754997076,
+      "docs_truncated_share": 0.181
+    },
+    "indic_web.mr": {
+      "unk_token_share": 0.03837635086254587,
+      "docs_truncated_share": 0.877
+    },
+    "indic_web.or": {
+      "unk_token_share": 0.862827580427242,
+      "docs_truncated_share": 0.085
+    },
+    "indic_web.pa": {
+      "unk_token_share": 0.8588524337242779,
+      "docs_truncated_share": 0.2615
+    },
+    "indic_web.ta": {
+      "unk_token_share": 0.19990616420106347,
+      "docs_truncated_share": 0.5555
+    },
+    "indic_web.te": {
+      "unk_token_share": 0.7831978966425918,
+      "docs_truncated_share": 0.2765
+    },
+    "indic_web.ur": {
+      "unk_token_share": 0.01622611429349959,
+      "docs_truncated_share": 0.855
+    },
+    "pralekha.bn": {
+      "unk_token_share": 0.02911584463108971,
+      "docs_truncated_share": 0.843
+    },
+    "pralekha.en.bn": {
+      "unk_token_share": 0.00041018952859757255,
+      "docs_truncated_share": 0.464
+    },
+    "pralekha.en.gu": {
+      "unk_token_share": 0.00041124517766071434,
+      "docs_truncated_share": 0.441
+    },
+    "pralekha.en.hi": {
+      "unk_token_share": 0.00026705417590930743,
+      "docs_truncated_share": 0.557
+    },
+    "pralekha.en.kn": {
+      "unk_token_share": 0.0001659683299776895,
+      "docs_truncated_share": 0.458
+    },
+    "pralekha.en.ml": {
+      "unk_token_share": 0.00040992652855295934,
+      "docs_truncated_share": 0.402
+    },
+    "pralekha.en.mr": {
+      "unk_token_share": 0.00010422518741468151,
+      "docs_truncated_share": 0.499
+    },
+    "pralekha.en.or": {
+      "unk_token_share": 0.0006802551095488382,
+      "docs_truncated_share": 0.446
+    },
+    "pralekha.en.pa": {
+      "unk_token_share": 0.0003954497599055029,
+      "docs_truncated_share": 0.48
+    },
+    "pralekha.en.ta": {
+      "unk_token_share": 0.00016261715533552048,
+      "docs_truncated_share": 0.463
+    },
+    "pralekha.en.te": {
+      "unk_token_share": 0.00022588206948132456,
+      "docs_truncated_share": 0.509
+    },
+    "pralekha.en.ur": {
+      "unk_token_share": 0.0001320354735305552,
+      "docs_truncated_share": 0.519
+    },
+    "pralekha.gu": {
+      "unk_token_share": 0.7578399204792358,
+      "docs_truncated_share": 0.386
+    },
+    "pralekha.hi": {
+      "unk_token_share": 0.03503916980364228,
+      "docs_truncated_share": 0.895
+    },
+    "pralekha.kn": {
+      "unk_token_share": 0.799699244382581,
+      "docs_truncated_share": 0.323
+    },
+    "pralekha.ml": {
+      "unk_token_share": 0.7255109907193267,
+      "docs_truncated_share": 0.158
+    },
+    "pralekha.mr": {
+      "unk_token_share": 0.027758499620237357,
+      "docs_truncated_share": 0.826
+    },
+    "pralekha.or": {
+      "unk_token_share": 0.8486390830088449,
+      "docs_truncated_share": 0.313
+    },
+    "pralekha.pa": {
+      "unk_token_share": 0.8227948976552416,
+      "docs_truncated_share": 0.457
+    },
+    "pralekha.ta": {
+      "unk_token_share": 0.19360618634477555,
+      "docs_truncated_share": 0.478
+    },
+    "pralekha.te": {
+      "unk_token_share": 0.7680131666329801,
+      "docs_truncated_share": 0.32
+    },
+    "pralekha.ur": {
+      "unk_token_share": 0.015750955238540133,
+      "docs_truncated_share": 0.933
+    }
+  }
+}

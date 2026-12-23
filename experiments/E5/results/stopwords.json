@@ -1,0 +1,184 @@
+{
+  "en": {
+    "words": [
+      "and",
+      "be",
+      "have",
+      "of",
+      "that",
+      "the",
+      "to",
+      "with"
+    ],
+    "source": "the English list of datatrove 0.11.0 (gopher_quality_filter.py:10), derived from no slice",
+    "docs": null
+  },
+  "as": {
+    "words": [
+      "আৰু",
+      "এই",
+      "কৰি",
+      "কৰা",
+      "পৰা",
+      "বাবে",
+      "হয়",
+      "কৰে"
+    ],
+    "source": "the 8 most frequent words of stopwords.as: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "bn": {
+    "words": [
+      "ও",
+      "করে",
+      "না",
+      "এই",
+      "থেকে",
+      "এবং",
+      "হয়",
+      "করা"
+    ],
+    "source": "the 8 most frequent words of stopwords.bn: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "gu": {
+    "words": [
+      "છે",
+      "અને",
+      "આ",
+      "કે",
+      "પણ",
+      "માટે",
+      "જ",
+      "એક"
+    ],
+    "source": "the 8 most frequent words of stopwords.gu: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "hi": {
+    "words": [
+      "के",
+      "है",
+      "में",
+      "की",
+      "को",
+      "से",
+      "और",
+      "का"
+    ],
+    "source": "the 8 most frequent words of stopwords.hi: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "kn": {
+    "words": [
+      "ಮತ್ತು",
+      "ಈ",
+      "ಎಂದು",
+      "ಹಾಗೂ",
+      "ಅವರು",
+      "ಒಂದು",
+      "ಅವರ",
+      "ಆದರೆ"
+    ],
+    "source": "the 8 most frequent words of stopwords.kn: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "ml": {
+    "words": [
+      "ഒരു",
+      "ഈ",
+      "എന്ന",
+      "തന്നെ",
+      "ആ",
+      "പറഞ്ഞു",
+      "നിന്ന്",
+      "എന്ന്"
+    ],
+    "source": "the 8 most frequent words of stopwords.ml: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "mr": {
+    "words": [
+      "आहे",
+      "आणि",
+      "या",
+      "नाही",
+      "हे",
+      "आहेत",
+      "व",
+      "तर"
+    ],
+    "source": "the 8 most frequent words of stopwords.mr: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "or": {
+    "words": [
+      "ଓ",
+      "ଏହି",
+      "ପାଇଁ",
+      "ଏବଂ",
+      "ସେ",
+      "ଏକ",
+      "ମଧ୍ୟ",
+      "କରି"
+    ],
+    "source": "the 8 most frequent words of stopwords.or: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "pa": {
+    "words": [
+      "ਹੈ",
+      "ਦੇ",
+      "ਨੂੰ",
+      "ਦੀ",
+      "ਅਤੇ",
+      "ਦਾ",
+      "ਤੇ",
+      "ਨੇ"
+    ],
+    "source": "the 8 most frequent words of stopwords.pa: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "ta": {
+    "words": [
+      "ஒரு",
+      "என்று",
+      "இந்த",
+      "மற்றும்",
+      "வேண்டும்",
+      "என",
+      "அந்த",
+      "அவர்"
+    ],
+    "source": "the 8 most frequent words of stopwords.ta: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "te": {
+    "words": [
+      "ఈ",
+      "మరియు",
+      "కూడా",
+      "ఆ",
+      "లో",
+      "ఒక",
+      "అని",
+      "మీ"
+    ],
+    "source": "the 8 most frequent words of stopwords.te: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  },
+  "ur": {
+    "words": [
+      "کے",
+      "کی",
+      "میں",
+      "ہے",
+      "اور",
+      "سے",
+      "کو",
+      "کا"
+    ],
+    "source": "the 8 most frequent words of stopwords.ur: FineWeb-2 documents in no scored slice (see its manifest)",
+    "docs": 2000
+  }
+}

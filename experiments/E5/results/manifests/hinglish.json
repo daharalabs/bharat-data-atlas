@@ -1,0 +1,17 @@
+{
+  "slice": "hinglish",
+  "source_filtering": "raw",
+  "sample": "hinglish-everyday.parquet",
+  "sample_sha256": "11e9b5f4d293d920e2a28b59f179a49fe540610d6a2549507f3e8d3398f3864b",
+  "hf_id": "Abhishekcr448/Hinglish-Everyday-Conversations-1M",
+  "revision": "cf040b1b80857c6038eb73ddad441f0b435e02a6",
+  "config": "default",
+  "split": "train",
+  "seed": 1234,
+  "eligible": 168780,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 238405,
+  "sha256": "37c378207b23907576792208325bf1d235f8e154071c03e1428e6cf0c6af14be",
+  "created_utc": "2026-12-23T15:47:16+00:00"
+}

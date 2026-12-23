@@ -1,0 +1,18 @@
+{
+  "slice": "en_parliament",
+  "source_filtering": "raw",
+  "sample": "lok-sabha-qa.parquet",
+  "sample_sha256": "cedcdab3455d998393b3f3f1e4b9a1eb7e75b3b2900c1e98dd7ae9ac73f80a15",
+  "hf_id": "opensansad/lok-sabha-qa",
+  "revision": "3726236b9f85858fbee625fe3eb9383f78270ade",
+  "config": "default",
+  "split": "train",
+  "min_latin": 0.9,
+  "seed": 1234,
+  "eligible": 2397,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 16340089,
+  "sha256": "aee7da9dd3c154409ffbfaa8c96326113336d1ca304ce780847c821efc022cf6",
+  "created_utc": "2026-12-23T15:47:16+00:00"
+}

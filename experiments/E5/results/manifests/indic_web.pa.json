@@ -1,0 +1,20 @@
+{
+  "slice": "indic_web.pa",
+  "source_filtering": "pre-filtered",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/pan_Guru/test/000_00000.parquet"
+  ],
+  "bytes_read": 15927071,
+  "rows_scanned": 9653,
+  "seed": 1234,
+  "buffer": 10000,
+  "interleave": 4,
+  "wanted": 2000,
+  "short_by": 0,
+  "rows": 2000,
+  "chars": 5803598,
+  "sha256": "18b50842444ded095ad9de4ea31f72b7770f23f9ef7abda12fe6994061c29405",
+  "created_utc": "2026-12-23T15:41:10+00:00"
+}
