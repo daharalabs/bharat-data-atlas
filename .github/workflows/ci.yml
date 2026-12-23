@@ -21,3 +21,4 @@ jobs:
       - run: pip install -e '.[dev,filters]'
       - run: ruff check .
       - run: pytest -q -m "not net and not slow"
+      - run: python -m bda.proxy.check_study experiments

@@ -1129,13 +1129,13 @@
       "bytes": 1140408,
       "manifest_sha256": "64924f58e47a81c3c81f79c7f3f731cdcacd04d296346595713501d38f304d98",
       "path": "shards/eval/india_knowledge",
-      "licence": "CC-BY-SA-3.0",
+      "licence": "CC-BY-SA-4.0",
       "research_only": false,
       "status": "amber",
       "sources": [
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
@@ -1146,7 +1146,7 @@
         },
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
@@ -1157,7 +1157,7 @@
         },
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
@@ -1168,7 +1168,7 @@
         },
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
@@ -1179,7 +1179,7 @@
         },
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
@@ -1190,7 +1190,7 @@
         },
         {
           "source": "wikipedia",
-          "licence": "CC-BY-SA-3.0",
+          "licence": "CC-BY-SA-4.0",
           "research_only": false,
           "status": "amber",
           "hf_id": "wikimedia/wikipedia",
