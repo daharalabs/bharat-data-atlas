@@ -76,7 +76,7 @@ math are the change in tokens per unit against E4.
 
 ![Parity by language under each merge budget](../../figures/e4b_parity_light.svg)
 
-**Bucketing alone leaves the numbers within 0.01 at 262,144, and only there.** S0 has E4's own allocation, and differs
+**Bucketing alone leaves the numbers within 0.01 at 262,144, but not at 65,536 (the two sizes measured).** S0 has E4's own allocation, and differs
 from E4 by at most 0.0027 in any language's parity or fertility. At 65,536 it does not: S0's fertility differs from
 E4's cut by more than 0.01 in English, bn, mr, te, ta, gu, ur, kn, or, ml and as (all but hi and pa; see "The 64K proxy
 tokenizer").
