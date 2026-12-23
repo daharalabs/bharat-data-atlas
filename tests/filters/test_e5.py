@@ -1,6 +1,7 @@
 """E5: slices, retention, calibration and the frozen rules. Fixture text is written here, never from a dataset."""
 
 import json
+import warnings
 
 import numpy as np
 import pandas as pd
@@ -8,6 +9,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
+from bda.filters import e5
 from bda.filters.e5 import (
     calibrate,
     calibrate_thresholds,
@@ -17,6 +19,7 @@ from bda.filters.e5 import (
     half_of,
     heuristic_rows,
     india_host,
+    load_slices,
     material_bias,
     pair_id,
     recipe_acceptable,
@@ -294,14 +297,31 @@ def test_edu_rows_use_the_default_rule_and_the_calibrated_thresholds():
     assert kept.loc[("d3", "script-aware"), "threshold"] == "int_score>=3"
 
 
-def test_calibrate_uses_half_a_of_each_language():
+def _pralekha(n_pairs, en_passes):
+    """``n_pairs`` half-A pairs, ``en_passes`` of whose English sides pass the default rule, plus two half-B pairs."""
     rows, scores = [], []
-    for i, (half, hi, en) in enumerate([("A", 1.0, 3.0), ("A", 2.0, 0.0), ("B", 9.0, 5.0), ("B", 9.0, 5.0)]):
+    for i in range(n_pairs + 2):
+        half = "A" if i < n_pairs else "B"
         rows.append((f"h{i}", "x", "pralekha.hi", "hi", "government", f"p{i}", half))
         rows.append((f"e{i}", "x", "pralekha.en.hi", "en", "government", f"p{i}", half))
-        scores += [hi, en]
-    result = calibrate(_docs(rows), np.array(scores, dtype=np.float32))
-    assert result == {"hi": {"threshold": 2.0, "en_retention_half_a": 0.5, "pairs_half_a": 2}}
+        indic = i / n_pairs if half == "A" else 9.0
+        english = (3.0 if i < en_passes else 0.0) if half == "A" else 5.0
+        scores += [indic, english]
+    return _docs(rows), np.array(scores, dtype=np.float32)
+
+
+def test_calibrate_uses_half_a_of_each_language():
+    docs, scores = _pralekha(200, 20)
+    ((lang, entry),) = calibrate(docs, scores).items()
+    assert lang == "hi" and entry["status"] == "calibrated" and (entry["n"], entry["en_passes"]) == (200, 20)
+    assert entry["en_retention_half_a"] == 0.1
+    assert entry["threshold"] == float(np.float32(180 / 200))  # keeps 20 of the 200 half-A Indic scores
+
+
+@pytest.mark.parametrize(("n", "k"), [(6, 1), (199, 100), (500, 19), (500, 0)])
+def test_calibrate_refuses_too_few_pairs_or_english_passes(n, k):
+    docs, scores = _pralekha(n, k)
+    assert calibrate(docs, scores) == {"hi": {"status": "uncalibrated", "n": n, "en_passes": k, "threshold": None}}
 
 
 def _scores(slice_name, lang, kept, chars_kept=None, variant="english-original"):
@@ -326,7 +346,7 @@ def test_retention_table_counts_documents_and_characters():
     table = retention_table(_scores("indic_web.hi", "hi", [True] * 8 + [False] * 2, [50] * 8 + [0] * 2))
     assert list(table.columns) == [
         "slice", "lang", "register", "filter", "variant", "threshold", "n_docs", "kept", "retention",
-        "chars_retention", "ci_low", "ci_high",
+        "chars_retention", "ci_low", "ci_high", "label", "source_filtering",
     ]  # fmt: skip
     (row,) = table.to_dict("records")
     assert (row["n_docs"], row["kept"], row["retention"], row["chars_retention"]) == (10, 8, 0.8, 0.4)
@@ -360,3 +380,164 @@ def test_decide_applies_both_rules():
     assert rows["recipe_acceptable", "pralekha.hi", "pralekha.en.hi (half B)"]["result"] is True
     assert rows["recipe_acceptable", "en_indian", "pralekha.en"]["result"] is False  # the extra comparison
     assert ("recipe_acceptable", "indic_web.hi", "en_global") not in rows  # not matched in quality
+
+
+def test_retention_table_labels_the_columns_and_the_source_filtering():
+    def one(slice_name, filter_name, variant):
+        scores = _scores(slice_name, "en", [True], variant=variant).assign(filter=filter_name)
+        (row,) = retention_table(scores).to_dict("records")
+        return row["label"], row["source_filtering"]
+
+    assert one("en_global", "gopher_quality", "english-original") == ("datatrove 0.11.0 defaults", "pre-filtered")
+    assert one("en_indian", "c4_default", "english-original") == ("datatrove 0.11.0 defaults", "pre-filtered")
+    assert one("indic_web.hi", "c4_fineweb", "english-original")[0] == "datatrove 0.11.0, FineWeb C4 arguments"
+    assert one("pralekha.en.hi", "edu", "english-original") == ("FineWeb-Edu int_score>=3", "raw")
+    assert one("en_parliament", "edu", "script-aware") == ("per-language thresholds", "raw")
+    assert one("hinglish", "gopher_quality", "script-aware") == ("ours, script-aware profile", "raw")
+    assert one("pralekha.hi", "gopher_quality", "english-ours") == ("ours, English profile", "raw")
+
+
+def _table(variant, filter_name="edu", **retained):
+    """Retention of 100 documents per slice; ``retained`` maps a slice (``__`` for the dot) to the number kept."""
+    parts = []
+    for name, n in retained.items():
+        scores = _scores(name.replace("__", "."), "hi" if "__hi" in name else "en", [True] * n + [False] * (100 - n))
+        parts.append(scores.assign(variant=variant, filter=filter_name))
+    return retention_table(pd.concat(parts))
+
+
+def _rows(table):
+    return {(r["rule"], r["slice"], r["reference"]): r for r in decide(table, table.iloc[0:0])}
+
+
+@pytest.mark.parametrize(
+    ("global_kept", "material_decidable", "recipe_decidable"),
+    [(15, True, True), (14, False, True), (6, False, True), (5, False, False), (0, False, False)],
+)
+def test_decide_says_when_a_rule_cannot_be_decided(global_kept, material_decidable, recipe_decidable):
+    rows = _rows(_table("english-original", en_global=global_kept, en_indian=1, indic_web__hi=0))
+    bias = rows["material_bias", "indic_web.hi", "en_global"]
+    recipe = rows["recipe_acceptable", "en_indian", "en_global"]
+    assert (bias["decidable"], recipe["decidable"]) == (material_decidable, recipe_decidable)
+    for row, decidable in ((bias, material_decidable), (recipe, recipe_decidable)):
+        assert isinstance(row["result"], bool) if decidable else row["result"] == "not decidable"
+    assert (bias["n_docs"], bias["reference_n"]) == (100, 100)
+    assert bias["reference_retention"] == global_kept / 100
+    assert recipe["ratio"] == (round(0.01 / (global_kept / 100), 6) if global_kept else None)
+
+
+@pytest.mark.parametrize(
+    ("filter_name", "variant", "basis"),
+    [
+        ("edu", "script-aware", "per-language thresholds"),
+        ("edu", "english-original", "same threshold"),
+        ("c4_default", "script-aware", "same threshold"),
+    ],
+)
+def test_decide_labels_the_threshold_basis(filter_name, variant, basis):
+    rows = _rows(_table(variant, filter_name, en_global=80, indic_web__hi=60))
+    assert rows["material_bias", "indic_web.hi", "en_global"]["threshold_basis"] == basis
+
+
+def test_first_failing_rule_is_saved_per_variant():
+    pytest.importorskip("datatrove")
+    docs = _docs([("d1", INDIC_DOC, "indic_web.hi", "hi", "web", None, None)])
+    failed = heuristic_rows(docs, {"hi": ["के", "है", "में", "से"]}).set_index(["filter", "variant"])["failed"]
+    assert failed["c4_default", "english-original"] == "too_few_sentences"  # datatrove's own reason
+    assert failed["c4_default", "english-ours"] == "min_sentences"
+    assert failed["gopher_quality", "english-original"].startswith("gopher_")
+    assert pd.isna(failed["c4_default", "script-aware"])
+    edu = edu_rows(docs, np.array([1.0], dtype=np.float32), {"hi": 0.5}).set_index("variant")["failed"]
+    assert edu["english-original"] == "below_threshold" and pd.isna(edu["script-aware"])
+
+
+# ------------------------------------------------------------------------------------------------------ resume, score
+
+
+def _no_stream(*args, **kwargs):
+    raise AssertionError("streamed again")
+
+
+def test_draw_resumes_finished_groups(cfg, tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    first = draw_slices(cfg, out)
+    spare = (out / "manifests" / "spare_ids.json").read_text()
+    monkeypatch.setattr(e5, "_stream", _no_stream)
+    assert draw_slices(cfg, out) == first  # nothing is streamed again
+    assert (out / "manifests" / "spare_ids.json").read_text() == spare
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda cfg, out: cfg.update(seed=1),
+        lambda cfg, out: cfg["pralekha"].update(revision="9" * 40),
+        lambda cfg, out: cfg["indic_web"].update(buffer=5),
+        lambda cfg, out: cfg["english"].update(docs_per_slice=11),
+        lambda cfg, out: (out / "stopwords.hi.parquet").unlink(),
+        lambda cfg, out: (out / "manifests" / "spare_ids.json").unlink(),
+    ],
+    ids=["seed", "revision", "buffer", "count", "missing-parquet", "missing-spare-ids"],
+)
+def test_draw_redraws_a_group_that_no_longer_matches(cfg, tmp_path, monkeypatch, change):
+    out = tmp_path / "out"
+    draw_slices(cfg, out)
+    change(cfg, out)
+    monkeypatch.setattr(e5, "_stream", _no_stream)
+    with pytest.raises(AssertionError, match="streamed again"):
+        draw_slices(cfg, out)
+
+
+def test_load_slices_takes_only_the_configs_slices(cfg, tmp_path):
+    out = tmp_path / "out"
+    paths = draw_slices(cfg, out)
+    (out / "indic_web.ta.parquet").write_bytes(paths["indic_web.hi"].read_bytes())  # left from another config
+    with pytest.warns(UserWarning, match="indic_web.ta"):
+        frames, manifests = load_slices(out, cfg)
+    assert set(frames) == set(manifests) == set(paths)
+    (out / "indic_web.ta.parquet").unlink()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        load_slices(out, cfg)
+    paths["hinglish"].unlink()
+    with pytest.raises(FileNotFoundError, match="hinglish"):
+        load_slices(out, cfg)
+
+
+def test_score_writes_heuristics_first_and_records_the_run(cfg, tmp_path, monkeypatch):
+    pytest.importorskip("datatrove")
+    from bda.filters import edu
+
+    class Broken:
+        def __init__(self, **kwargs):
+            raise RuntimeError("no model")
+
+    class Fake:
+        def __init__(self, **kwargs):
+            pass
+
+        def scores(self, texts):
+            return np.zeros(len(texts), dtype=np.float32)
+
+        def input_shares(self, texts):
+            return {"docs": len(texts)}
+
+    slices, out = tmp_path / "out", tmp_path / "results"
+    draw_slices(cfg, slices)
+    monkeypatch.setattr(edu, "EduClassifier", Broken)
+    with pytest.raises(RuntimeError, match="no model"):
+        e5.score(slices, out, cfg, device="cpu")
+    assert (out / "heuristic_scores.parquet").exists() and (out / "retention_heuristics.csv").exists()
+
+    monkeypatch.setattr(edu, "EduClassifier", Fake)
+    e5.score(slices, out, cfg, device="cpu")
+    setup = json.loads((out / "setup.json").read_text())
+    assert setup["seed"] == 1234 and len(setup["code_commit"]) >= 7 and setup["chip"]
+    assert setup["source_filtering"]["en_global"] == "pre-filtered"
+    shares = json.loads((out / "edu_input.json").read_text())["by_slice"]
+    assert shares["indic_web.hi"]["docs"] == 6 and "stopwords.hi" not in shares
+    assert "failed" in pd.read_parquet(out / "scores.parquet").columns
+    assert json.loads((out / "thresholds.json").read_text())["hi"]["status"] == "uncalibrated"
+    decision = json.loads((out / "decision.json").read_text())
+    assert decision["uncalibrated"] == ["hi"]
+    assert all(row["result"] == "not decidable" for row in decision["rows"] if row["filter"] == "edu")

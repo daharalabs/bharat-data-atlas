@@ -1,7 +1,7 @@
 """E5, does English-tuned cleaning erase India? Matched slices, retention, calibration and the frozen rules (issue #6).
 
 ``python -m bda.filters.e5 draw --config experiments/E5/slices.yaml --out data/E5 [--smoke]``
-``python -m bda.filters.e5 score --slices data/E5/slices --out data/E5/results [--device mps]``
+``python -m bda.filters.e5 score --config experiments/E5/slices.yaml --slices data/E5/slices --out data/E5/results``
 
 **Slices** are read from parquet column by column: the files are put in an order set by the seed, rows are taken in turn
 from up to ``interleave`` of them, and they pass through a shuffle buffer. It is deterministic, not uniform over the
@@ -17,6 +17,14 @@ where there is no calibration (Assamese).
 **Routing** (script-aware). A document whose dominant script is Latin gets the English profile; any other gets the profile
 of its slice's language, which is assumed known. Romanized Hindi therefore gets the English profile. No IndicLID.
 
+**Decidability.** A rule is applied only where its reference retention can carry it: ``material_bias`` needs a
+reference of 15% or more (else no slice could be 15 points below it), ``recipe_acceptable`` one above 5% (else 0 would
+pass). Other rows say "not decidable". **Calibration** (R-M3-5) needs 200 half-A pairs and 20 English passes; a
+language with fewer is "uncalibrated" and has no script-aware classifier row.
+
+**Source filtering.** FineWeb and FineWeb-2 documents already passed their own pipelines' filters ("pre-filtered");
+PIB, parliament and Hinglish text is "raw". Retention on the two kinds is not comparable without saying so.
+
 **Not covered** by E5: IndicLID, Tanglish and Banglish, and E15's classifier. Issue #6 is not closed by this run alone.
 """
 
@@ -27,7 +35,9 @@ import math
 import os
 import platform
 import random
+import subprocess
 import time
+import warnings
 from collections import Counter
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -75,6 +85,11 @@ VARIANTS = ("english-original", "english-ours", "script-aware")
 C4_PRESETS = {"c4_default": "c4-default", "c4_fineweb": "fineweb"}
 SPARE = ("en_global", "en_indian")  # the FineWeb slices that keep spare documents for Task 7
 NOT_COVERED = ("IndicLID routing", "Tanglish and Banglish", "E15 classifier")
+PREFILTERED = ("en_global", "en_indian", "indic_web", "stopwords")  # FineWeb and FineWeb-2 text
+MATERIAL_MIN_REFERENCE = 0.15  # below this no slice can be 15 points under the reference
+RECIPE_MIN_REFERENCE = 0.05  # at or below this, keeping nothing would still be within 5 points
+CALIBRATION_MIN_PAIRS = 200  # R-M3-5
+CALIBRATION_MIN_PASSES = 20
 _ROWS = 1_000  # rows read from parquet at a time
 
 
@@ -124,6 +139,23 @@ def calibrate_thresholds(en_retention_a: float, xx_scores_a: dict[str, np.ndarra
         distance = np.abs(retention - en_retention_a)
         thresholds[lang] = float(candidates[distance <= distance.min() + 1e-12].max())
     return thresholds
+
+
+def source_filtering(slice_name: str) -> str:
+    """ "pre-filtered" for text that already passed FineWeb's or FineWeb-2's own filters, else "raw"."""
+    group = slice_name.removesuffix("_spare").split(".")[0]
+    return "pre-filtered" if group in PREFILTERED else "raw"
+
+
+def column_label(filter_name: str, variant: str) -> str:
+    """What a (filter, variant) column of the retention table is."""
+    if filter_name == "edu":
+        return (
+            f"FineWeb-Edu int_score>={KEEP_INT_SCORE}" if variant == "english-original" else "per-language thresholds"
+        )
+    if variant == "english-original":
+        return "datatrove 0.11.0, FineWeb C4 arguments" if filter_name == "c4_fineweb" else "datatrove 0.11.0 defaults"
+    return "ours, English profile" if variant == "english-ours" else "ours, script-aware profile"
 
 
 # -------------------------------------------------------------------------------------------------------------- slices
@@ -234,6 +266,7 @@ def _write_slice(out: Path, name: str, documents: list[dict], record: dict) -> P
         pq.write_table(pa.Table.from_pylist(documents, schema=SLICE_SCHEMA), parquet_tmp)
         record = {
             "slice": name,
+            "source_filtering": source_filtering(name),
             **record,
             "rows": len(documents),
             "chars": sum(len(document["text"]) for document in documents),
@@ -260,9 +293,34 @@ def _source(block: dict, files: list[str], prefix: str) -> dict:
     return {"hf_id": block["hf_id"], "revision": block["revision"], "files": [f.removeprefix(prefix) for f in files]}
 
 
+def _settings(cfg: dict, block: dict, **counts) -> dict:
+    """What a manifest must say for its slice to be kept by a later ``draw``."""
+    base = {"revision": block["revision"], "seed": cfg["seed"], "buffer": block["buffer"]}
+    return base | {"interleave": block.get("interleave", 4), **counts}
+
+
+def _drawn(out: Path, expected: dict[str, dict]) -> dict[str, Path] | None:
+    """The paths of a group of slices if every parquet and manifest is there and matches ``expected``, else None."""
+    paths = {}
+    for name, settings in expected.items():
+        parquet, manifest = out / f"{name}.parquet", out / "manifests" / f"{name}.json"
+        if not (parquet.exists() and manifest.exists()):
+            return None
+        record = json.loads(manifest.read_text(encoding="utf-8"))
+        if any(record.get(key) != value for key, value in settings.items()):
+            return None
+        paths[name] = parquet
+    print(f"{', '.join(paths)}: already drawn, kept", flush=True)
+    return paths
+
+
 def _draw_pralekha(cfg: dict, out: Path) -> dict[str, Path]:
     block, paths = cfg["pralekha"], {}
     for lang, split in block["splits"].items():
+        settings = _settings(cfg, block, wanted=block["pairs_per_language"])
+        if done := _drawn(out, {f"pralekha.{lang}": settings, f"pralekha.en.{lang}": settings}):
+            paths |= done
+            continue
         files, prefix = _files(block, split)
         stats, skipped, pairs = Counter(), Counter(), {}
         columns = ["src_txt", "tgt_txt"]
@@ -285,8 +343,7 @@ def _draw_pralekha(cfg: dict, out: Path) -> dict[str, Path]:
                     break
         record = {
             **_source(block, files, prefix),
-            "seed": cfg["seed"],
-            "buffer": block["buffer"],
+            **settings,
             **stats,
             "skipped": dict(skipped),
             "short_by": block["pairs_per_language"] - len(pairs),
@@ -315,8 +372,17 @@ def _draw_indic_web(cfg: dict, out: Path) -> dict[str, Path]:
     block, paths = cfg["indic_web"], {}
     wanted, wanted_stop = block["docs_per_language"], block["stopword_docs_per_language"]
     for lang, split in block["splits"].items():
-        files, prefix = _files(block, split)
         fallback = block.get("stopword_files", {}).get(lang)
+        settings = _settings(cfg, block, wanted=wanted)
+        if fallback:
+            sample_sha256 = hashlib.sha256(Path(fallback).read_bytes()).hexdigest()
+            stop_settings = {"seed": cfg["seed"], "wanted": wanted_stop, "sample_sha256": sample_sha256}
+        else:
+            stop_settings = _settings(cfg, block, wanted=wanted_stop, after=wanted)
+        if done := _drawn(out, {f"indic_web.{lang}": settings, f"stopwords.{lang}": stop_settings}):
+            paths |= done
+            continue
+        files, prefix = _files(block, split)
         target = wanted + (0 if fallback else wanted_stop)
         stats, seen, texts = Counter(), set(), []
         rows = _stream(files, ["text"], stats, seed=cfg["seed"], buffer=block["buffer"])
@@ -328,9 +394,9 @@ def _draw_indic_web(cfg: dict, out: Path) -> dict[str, Path]:
             texts.append(text)
             if len(texts) == target:
                 break
-        record = {**_source(block, files, prefix), "seed": cfg["seed"], "buffer": block["buffer"], **stats}
+        source = {**_source(block, files, prefix), **stats}
         web, stop = texts[:wanted], texts[wanted:]
-        stop_record = record | {"split_of_stop_words": "test, documents in no scored slice"}
+        stop_record = source | stop_settings | {"split_of_stop_words": "test, documents in no scored slice"}
         if fallback:
             sample, sample_record = _local_sample(fallback)
             web_hashes = {_text_hash(text) for text in web}
@@ -340,11 +406,11 @@ def _draw_indic_web(cfg: dict, out: Path) -> dict[str, Path]:
             stop = random.Random(cfg["seed"]).sample(candidates, min(wanted_stop, len(candidates)))
             stop_record = {
                 **sample_record,
-                "seed": cfg["seed"],
+                **stop_settings,
                 "split_of_stop_words": "E1 sample, documents in no scored slice",
             }
         for name, documents, note, short in (
-            (f"indic_web.{lang}", web, record, wanted - len(web)),
+            (f"indic_web.{lang}", web, source | settings, wanted - len(web)),
             (f"stopwords.{lang}", stop, stop_record, wanted_stop - len(stop)),
         ):
             paths[name] = _write_slice(
@@ -358,8 +424,14 @@ def _draw_indic_web(cfg: dict, out: Path) -> dict[str, Path]:
 
 def _draw_english(cfg: dict, out: Path) -> dict[str, Path]:
     block = cfg["english"]
-    files, prefix = _files(block)
     wanted, own = block["docs_per_slice"], block["e5_docs"]
+    settings = _settings(
+        cfg, block, wanted=wanted, e5_docs=own, max_rows=block["max_rows"], max_bytes=block["max_bytes"]
+    )
+    names = [*SPARE, *(f"{name}_spare" for name in SPARE)]
+    if (out / "manifests" / "spare_ids.json").exists() and (done := _drawn(out, dict.fromkeys(names, settings))):
+        return done
+    files, prefix = _files(block)
     stats, seen, taken = Counter(), set(), {name: [] for name in SPARE}
     rows = _stream(
         files,
@@ -390,8 +462,7 @@ def _draw_english(cfg: dict, out: Path) -> dict[str, Path]:
         record = {
             **_source(block, files, prefix),
             "definition": definitions[name],
-            "seed": cfg["seed"],
-            "buffer": block["buffer"],
+            **settings,
             **stats,  # one scan fills both slices
             "short_by": wanted - len(texts),
         }
@@ -485,7 +556,7 @@ def stop_word_lists(docs: pd.DataFrame) -> dict[str, dict]:
 
 
 def heuristic_rows(docs: pd.DataFrame, stop_words: dict[str, list[str]]) -> pd.DataFrame:
-    """One row per document, heuristic filter and variant: kept, and the characters kept."""
+    """One row per document, heuristic filter and variant: kept, the characters kept, and the first failing rule."""
     from bda.filters.datatrove_ref import datatrove_verdicts  # the ``filters`` extra
 
     texts = list(docs["text"])
@@ -493,7 +564,7 @@ def heuristic_rows(docs: pd.DataFrame, stop_words: dict[str, list[str]]) -> pd.D
     fineweb = datatrove_verdicts(texts, c4_config="fineweb", filters=("c4_quality",))
     profiles = {}
     columns = {key: [] for key in ("doc_id", "slice", "lang", "register", "half", "filter", "variant", "threshold")}
-    columns |= {"kept": [], "chars": [], "chars_kept": []}
+    columns |= {"kept": [], "chars": [], "chars_kept": [], "failed": []}
     for doc, theirs, theirs_fineweb in zip(docs.itertuples(index=False), original, fineweb, strict=True):
         routed = route(doc.text, doc.lang)
         if routed not in profiles:
@@ -530,6 +601,7 @@ def heuristic_rows(docs: pd.DataFrame, stop_words: dict[str, list[str]]) -> pd.D
                     verdict.keep,
                     len(doc.text),
                     len(kept_text) if verdict.keep else 0,
+                    verdict.failed[0] if verdict.failed else None,
                 )
                 for column, value in zip(columns.values(), row, strict=True):
                     column.append(value)
@@ -562,15 +634,20 @@ def edu_rows(docs: pd.DataFrame, scores: np.ndarray, thresholds: dict[str, float
                     kept,
                     len(doc.text),
                     len(doc.text) if kept else 0,
+                    None if kept else "below_threshold",
                 )
             )
     columns = ["doc_id", "slice", "lang", "register", "half", "filter", "variant", "threshold", "kept", "chars"]
-    return pd.DataFrame(rows, columns=[*columns, "chars_kept"])
+    return pd.DataFrame(rows, columns=[*columns, "chars_kept", "failed"])
 
 
 def calibrate(docs: pd.DataFrame, scores: np.ndarray) -> dict[str, dict]:
     """Per language, on Pralekha half A: the threshold that gives the Indic side the retention the English side of the
-    same documents has under ``int_score >= 3``."""
+    same documents has under ``int_score >= 3``.
+
+    With fewer than 200 pairs or 20 English passes the language is ``uncalibrated`` and has no threshold (R-M3-5).
+    ``n`` is the number of half-A pairs, ``en_passes`` the English sides that pass.
+    """
     half_a = docs["half"] == "A"
     result = {}
     for lang in LANG_SCRIPT:
@@ -578,12 +655,13 @@ def calibrate(docs: pd.DataFrame, scores: np.ndarray) -> dict[str, dict]:
         other = scores[(half_a & (docs["slice"] == f"pralekha.{lang}")).to_numpy()]
         if not len(english) or not len(other):
             continue
-        retention = sum(int_score(score) >= KEEP_INT_SCORE for score in english) / len(english)
-        result[lang] = {
-            "threshold": calibrate_thresholds(retention, {lang: other})[lang],
-            "en_retention_half_a": retention,
-            "pairs_half_a": len(other),
-        }
+        passes = sum(int_score(score) >= KEEP_INT_SCORE for score in english)
+        entry = {"status": "uncalibrated", "n": len(other), "en_passes": passes, "threshold": None}
+        if len(other) >= CALIBRATION_MIN_PAIRS and passes >= CALIBRATION_MIN_PASSES:
+            retention = passes / len(english)
+            entry |= {"status": "calibrated", "threshold": calibrate_thresholds(retention, {lang: other})[lang]}
+            entry["en_retention_half_a"] = retention
+        result[lang] = entry
     return result
 
 
@@ -607,6 +685,8 @@ def retention_table(scores: pd.DataFrame) -> pd.DataFrame:
     table["retention"] = table["kept"] / table["n_docs"]
     table["chars_retention"] = table.pop("chars_kept") / table.pop("chars")
     table["ci_low"], table["ci_high"] = _wilson(table["kept"].to_numpy(), table["n_docs"].to_numpy())
+    table["label"] = [column_label(f, v) for f, v in zip(table["filter"], table["variant"], strict=True)]
+    table["source_filtering"] = [source_filtering(name) for name in table["slice"]]
     return table
 
 
@@ -617,63 +697,67 @@ def decide(table: pd.DataFrame, half_b: pd.DataFrame) -> list[dict]:
     - ``recipe_acceptable`` (5 points, at matched quality): Indian English (``en_indian``, ``en_parliament``, PIB English
       pooled over languages) against ``en_global``; each Pralekha language against the English of the same documents on
       half B. As an extra comparison, ``en_indian`` and ``en_parliament`` against PIB English.
+
+    ``result`` is True or False only where ``decidable``; else it is "not decidable" (see the module's note).
+    ``threshold_basis`` is "per-language thresholds" for the script-aware classifier, "same threshold" otherwise.
     """
     rows = []
 
-    def add(rule, check, key, slice_name, lang, retention, reference, reference_retention):
+    def add(rule, key, slice_name, lang, measured, reference_name, reference):
+        (retention, n_docs), (reference_retention, reference_n) = measured, reference
+        if rule == "material_bias":
+            check, decidable = material_bias, reference_retention >= MATERIAL_MIN_REFERENCE - 1e-9
+        else:
+            check, decidable = recipe_acceptable, reference_retention > RECIPE_MIN_REFERENCE + 1e-9
         rows.append(
             {
                 "rule": rule,
                 "filter": key[0],
                 "variant": key[1],
+                "label": column_label(*key),
                 "slice": slice_name,
                 "lang": lang,
+                "source_filtering": source_filtering(slice_name),
+                "n_docs": int(n_docs),
                 "retention": round(float(retention), 6),
-                "reference": reference,
+                "reference": reference_name,
+                "reference_n": int(reference_n),
                 "reference_retention": round(float(reference_retention), 6),
-                "result": bool(check(retention, reference_retention)),
+                "ratio": round(float(retention / reference_retention), 6) if reference_retention else None,
+                "threshold_basis": "per-language thresholds" if key == ("edu", "script-aware") else "same threshold",
+                "decidable": bool(decidable),
+                "result": bool(check(retention, reference_retention)) if decidable else "not decidable",
             }
         )
 
     for key, group in table.groupby(["filter", "variant"], sort=False):
-        by_slice = group.set_index("slice")
-        pib = group[group["slice"].str.startswith("pralekha.en.")]
-        pib_retention = pib["kept"].sum() / pib["n_docs"].sum() if len(pib) else None
-        if "en_global" not in by_slice.index:
+        by_slice = {row.slice: (row.retention, row.n_docs) for row in group.itertuples()}
+        if "en_global" not in by_slice:
             continue
-        reference = by_slice.loc["en_global", "retention"]
+        reference = by_slice["en_global"]
         for row in group[group["slice"] != "en_global"].itertuples():
-            add("material_bias", material_bias, key, row.slice, row.lang, row.retention, "en_global", reference)
-        indian = group[group["slice"].isin(["en_indian", "en_parliament"])]
-        for row in indian.itertuples():
-            add("recipe_acceptable", recipe_acceptable, key, row.slice, row.lang, row.retention, "en_global", reference)
-            if pib_retention is not None:
-                add(
-                    "recipe_acceptable",
-                    recipe_acceptable,
-                    key,
-                    row.slice,
-                    row.lang,
-                    row.retention,
-                    "pralekha.en",
-                    pib_retention,
-                )
-        if pib_retention is not None:
-            add("recipe_acceptable", recipe_acceptable, key, "pralekha.en", "en", pib_retention, "en_global", reference)
+            add("material_bias", key, row.slice, row.lang, by_slice[row.slice], "en_global", reference)
+        parts = group[group["slice"].str.startswith("pralekha.en.")]
+        pib = (parts["kept"].sum() / parts["n_docs"].sum(), parts["n_docs"].sum()) if len(parts) else None
+        for row in group[group["slice"].isin(["en_indian", "en_parliament"])].itertuples():
+            add("recipe_acceptable", key, row.slice, row.lang, by_slice[row.slice], "en_global", reference)
+            if pib:
+                add("recipe_acceptable", key, row.slice, row.lang, by_slice[row.slice], "pralekha.en", pib)
+        if pib:
+            add("recipe_acceptable", key, "pralekha.en", "en", pib, "en_global", reference)
     for key, group in half_b.groupby(["filter", "variant"], sort=False):
-        by_slice = group.set_index("slice")
+        by_slice = {row.slice: (row.retention, row.n_docs) for row in group.itertuples()}
         for row in group[group["lang"] != "en"].itertuples():
             english = f"pralekha.en.{row.lang}"
-            if english in by_slice.index:
+            if english in by_slice:
                 add(
                     "recipe_acceptable",
-                    recipe_acceptable,
                     key,
                     row.slice,
                     row.lang,
-                    row.retention,
+                    by_slice[row.slice],
                     f"{english} (half B)",
-                    by_slice.loc[english, "retention"],
+                    by_slice[english],
                 )
     return rows
 
@@ -687,14 +771,52 @@ def _write_json(path: Path, record: dict) -> None:
     os.replace(tmp, path)
 
 
-def score(slices: Path, out: Path, *, device: str = "mps", batch: int = 32) -> None:
-    """Score the slices of ``draw_slices`` and write stop words, scores, thresholds, retention and decisions to ``out``."""
+def slice_names(cfg: dict) -> list[str]:
+    """The slices that ``draw_slices`` writes for ``cfg``."""
+    names = [f"pralekha.{side}{lang}" for lang in cfg["pralekha"]["splits"] for side in ("", "en.")]
+    names += [f"{kind}.{lang}" for lang in cfg["indic_web"]["splits"] for kind in ("indic_web", "stopwords")]
+    return [*names, *SPARE, *(f"{name}_spare" for name in SPARE), "en_parliament", "hinglish"]
+
+
+def load_slices(slices: Path, cfg: dict) -> tuple[dict[str, pd.DataFrame], dict[str, dict]]:
+    """The frames and manifests of exactly the slices of ``cfg``. Other parquet files are ignored, with a warning."""
+    names = slice_names(cfg)
+    manifest = {name: slices / "manifests" / f"{name}.json" for name in names}
+    missing = [n for n in names if not ((slices / f"{n}.parquet").exists() and manifest[n].exists())]
+    if missing:
+        raise FileNotFoundError(f"{slices}: slices of the config not drawn: {', '.join(missing)}")
+    if stale := sorted(path.stem for path in slices.glob("*.parquet") if path.stem not in names):
+        warnings.warn(f"{slices}: ignoring slices not in the config: {', '.join(stale)}", stacklevel=2)
+    frames = {name: pq.read_table(slices / f"{name}.parquet").to_pandas() for name in sorted(names)}
+    return frames, {name: json.loads(manifest[name].read_text(encoding="utf-8")) for name in sorted(names)}
+
+
+def _output(command: list[str]) -> str:
+    try:
+        return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def _code_commit() -> str:
+    """The commit of the checkout this module runs from, with "-dirty" if the tree has changes."""
+    git = ["git", "-C", str(Path(__file__).parent)]
+    commit = _output([*git, "rev-parse", "HEAD"])
+    if not commit:
+        return "unknown"
+    return f"{commit}-dirty" if _output([*git, "status", "--porcelain", "--untracked-files=no"]) else commit
+
+
+def score(slices: Path, out: Path, cfg: dict, *, device: str = "mps", batch: int = 32) -> None:
+    """Score the slices of ``draw_slices`` and write stop words, scores, thresholds, retention and decisions to ``out``.
+
+    The heuristic results are written before the classifier runs, so a failure there does not lose them.
+    """
     from bda.filters.datatrove_ref import DATATROVE_VERSION
     from bda.filters.edu import EduClassifier
 
     out.mkdir(parents=True, exist_ok=True)
-    frames = {path.stem: pq.read_table(path).to_pandas() for path in sorted(slices.glob("*.parquet"))}
-    manifests = {name: json.loads((slices / "manifests" / f"{name}.json").read_text()) for name in frames}
+    frames, manifests = load_slices(slices, cfg)
     stop_frames = [frame for name, frame in frames.items() if name.startswith("stopwords.")]
     docs = pd.concat(
         [f for name, f in frames.items() if not name.startswith("stopwords.") and not name.endswith("_spare")],
@@ -711,6 +833,8 @@ def score(slices: Path, out: Path, *, device: str = "mps", batch: int = 32) -> N
     stop_words = stop_word_lists(pd.concat(stop_frames, ignore_index=True))
     _write_json(out / "stopwords.json", stop_words)
     heuristics = heuristic_rows(docs, {lang: entry["words"] for lang, entry in stop_words.items()})
+    heuristics.to_parquet(out / "heuristic_scores.parquet")
+    retention_table(heuristics).to_csv(out / "retention_heuristics.csv", index=False, float_format="%.6f")
     timed("heuristics")
 
     classifier = EduClassifier(device=device, batch=batch)
@@ -720,14 +844,14 @@ def score(slices: Path, out: Path, *, device: str = "mps", batch: int = 32) -> N
     pd.DataFrame({"doc_id": docs["doc_id"], "slice": docs["slice"], "score": scores}).to_parquet(
         out / "edu_scores.parquet"
     )
-    inputs = {lang: classifier.input_shares(list(group["text"])) for lang, group in docs.groupby("lang")}
-    _write_json(out / "edu_input.json", {"by_lang": inputs})
+    inputs = {name: classifier.input_shares(list(group["text"])) for name, group in docs.groupby("slice")}
+    _write_json(out / "edu_input.json", {"by_slice": inputs})
     timed("classifier_input_shares")
 
     thresholds = calibrate(docs, scores)
     _write_json(out / "thresholds.json", thresholds)
-    edu = edu_rows(docs, scores, {lang: entry["threshold"] for lang, entry in thresholds.items()})
-    rows = pd.concat([heuristics, edu], ignore_index=True)
+    calibrated = {lang: entry["threshold"] for lang, entry in thresholds.items() if entry["status"] == "calibrated"}
+    rows = pd.concat([heuristics, edu_rows(docs, scores, calibrated)], ignore_index=True)
     rows.to_parquet(out / "scores.parquet")
     table = retention_table(rows)
     half_b = retention_table(rows[(rows["half"] == "B") & rows["slice"].str.startswith("pralekha.")])
@@ -736,11 +860,15 @@ def score(slices: Path, out: Path, *, device: str = "mps", batch: int = 32) -> N
     setup = {
         "tag": "measured",
         "date": datetime.now(UTC).date().isoformat(),
+        "seed": cfg["seed"],
+        "code_commit": _code_commit(),
         "device": device,
         "machine": f"{platform.system()} {platform.machine()}",
+        "chip": _output(["sysctl", "-n", "machdep.cpu.brand_string"]) or platform.machine(),
         "documents": len(docs),
         "datatrove": DATATROVE_VERSION,
         "classifier": f"{EDU_ID}@{EDU_REVISION}",
+        "source_filtering": {name: source_filtering(name) for name in frames},
         "data": {
             name: {k: m[k] for k in ("hf_id", "revision", "sha256", "rows") if k in m} for name, m in manifests.items()
         },
@@ -752,9 +880,14 @@ def score(slices: Path, out: Path, *, device: str = "mps", batch: int = 32) -> N
         {
             "tag": "measured",
             "rules": {
-                "material_bias": "retention 15 points or more below en_global, same filter and variant (issue #6)",
-                "recipe_acceptable": "retention within 5 points of the English reference, at matched quality (spec, E5)",
+                "material_bias": "retention 15 points or more below en_global, same filter and variant (issue #6); "
+                "decidable only if en_global retention is at least 15%",
+                "recipe_acceptable": "retention within 5 points of the English reference, at matched quality "
+                "(spec, E5); decidable only if the reference retention is above 5%",
+                "calibration": f"{CALIBRATION_MIN_PAIRS} half-A pairs and {CALIBRATION_MIN_PASSES} English passes, "
+                "else no per-language threshold",
             },
+            "uncalibrated": [lang for lang, entry in thresholds.items() if entry["status"] != "calibrated"],
             "not_covered": list(NOT_COVERED),
             "rows": decide(table, half_b),
         },
@@ -770,16 +903,17 @@ def main(argv: list[str] | None = None) -> None:
     draw.add_argument("--out", type=Path, required=True)
     draw.add_argument("--smoke", action="store_true", help="the small check of the config's `smoke` block")
     run = commands.add_parser("score", help="stop words, filters, calibration, retention, decisions")
+    run.add_argument("--config", type=Path, required=True, help="only this config's slices are read")
     run.add_argument("--slices", type=Path, required=True)
     run.add_argument("--out", type=Path, required=True)
     run.add_argument("--device", default="mps")
     run.add_argument("--batch", type=int, default=32)
     args = parser.parse_args(argv)
-    if args.command == "score":
-        score(args.slices, args.out, device=args.device, batch=args.batch)
-        return
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     smoke = cfg.pop("smoke", {})
+    if args.command == "score":
+        score(args.slices, args.out, cfg, device=args.device, batch=args.batch)
+        return
     if args.smoke:
         cfg = {key: value | smoke.get(key, {}) if isinstance(value, dict) else value for key, value in cfg.items()}
     start = time.perf_counter()
