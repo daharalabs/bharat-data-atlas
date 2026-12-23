@@ -1,0 +1,227 @@
+"""Gopher and C4 heuristics. All fixture text is written here, never taken from FLORES or a benchmark."""
+
+import pytest
+import regex
+
+from bda.filters.heuristics import (
+    ENGLISH,
+    THRESHOLDS,
+    Verdict,
+    c4_quality,
+    derive_stop_words,
+    gopher_quality,
+    gopher_repetition,
+    script_aware,
+)
+
+HINDI_STOP = ["है", "के", "में", "की", "और", "से", "को", "का"]
+HINDI = (
+    "भारत एक विशाल देश है और यहाँ के लोग अनेक भाषाएँ बोलते हैं। हर राज्य में खान पान और पहनावे की अपनी परंपरा है। "
+    "गाँव के किसान सुबह जल्दी उठकर खेत में काम करने जाते हैं। शहर के बच्चे स्कूल से लौटकर अपने दोस्तों के साथ मैदान "
+    "में खेलते हैं। बारिश के मौसम में नदियाँ पानी से भर जाती हैं और धरती हरी हो जाती है। त्योहार के दिन घरों को दीयों "
+    "से सजाया जाता है और मिठाई बाँटी जाती है। पुस्तकालय में बैठकर पढ़ने से ज्ञान बढ़ता है और मन को शांति मिलती है। "
+    "सुबह की सैर से शरीर स्वस्थ रहता है और दिन भर काम में मन लगता है। माँ ने रसोई में गरम रोटी और दाल बनाई है।"
+)
+BENGALI = [
+    "আমাদের গ্রামের পাশে একটি ছোট নদী আছে।",
+    "সকালে কৃষকেরা মাঠে কাজ করতে যায়।",
+    "বিকেলে ছেলেমেয়েরা মাঠে খেলা করে।",
+    "বর্ষাকালে চারদিক সবুজ হয়ে ওঠে।",
+    "সন্ধ্যায় সবাই ঘরে ফিরে আসে।",
+    "রাতে আকাশে অনেক তারা দেখা যায়।",
+]
+ENGLISH_DOC = (
+    "The farmers of the village leave for the fields before the sun is up.\n"
+    "Children walk to school along the river and stop to watch the boats.\n"
+    "In the monsoon the paths turn to mud, and that is part of the season.\n"
+    "Every evening the lamps are lit and the smell of dinner fills the lanes.\n"
+    "Visitors often say that they have never seen a quieter place than this."
+)
+
+
+def test_thresholds_match_datatrove():
+    assert THRESHOLDS == {
+        "min_words": 50,
+        "max_words": 100_000,
+        "min_mean_word_length": 3,
+        "max_mean_word_length": 10,
+        "max_symbol_word_ratio": 0.1,
+        "symbols": ("#", "...", "…"),
+        "bullets": ("•", "‣", "◦", "⁃", "∙", "▪", "▫", "●", "-", "*"),
+        "max_bullet_lines": 0.9,
+        "max_ellipsis_lines": 0.3,
+        "min_alpha_words": 0.8,
+        "min_stop_words": 2,
+        "max_dup_line_frac": 0.3,
+        "max_dup_para_frac": 0.3,
+        "max_dup_line_char_frac": 0.2,
+        "max_dup_para_char_frac": 0.2,
+        "top_ngrams": ((2, 0.20), (3, 0.18), (4, 0.16)),
+        "dup_ngrams": ((5, 0.15), (6, 0.14), (7, 0.13), (8, 0.12), (9, 0.11), (10, 0.10)),
+        "c4_min_words_per_line": 3,
+        "c4_min_sentences": 5,
+        "c4_max_word_chars": 1000,
+        "c4_line_phrases": (
+            "javascript",
+            "terms of use",
+            "privacy policy",
+            "cookie policy",
+            "uses cookies",
+            "use of cookies",
+            "use cookies",
+        ),
+        "c4_document_phrases": (("lorem_ipsum", "lorem ipsum"), ("curly_bracket", "{")),
+    }
+
+
+def test_ordinary_english_document_passes_every_filter():
+    assert gopher_quality(ENGLISH_DOC) == Verdict(True, ())
+    assert gopher_repetition(ENGLISH_DOC) == Verdict(True, ())
+    assert c4_quality(ENGLISH_DOC) == Verdict(True, ())
+
+
+def test_stop_word_rule_drops_hindi_under_english():
+    assert 100 <= len(HINDI.split()) <= 140
+    assert "stop_words" in gopher_quality(HINDI, ENGLISH).failed
+    assert "stop_words" not in gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).failed
+
+
+@pytest.mark.xfail(strict=True, reason="natural Hindi averages under 3 grapheme clusters a word, below the minimum")
+def test_hindi_is_kept_under_script_aware():
+    assert gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).keep
+
+
+def test_grapheme_minimum_rejects_natural_hindi():
+    """Pins the consequence of measuring the 3-10 bounds, set for English characters, in grapheme clusters."""
+    assert gopher_quality(HINDI, script_aware("hi", HINDI_STOP)).failed == ("mean_word_length",)
+
+
+def test_c4_danda_lines():
+    text = "\n".join(BENGALI)
+    assert c4_quality(text, ENGLISH) == Verdict(False, ("min_sentences",))
+    assert c4_quality(text, script_aware("bn", ["আমাদের", "একটি"])) == Verdict(True, ())
+
+
+def test_c4_counts_sentences_not_lines():
+    profile = script_aware("bn", ["আমাদের", "একটি"])
+    assert c4_quality(" ".join(BENGALI), profile).keep
+    assert not c4_quality(" ".join(BENGALI[:4]), profile).keep
+
+
+def test_c4_sentence_boundaries():
+    # decimals are not boundaries, a closing quote after a full stop is one boundary, a bare closing quote ends a line
+    four = 'Pi is about 3.14 in value. He said "go now." We then left. They called it "home"'
+    assert c4_quality(four).failed == ("min_sentences",)
+    assert c4_quality(four + "\nAnd that was that.").keep
+
+
+@pytest.mark.parametrize(
+    "bad",
+    ["Please enable javascript to read this page.", "Read our privacy policy before you go.", "Short line.", "No end"],
+)
+def test_c4_drops_lines(bad):
+    lines = ENGLISH_DOC.split("\n")[:4]
+    text = "\n".join([*lines, bad])
+    assert c4_quality(text).failed == ("min_sentences",)
+
+
+@pytest.mark.parametrize(
+    ("extra", "rule"),
+    [
+        ("Lorem Ipsum dolor sit.", "lorem_ipsum"),
+        ("function () { return }", "curly_bracket"),
+        ("x" * 1001, "max_word_length"),
+    ],
+)
+def test_c4_document_rules(extra, rule):
+    assert c4_quality(f"{ENGLISH_DOC}\n{extra}").failed == (rule,)
+
+
+def test_word_length_graphemes():
+    word = "വിദ്യാർത്ഥികളെ"
+    assert (len(word), len(regex.findall(r"\X", word))) == (14, 6)
+    text = " ".join([word] * 60)
+    assert "mean_word_length" in gopher_quality(text, ENGLISH).failed
+    assert "mean_word_length" not in gopher_quality(text, script_aware("ml", ["ഒരു", "ഈ"])).failed
+
+
+def test_alpha_word_rule_by_profile():
+    text = " ".join(["भारत"] * 60)
+    assert "alpha_words" in gopher_quality(text, ENGLISH).failed
+    assert "alpha_words" not in gopher_quality(text, script_aware("hi", HINDI_STOP)).failed
+
+
+@pytest.mark.parametrize(
+    ("text", "rule"),
+    [
+        (ENGLISH_DOC + " #" * 8, "symbol_word_ratio"),
+        ("\n".join(f"- {line}" for line in ENGLISH_DOC.split("\n")), "bullet_lines"),
+        ("\n".join(f"{line}..." for line in ENGLISH_DOC.split("\n")), "ellipsis_lines"),
+        (ENGLISH_DOC + " 2024" * 30, "alpha_words"),
+    ],
+)
+def test_gopher_quality_line_and_word_rules(text, rule):
+    assert rule in gopher_quality(text).failed
+
+
+def test_word_count_bounds():
+    assert gopher_quality("the and " * 24).failed == ("min_words",)
+    assert "min_words" not in gopher_quality("the and " * 25).failed
+    assert "max_words" in gopher_quality("the and " * 50_001).failed
+
+
+def _ten_lines(copies):
+    repeated = ["The same notice appears here again."] * copies
+    return "\n".join(repeated + [f"Line number {i} says something else entirely." for i in range(10 - copies)])
+
+
+def test_repetition_flags_duplicated_lines():
+    assert "dup_line_frac" in gopher_repetition(_ten_lines(5)).failed
+    # 4 copies are 3 duplicates of the first: 0.3, which is not above the limit
+    assert "dup_line_frac" not in gopher_repetition(_ten_lines(4)).failed
+
+
+@pytest.mark.xfail(strict=True, reason="only the copies after the first count as duplicates: 3 of 10 is not above 0.3")
+def test_repetition_flags_four_identical_of_ten_lines():
+    assert "dup_line_frac" in gopher_repetition(_ten_lines(4)).failed
+
+
+def test_repetition_flags_paragraphs_and_ngrams():
+    paragraph = "one two three four five six seven eight nine ten eleven twelve"
+    failed = gopher_repetition("\n\n".join([paragraph] * 3)).failed
+    assert set(failed) >= {"dup_line_frac", "dup_para_frac", "dup_line_char_frac", "dup_para_char_frac"}
+    assert set(failed) >= {f"dup_{n}gram" for n in range(5, 11)}
+    assert set(gopher_repetition("buy now " * 30).failed) >= {"top_2gram", "top_3gram", "top_4gram"}
+
+
+def test_a_single_occurrence_is_not_a_top_ngram():
+    assert gopher_repetition("alpha beta gamma delta") == Verdict(True, ())
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "   \n", " ".join(f"w{i}" for i in range(280_000)), "a" * 2_000_000],
+    ids=["empty", "whitespace", "2MB-line", "2MB-word"],
+)
+def test_filters_never_raise_on_empty_or_huge(text):
+    before = str(text)
+    for profile in (ENGLISH, script_aware("hi", HINDI_STOP)):
+        for check in (gopher_quality, gopher_repetition, c4_quality):
+            assert isinstance(check(text, profile), Verdict)
+    assert text == before
+    if not text.strip():
+        verdict = gopher_quality(text)
+        assert not verdict.keep and "min_words" in verdict.failed
+
+
+def test_derive_stop_words_deterministic():
+    texts = ["Zed ant Zed bee", "ant cat é e\u0301"]
+    # counts: ant 2, zed 2, é 2 (NFC joins the two spellings), bee 1, cat 1; ties go alphabetically
+    assert derive_stop_words(texts, k=4) == ["ant", "zed", "é", "bee"]
+    assert derive_stop_words(reversed(texts), k=4) == derive_stop_words(texts, k=4)
+
+
+def test_script_aware_normalises_stop_words_and_refuses_too_few():
+    assert script_aware("fr", ["É", "de"]).stop_words == frozenset({"é", "de"})
+    with pytest.raises(ValueError, match="stop words"):
+        script_aware("hi", ["है"])
