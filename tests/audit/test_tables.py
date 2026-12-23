@@ -37,7 +37,7 @@ def test_rates_are_pooled_by_documents_in_the_ruled_units():
     assert "| alpha † | 2 | 4,000 |" in text
     assert "| 2500 | 1250 | MBPP |" in text  # (1000*1000 + 3000*3000) / 4000 hits per 1M docs
     assert "| alpha † | 0.000 | 0.000 | 5.000 | 0.000 |" in text  # (1000*2 + 3000*6) / 4000 per 1k docs
-    assert "older reader" in text
+    assert "older reader" in text and "alpha (hi)" in text  # only the pairs drawn with it, not the whole source
     assert "| alpha | mr | pending: not reached in this run |" in text
 
 
