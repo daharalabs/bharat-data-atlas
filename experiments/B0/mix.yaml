@@ -1,0 +1,19 @@
+# B0, the English-first baseline of E6 (spec decision 8). Frozen: posted on the E6 issue #7 before any run.
+name: B0
+lanes: {english: 0.55, code: 0.15, math_stem: 0.15, indic: 0.15}
+exact_lane: indic          # every batch: floor of the cumulative 15% target
+packs:
+  math_stem: {finemath: 0.5, pes2o: 0.5}
+  indic: # E4's alpha 0.3 shares (indic_shares in bda.proxy.pools), written out as numbers
+    fineweb-2.hi: 0.15374737253548448
+    fineweb-2.bn: 0.12855593091857354
+    fineweb-2.mr: 0.08486122233304903
+    fineweb-2.te: 0.07199738480446305
+    fineweb-2.ta: 0.09087931568370627
+    fineweb-2.gu: 0.07302569063066787
+    fineweb-2.ur: 0.10077028686480398
+    fineweb-2.kn: 0.06833814331222639
+    fineweb-2.or: 0.05362560381633832
+    fineweb-2.ml: 0.07572189397147037
+    fineweb-2.pa: 0.061354300388532096
+    fineweb-2.as: 0.03712285474068461
