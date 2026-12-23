@@ -3,7 +3,9 @@
 **Result: setting S1 (Arabic and Gurmukhi budgets ×1.5) is adopted under the frozen rule of
 [#26](https://github.com/daharalabs/bharat-data-atlas/issues/26).** Urdu parity falls from 1.300 to 1.256 and Punjabi
 from 1.331 to 1.270; no other language's parity rises by more than 0.006, and code and math change by 0.3% and 0.2%.
-It does not make the vocabulary rule-chosen: S1 still fails E4's rule (see "Against E4's rule").
+
+**S1 is adopted under #26 only; it does not meet E4's rule:** Urdu/Punjabi parity 1.256/1.270 (limit 1.25), math
++2.66% over o200k (limit 2%), and code newly failing at +2.07% (E4 +1.74%). See "Against E4's rule".
 
 **Setup.** What: one BPE per script bucket, combined under each setting's merge budgets (`settings.yaml`,
 `src/bda/tokenizer/budget.py`, `e4b.py`), 262,144 tokens each (256 bytes, 256 special tokens). Data: E4's α = 0.3
@@ -74,8 +76,10 @@ math are the change in tokens per unit against E4.
 
 ![Parity by language under each merge budget](../../figures/e4b_parity_light.svg)
 
-**Bucketing alone does not move the numbers at 262,144.** S0 has E4's own allocation, and differs from E4 by at most
-0.0027 in any language's parity or fertility.
+**Bucketing alone leaves the numbers within 0.01 at 262,144, and only there.** S0 has E4's own allocation, and differs
+from E4 by at most 0.0027 in any language's parity or fertility. At 65,536 it does not: S0's fertility differs from
+E4's cut by more than 0.01 in English, bn, mr, te, ta, gu, ur, kn, or, ml and as (all but hi and pa; see "The 64K proxy
+tokenizer").
 
 ## Against E4's rule
 
@@ -123,20 +127,37 @@ S1 combined to 65,536 tokens, byte-identical to the first 65,536 of S1's 262,144
 sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`, 6,177,357 bytes, so not committed;
 `<|endoftext|>` is id 65280. Research use only (the corpus has xLAM rows, see E4's licence note).
 
-Setup: as above; E4's 64K cut from `E4/results/sweep.csv`. Tag: measured.
+Setup: as above; `results/settings_rows_64k.csv`, written by the `decide` step: E4's 64K cut (checked against
+`E4/results/sweep.csv`), S0 combined to 65,536 tokens and the proxy, all measured in one process. Tag: measured. The
+first change is what bucketing does at this size, the second what the S1 boost adds.
 
-| | E4 64K cut | proxy (S1 64K) | change |
-|---|---:|---:|---:|
-| mean Indic fertility | 2.136 | 2.100 | −1.7% |
-| mean Indic parity | 1.391 | 1.339 | −3.8% |
-| Urdu / Punjabi parity | 1.391 / 1.508 | 1.299 / 1.366 | −6.6% / −9.4% |
-| English fertility | 1.366 | 1.394 | +2.1% |
-| code tokens per unit | 1.761 | 1.793 | +1.8% |
-| math tokens per unit | 1.185 | 1.199 | +1.2% |
+| | E4 64K cut | S0 64K | proxy (S1 64K) | E4 → S0 | S0 → S1 | E4 → S1 |
+|---|---:|---:|---:|---:|---:|---:|
+| mean Indic fertility | 2.136 | 2.100 | 2.100 | −1.7% | +0.0% | −1.7% |
+| mean Indic parity | 1.391 | 1.352 | 1.339 | −2.8% | −1.0% | −3.8% |
+| Urdu fertility | 1.499 | 1.527 | 1.430 | +1.8% | −6.4% | −4.6% |
+| Punjabi fertility | 1.749 | 1.740 | 1.618 | −0.5% | −7.0% | −7.5% |
+| Urdu parity | 1.391 | 1.396 | 1.299 | +0.4% | −7.0% | −6.6% |
+| Punjabi parity | 1.508 | 1.479 | 1.366 | −1.9% | −7.6% | −9.4% |
+| English fertility | 1.366 | 1.385 | 1.394 | +1.4% | +0.6% | +2.1% |
+| Hindi fertility | 1.524 | 1.529 | 1.542 | +0.3% | +0.8% | +1.1% |
+| Marathi fertility | 2.006 | 2.016 | 2.036 | +0.5% | +1.0% | +1.5% |
+| Bengali fertility | 1.848 | 1.835 | 1.851 | −0.7% | +0.9% | +0.2% |
+| Odia fertility | 2.196 | 2.186 | 2.207 | −0.5% | +1.0% | +0.5% |
+| Assamese fertility | 2.157 | 2.141 | 2.163 | −0.7% | +1.0% | +0.3% |
+| code tokens per unit | 1.761 | 1.783 | 1.793 | +1.2% | +0.5% | +1.8% |
+| math tokens per unit | 1.185 | 1.195 | 1.199 | +0.8% | +0.4% | +1.2% |
 
-**At 64K the budgets cost English, code and math more than at 262,144.** A cut of a budgeted tokenizer keeps each
-bucket's share of the merges, while a cut of E4's keeps the merges learned first, whichever script they are from. The
-#26 rule is about 262,144 only.
+- **At 64K, bucketing's proportional interleave accounts for about two thirds of the English, code and math cost, and
+  all of the mean Indic fertility gain.** A cut of a budgeted tokenizer keeps each bucket's share of the merges, while a
+  cut of E4's keeps the merges learned first, whichever script they are from. The S1 boost lowers only Urdu and Punjabi
+  (fertility −6.4% and −7.0% against S0); every other Indian language needs 0.8% to 1.1% more tokens for it.
+- **Against E4's 64K cut, the proxy is worse in Hindi (+1.1%) and Marathi (+1.5%) fertility,** and by 0.5% or less in
+  Bengali, Odia and Assamese. Its parity gains are inflated by the larger English denominator (+2.1% tokens).
+- **At 64K, S1 against E4's cut would fail #26's English, code and math clauses** (English fertility +0.028 against at
+  most 0.01; code +1.8% and math +1.2% against under 1%). The rule judges 262,144 only. Proxy comparisons are
+  bits-per-byte within one tokenizer, so the arms are unaffected, but absolute bpb is not comparable with runs on E4's
+  cut.
 
 ## Time, memory and disk
 
@@ -162,11 +183,14 @@ Setup: `experiments/E4b/run.sh` under `caffeinate -ims`, each step under `/usr/b
 | train common (163 M pieces) | 223 | 0.29 | 0.34 |
 | combine (4 settings) | 4 | 0.69 | 0.90 |
 | measure (5 tokenizers, interference) | 835 | 12.06 | 5.44 |
-| decide (with the proxy) | 199 | 7.05 | 4.85 |
+| decide (with the proxy and the 64K rows) | 488 | 7.67 | 5.52 |
 
-- About 44 minutes in all. `data/E4b` is 5.4 GB, nearly all of it the bucket corpora.
+- About 49 minutes in all. The `decide` row is from a second run of that step alone, with the 64K rows added; it left
+  the other results unchanged. `data/E4b` is 5.4 GB, nearly all of it the bucket corpora.
 - **Memory check before the run:** Latin on 40% of its pieces peaked at 2.7 GB, so about 6.8 GB for all of them
-  (estimate, linear), far under the limit; `min_frequency` stayed 2 for every bucket.
+  (estimate, linear), far under the limit; `min_frequency` stayed 2 for every bucket. `MEMCHECK=1 experiments/E4b/run.sh`
+  repeats it before the full trainings. The command:
+  `RAYON_NUM_THREADS=4 caffeinate -ims /usr/bin/time -l .venv/bin/python -m bda.tokenizer.e4b train --only Latin --fraction 0.4`
 
 ## Not covered
 

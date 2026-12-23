@@ -386,6 +386,13 @@ def _interference_rows(args, combined: dict[str, Path]) -> list[dict]:
     return sorted(rows, key=lambda row: (order.index(row["setting"]), BUCKETS.index(row["bucket"])))
 
 
+def _sweep_row(args, vocab: int) -> dict:
+    """E4's committed row at ``vocab`` tokens and E4b's alpha, as strings."""
+    sweep = pd.read_csv(args.e4_exp / "results" / "sweep.csv", dtype=str)
+    alpha = str(_config(args)["e4_alpha"])
+    return sweep[(sweep.alpha == alpha) & (sweep.vocab == str(vocab))].iloc[0].to_dict()
+
+
 def measure(args) -> None:
     """``settings_rows.csv``: E4's row, recomputed and checked against ``sweep.csv``, then each setting; and
     ``interference.csv``.
@@ -394,8 +401,7 @@ def measure(args) -> None:
     results = args.exp / "results"
     vocab = cfg["total_tokens"]
     sentences, sets, held, o200k = _measurement(args)
-    sweep = pd.read_csv(args.e4_exp / "results" / "sweep.csv", dtype=str)
-    committed = sweep[(sweep.alpha == str(cfg["e4_alpha"])) & (sweep.vocab == str(vocab))].iloc[0].to_dict()
+    committed = _sweep_row(args, vocab)
     paths = {BASELINE: Path(cfg["e4_tokenizer"])} | {name: _setting_path(args, name, vocab)
                                                      for name in cfg["settings"]}
     rows = []
@@ -413,15 +419,20 @@ def measure(args) -> None:
     write_csv(results / "interference.csv", _interference_rows(args, combined))
 
 
+def _e4_proxy(args) -> tuple[Path, str]:
+    """E4's 64K cut, checked against the sha256 of E4's decision, and the command that rebuilds it."""
+    path = Path(_config(args)["e4_proxy"])
+    e4 = json.loads((args.e4_exp / "results" / "decision.json").read_text(encoding="utf-8"))["proxy"]
+    if hashlib.sha256(path.read_bytes()).hexdigest() != e4["sha256"]:
+        raise ValueError(f"{path}: not E4's 64K cut ({e4['sha256']}); rebuild with: {e4['rebuild']}")
+    return path, e4["rebuild"]
+
+
 def _proxy(args, adopted: str | None) -> tuple[Path, str]:
     """The proxy tokenizer and what it is cut from."""
     cfg = _config(args)
     if adopted is None:
-        path = Path(cfg["e4_proxy"])
-        e4 = json.loads((args.e4_exp / "results" / "decision.json").read_text(encoding="utf-8"))["proxy"]
-        if hashlib.sha256(path.read_bytes()).hexdigest() != e4["sha256"]:
-            raise ValueError(f"{path}: not E4's 64K cut ({e4['sha256']}); rebuild with: {e4['rebuild']}")
-        return path, f"E4's alpha {cfg['e4_alpha']} 64K cut: no setting passes the rule of #26"
+        return _e4_proxy(args)[0], f"E4's alpha {cfg['e4_alpha']} 64K cut: no setting passes the rule of #26"
     budgets, depths = _budgets(args)
     path = combine(_bucket_tokenizers(args, depths), budgets[adopted], PROXY_VOCAB,
                    _setting_path(args, adopted, PROXY_VOCAB), depths=depths)
@@ -432,8 +443,25 @@ def _proxy(args, adopted: str | None) -> tuple[Path, str]:
     return path, f"setting {adopted} of E4b, combined to {PROXY_VOCAB} tokens: byte-identical to its cut"
 
 
+def _rows_at_proxy_size(args, adopted: str | None, proxy_row: dict, measurement: tuple) -> list[dict]:
+    """The rows at ``PROXY_VOCAB`` that tell what bucketing does there from what the boost does: E4's cut (checked
+    against ``sweep.csv``), the control combined to the same size, and the adopted setting, which is the proxy. The
+    rule is not applied to them.
+    """
+    e4_row, _ = measure_tokenizer(_e4_proxy(args)[0], BASELINE, *measurement)
+    check_baseline(e4_row, _sweep_row(args, PROXY_VOCAB))
+    budgets, depths = _budgets(args)
+    control = combine(_bucket_tokenizers(args, depths), budgets[CONTROL], PROXY_VOCAB,
+                      _setting_path(args, CONTROL, PROXY_VOCAB), depths=depths)
+    control_row, _ = measure_tokenizer(control, CONTROL, *measurement)
+    rows = [(BASELINE, e4_row), (CONTROL, control_row)] + ([(adopted, proxy_row)] if adopted else [])
+    return [{"setting": name, "vocab": PROXY_VOCAB, **row} for name, row in rows]
+
+
 def decide(args) -> None:
-    """Apply the rule to ``settings_rows.csv``: ``decision.json``, the proxy tokenizer and its record, the figure."""
+    """Apply the rule to ``settings_rows.csv``: ``decision.json``, the proxy tokenizer and its record,
+    ``settings_rows_64k.csv`` and the figure.
+    """
     cfg = _config(args)
     results = args.exp / "results"
     rows = pd.read_csv(results / "settings_rows.csv").to_dict("records")
@@ -453,16 +481,16 @@ def decide(args) -> None:
         table = pd.read_csv(results / "interference.csv").to_dict("records")
         table = [row for row in table if not str(row["setting"]).endswith("_64k")]
         write_csv(results / "interference.csv", table + _interference_rows(args, {f"{adopted}_64k": path}))
-    sentences, sets, held, o200k = _measurement(args)
-    row, _ = measure_tokenizer(path, "proxy", sentences, sets, held, o200k)
+    measurement = _measurement(args)
+    row, _ = measure_tokenizer(path, "proxy", *measurement)
+    write_csv(results / "settings_rows_64k.csv", _rows_at_proxy_size(args, adopted, row, measurement))
     tokenizer = Tokenizer.from_file(str(path))
     wanted = ["mean_indic_fertility", "mean_indic_parity", "fertility_en", *[f"fertility_{lang}" for lang in INDIC],
               *[f"parity_{lang}" for lang in INDIC], "code_tpu", "math_tpu"]
     record = {
         "source": source, "setting": adopted, "path": path.as_posix(), "vocab": tokenizer.get_vocab_size(),
         "sha256": row["tokenizer_sha256"], "bytes": path.stat().st_size, "eos_id": tokenizer.token_to_id(EOT),
-        "rebuild": "experiments/E4b/run.sh" if adopted is not None else json.loads(
-            (args.e4_exp / "results" / "decision.json").read_text(encoding="utf-8"))["proxy"]["rebuild"],
+        "rebuild": "experiments/E4b/run.sh" if adopted is not None else _e4_proxy(args)[1],
         "licence": "research use only: the corpus has xLAM rows",
         "rows": {key: round(row[key], 6) for key in wanted}, "tag": "measured",
     }
