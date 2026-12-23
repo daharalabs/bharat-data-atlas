@@ -1,0 +1,21 @@
+{
+  "source_id": "sangraha-verified",
+  "hf_id": "ai4bharat/sangraha",
+  "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+  "files": [
+    "verified/asm/data-0.parquet",
+    "verified/asm/data-1.parquet",
+    "verified/asm/data-2.parquet"
+  ],
+  "config": "verified",
+  "split": "asm",
+  "lang": "as",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7032,
+  "chars": 19995407,
+  "sha256": "75fc5267477392b328d3a2ecce34fac1bc442921fe7a650573d0318368cdafda",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:34:37+00:00"
+}

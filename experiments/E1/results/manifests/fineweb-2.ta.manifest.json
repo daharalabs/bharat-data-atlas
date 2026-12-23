@@ -1,0 +1,20 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/tam_Taml/train/000_00000.parquet",
+    "data/tam_Taml/train/001_00000.parquet"
+  ],
+  "config": "tam_Taml",
+  "split": "train",
+  "lang": "ta",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 6318,
+  "chars": 19996836,
+  "sha256": "bf42ae6c049750ea7b56db4e49618c9537e5e122a0ad55b2c61465ba4a9c7385",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:28:08+00:00"
+}

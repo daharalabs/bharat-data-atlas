@@ -1,0 +1,19 @@
+{
+  "source_id": "gsm8k",
+  "hf_id": "openai/gsm8k",
+  "revision": "740312add88f781978c0658806c59bc2815b9866",
+  "files": [
+    "main/train-00000-of-00001.parquet"
+  ],
+  "config": "main",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7473,
+  "chars": 1752474,
+  "sha256": "b7d71ce9d52e6ed7c527b5a480ff04be9c271a8efbbce4ebadc8d9c954c38e59",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:19:46+00:00"
+}

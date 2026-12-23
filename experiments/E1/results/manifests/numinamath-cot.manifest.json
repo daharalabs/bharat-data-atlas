@@ -1,0 +1,23 @@
+{
+  "source_id": "numinamath-cot",
+  "hf_id": "project-numina/NuminaMath-CoT",
+  "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
+  "files": [
+    "data/train-00000-of-00005.parquet",
+    "data/train-00001-of-00005.parquet",
+    "data/train-00002-of-00005.parquet",
+    "data/train-00003-of-00005.parquet",
+    "data/train-00004-of-00005.parquet"
+  ],
+  "config": "default",
+  "split": "train",
+  "lang": null,
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 17183,
+  "chars": 19999693,
+  "sha256": "41036a1f92a4ddd3886903240ef0696b57331d9942b76835c1ea4f2b29f71b3d",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:54:12+00:00"
+}

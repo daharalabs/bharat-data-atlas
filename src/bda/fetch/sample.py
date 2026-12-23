@@ -9,12 +9,19 @@ Sampling is deterministic but not uniform over the split. ``.shuffle`` of ``data
 passes them through a 10,000-row buffer (``SHUFFLE_BUFFER``). A sample much smaller than the split therefore comes from
 the starts of a few files. The groups are read on Python threads that ``datasets`` starts.
 
+The manifest's ``reader`` names what decoded the rows (``parquet-rows/1``, ``text-lines/1`` or ``datasets-<version>``);
+the number goes up when a change could make the same settings draw different documents.
+
+``lang_values`` maps our language code to the value the dataset's ``lang_field`` uses (``hi`` to ``Hindi``), and
+``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it.
+
 ``datasets`` finds the files and shuffles the stream, but parquet rows are read here, with
 ``ParquetFile.iter_batches(use_threads=False, pre_buffer=False)``. The ``datasets`` parquet reader reads on pyarrow's
 background threads, and after an early stop on a Hub file Python hung at exit.
 """
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -24,11 +31,13 @@ from datetime import UTC, datetime
 from itertools import batched
 from pathlib import Path
 
+import datasets
 import fsspec
 import pyarrow as pa
 import pyarrow.parquet as pq
 from datasets import IterableDataset, load_dataset_builder
 from datasets.packaged_modules.parquet.parquet import ParquetConfig
+from datasets.packaged_modules.text.text import TextConfig
 from huggingface_hub import HfApi
 
 from bda.atlas.registry import COMMIT, Source
@@ -55,10 +64,22 @@ def _parquet_rows(paths: list[str], columns: tuple[str, ...]) -> Iterator[dict]:
                 yield from batch.to_pylist()
 
 
+def _text_rows(paths: list[str]) -> Iterator[dict]:
+    """Yield the lines of plain-text files. A byte that is not UTF-8 becomes U+FFFD instead of ending the sample.
+
+    ``datasets``' text reader drops ``encoding_errors`` for files on the Hub, so the lines are decoded here.
+    """
+    for path in paths:
+        with fsspec.open(path, "rb") as file:
+            for line in io.TextIOWrapper(file, encoding="utf-8", errors="replace"):
+                yield {"text": line.rstrip("\n")}
+
+
 def _open_stream(
     src: Source, config: str | None, split: str, columns: tuple[str, ...]
-) -> tuple[IterableDataset, str | None, list[str]]:
-    """Return the stream, the repo commit it is pinned to (None if nothing comes from the repo) and its files."""
+) -> tuple[IterableDataset, str | None, list[str], str]:
+    """Return the stream, the repo commit it is pinned to (None if nothing comes from the repo), its files and the
+    name of the reader that decodes them."""
     data_files = src.sample.get("data_files")
     entries = [data_files] if isinstance(data_files, str) else list(data_files or [])
     revision = None
@@ -74,11 +95,14 @@ def _open_stream(
     else:
         builder = load_dataset_builder(src.hf_id, config, revision=revision)
         files = [file.removeprefix(root) for file in builder.config.data_files[split]]
+    if isinstance(builder.config, TextConfig):
+        kwargs = {"paths": list(builder.config.data_files[split])}
+        return IterableDataset.from_generator(_text_rows, gen_kwargs=kwargs), revision, files, "text-lines/1"
     if isinstance(builder.config, ParquetConfig):
         # the file list is what .shuffle() reorders; a tuple is passed through whole
         kwargs = {"paths": list(builder.config.data_files[split]), "columns": columns}
-        return IterableDataset.from_generator(_parquet_rows, gen_kwargs=kwargs), revision, files
-    return builder.as_streaming_dataset(split=split), revision, files
+        return IterableDataset.from_generator(_parquet_rows, gen_kwargs=kwargs), revision, files, "parquet-rows/1"
+    return builder.as_streaming_dataset(split=split), revision, files, f"datasets-{datasets.__version__}"
 
 
 def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]:
@@ -96,6 +120,8 @@ def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]
         return chosen.get("config", config), chosen.get("split", split), None
     if not src.sample.get("lang_field"):
         raise ValueError(f"{src.id}: cannot sample lang {lang!r}: no lang_configs, lang_splits or lang_field")
+    if "lang_values" in src.sample and lang not in src.sample["lang_values"]:
+        raise ValueError(f"{src.id}: no lang_field value for lang {lang!r} in lang_values")
     return config, split, src.sample["lang_field"]
 
 
@@ -138,6 +164,7 @@ def sample_source(
     max_chars: int = 200_000_000,
     seed: int = 1234,
     max_docs: int | None = None,
+    shuffle_buffer: int | None = None,
 ) -> Path:
     """Sample one source into ``out_dir`` and return the parquet path.
 
@@ -161,6 +188,7 @@ def sample_source(
     if pinned is not None and not COMMIT.fullmatch(pinned):
         raise ValueError(f"{src.id}: revision must be a 40-hex commit sha, not {pinned!r}")
     config, split, lang_field = _select(src, lang)
+    buffer_size = SHUFFLE_BUFFER if shuffle_buffer is None else shuffle_buffer
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -170,10 +198,11 @@ def sample_source(
     try:
         try:
             columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
-            stream, revision, files = _open_stream(src, config, split, columns)
+            stream, revision, files, reader = _open_stream(src, config, split, columns)
             if lang_field:
-                stream = stream.filter(lambda row: row[lang_field] == lang)
-            stream = stream.shuffle(seed=seed, buffer_size=SHUFFLE_BUFFER)
+                value = src.sample.get("lang_values", {}).get(lang, lang)
+                stream = stream.filter(lambda row: row[lang_field] == value)
+            stream = stream.shuffle(seed=seed, buffer_size=buffer_size)
             rows, chars = _write(parquet_tmp, _documents(stream, src, lang, max_chars, max_docs))
         except Exception as error:
             raise RuntimeError(f"{src.id}: sampling {src.hf_id} failed: {error!r}") from error
@@ -188,11 +217,13 @@ def sample_source(
             "hf_id": src.hf_id,
             "revision": revision,
             "files": files,
+            "reader": reader,
             "config": config,
             "split": split,
             "lang": lang,
             "max_chars": max_chars,
             "max_docs": max_docs,
+            "shuffle_buffer": buffer_size,
             "rows": rows,
             "chars": chars,
             "sha256": digest,

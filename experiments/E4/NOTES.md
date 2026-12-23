@@ -10,6 +10,10 @@ once per alpha and cut to each size. Data: the corpora of "Training corpus" belo
 sha256: `results/sweep.csv`. Apple M6, 32 GB (CPU only), on battery with other applications open. Python 3.12,
 tokenizers 0.23.3, tiktoken 0.14.0, pygments 2.21.0. 2026-12-23. Run: `experiments/E4/run.sh`.
 
+**Course link.** ERA V5 (The School of AI), Session 3: this answers the assignment's fertility question (fertility per
+language and domain, and the vocabulary size that follows), and dividing the Indic share by temperature sampling
+(`words^alpha`) is the course's idea.
+
 ## The rule (frozen before the run)
 
 The smallest V of 64K to 320K at which, for some alpha:
@@ -107,7 +111,7 @@ limit binds. Tag: measured.
 - **Untested levers** for Urdu and Punjabi: a larger share of the corpus for them (Punjabi is 2.5% at alpha 0.3, and
   its parity improves as alpha falls), or a lower alpha than 0.3. Both need new trainings.
 
-## Fertility targets (the assignment's Q4)
+## Fertility targets (question 4 of the ERA V5 Session 3 assignment)
 
 Since the rule picks no size, these are the measured values of the recommended tokenizer (262,144, alpha 0.3) and of
 the closest one to the rule (327,680, alpha 0.3). **Neither is rule-chosen.** They are what the 40B's tokenizer can
@@ -152,6 +156,8 @@ best of E3's eight. Tag: measured. Compare along a row, not down a column.
 Code by language, tokens per lexeme, ours at 262,144 alpha 0.3 (measured): Python 1.58, JavaScript 1.59, TypeScript
 1.53, Java 1.77, Go 1.60, Rust 1.44, C++ 1.58, SQL 1.81.
 
+Our tokenizers here are for research use only: see the licence note under "Training corpus".
+
 ## Against Gemma 4 and the others
 
 Setup: the tables above; ours is 262,144 at alpha 0.3, **recommended, not rule-chosen**. Tag: measured.
@@ -176,6 +182,8 @@ mean Indic fertility 2.136, parity 1.391, code 1.761 tokens per lexeme (measured
 
 - sha256 `ff8846215575595609d5554d597fe60dd5c2577c8469b728421f688e43fd52f6`
 - rebuild: the command in `results/decision.json` (`proxy.rebuild`), after the corpus has been built.
+
+Research use only: see the licence note under "Training corpus".
 
 ## Training and memory
 
@@ -246,6 +254,10 @@ FineWeb-2's published word counts. Code is equal over E3's 8 languages. Data: Fi
 `87f09149`, FineMath-4plus `e92b25a6`, github-code-clean `c48d40f9`, xLAM-60k `26d14ebf`; FLORES-200 dev+devtest left
 out. No tokenizer. Apple M6, 32 GB; code files read on Modal (CPU). 2026-12-22. Run: `experiments/E4/run.sh`.
 
+Licence note: the JSON share (2% of the corpus) comes from Salesforce/xlam-function-calling-60k, whose card is CC-BY-4.0
+but limits use to research purposes. The E4 tokenizers (every size and alpha, including the 64K proxy cut) are therefore
+for research use only; a release would retrain without xLAM or with a permissively licensed tool-call source.
+
 Characters written in millions (share), **measured**. The word counts are **published**
 ([per-language list](https://github.com/huggingface/fineweb-2/blob/d0defb24f193bb9a5a11b8b14524a03c4858e1b6/fineweb2-language-distribution.csv),
 linked by the FineWeb-2 card).
@@ -294,7 +306,8 @@ linked by the FineWeb-2 card).
   - 2 code documents (Go and SQL) hold 7 literal U+2028 between them. In the pools they are stored the way the rule
     stores them, so they read back as `\n`.
   - 1 math document holds 299 literal U+2029. It reads back with U+2029 until that pool is next rebuilt. So the
-    committed `math.txt` sha256 reflects the rule from before this normalisation for that one document.
+    committed `math.txt` sha256 reflects the rule from before this normalisation for that one document. Rebuilding
+    `math.txt` may therefore change the tokenizer sha256 and the sweep values slightly.
   - Splitting every pool on U+2028, U+2029 and `\n` finds 0 FLORES lines.
 - **Disk.** Each alpha file is a prefix of one pool per part (`data/E4/pool`, 7.3 GB). On macOS the prefixes are APFS
   clones, so `du` counts them again but the three corpora add almost no disk. Elsewhere they are full copies

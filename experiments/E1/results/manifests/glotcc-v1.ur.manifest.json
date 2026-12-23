@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/urd-Arab/urd-Arab_0.parquet"
+  ],
+  "config": "urd-Arab",
+  "split": "train",
+  "lang": "ur",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 3783,
+  "chars": 19993708,
+  "sha256": "4e20f7521ea308aba536021419a4ebe3d6bf97b93e569740e1aca2e34cb0a5ec",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:07:29+00:00"
+}

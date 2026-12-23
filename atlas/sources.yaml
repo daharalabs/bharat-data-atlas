@@ -45,6 +45,7 @@
       ta: tam
       te: tel
       ur: urd
+    revision: 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8
 - id: sangraha-unverified
   name: Sangraha (unverified)
   url: https://huggingface.co/datasets/ai4bharat/sangraha
@@ -76,6 +77,7 @@
       ta: tam
       te: tel
       ur: urd
+    revision: 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8
 - id: sangraha-synthetic
   name: Sangraha (synthetic)
   url: https://huggingface.co/datasets/ai4bharat/sangraha
@@ -107,6 +109,7 @@
       ta: tam_Taml
       te: tel_Telu
       ur: urd_Arab
+    revision: 8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8
 - id: indiccorp-v2
   name: IndicCorp v2
   url: https://huggingface.co/datasets/ai4bharat/IndicCorpV2
@@ -141,6 +144,7 @@
       ta: tam_Taml
       te: tel_Telu
       ur: urd_Arab
+    revision: 2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f
 - id: fineweb-2
   name: FineWeb-2 (FineWeb family)
   url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
@@ -171,6 +175,7 @@
       ml: mal_Mlym
       pa: pan_Guru
       as: asm_Beng
+    revision: af9c13333eb981300149d5ca60a8e9d659b276b9
 - id: madlad-400
   name: MADLAD-400
   url: https://huggingface.co/datasets/allenai/MADLAD-400
@@ -239,7 +244,7 @@
     is a fresher build.
   course_ref: transcript L39, 457, 577-611, 756; widget 14
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa, en]
-  sample: {config: 20231101.hi, split: train, text_field: text}
+  sample: {config: 20231101.hi, split: train, text_field: text, lang_configs: {hi: 20231101.hi, bn: 20231101.bn, mr: 20231101.mr, te: 20231101.te, ta: 20231101.ta, gu: 20231101.gu, ur: 20231101.ur, kn: 20231101.kn, or: 20231101.or, ml: 20231101.ml, pa: 20231101.pa, as: 20231101.as, en: 20231101.en}, revision: b04c8d1ceb2f5cd4588862100d08de323dccfbaa}
 
 # --- Course-named India source types ---
 - id: ncert-textbooks
@@ -376,7 +381,7 @@
   reason: Large filtered English web corpus. Useful only for the English base, not for Indic coverage.
   course_ref: transcript L67
   languages: [en]
-  sample: {config: default, split: train, text_field: content}
+  sample: {config: default, split: train, text_field: content, revision: c735840575b629292b41da8dde11dcd523d4f91c}
 - id: cc-news
   name: CC-News
   url: https://huggingface.co/datasets/vblagoje/cc_news
@@ -402,7 +407,7 @@
   reason: High-quality English web, and a source for an Indian-English slice. Its quality filters may drop Indian registers.
   course_ref: transcript L320, 432, 457, 547
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: a3b142c183aebe5af344955ae20836eb34dcf69b}
 - id: fineweb-edu
   name: FineWeb-Edu
   url: https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
@@ -415,7 +420,7 @@
   reason: Educational English web. Its quality filter may drop Indian-English registers.
   course_ref: transcript L320, 432, 457, 547
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: 87f09149ef4734204d70ed1d046ddc9ca3f2b8f9}
 - id: nemotron-cc
   name: Nemotron-CC (v2, v2.1)
   url: https://huggingface.co/datasets/nvidia/Nemotron-CC-v2.1
@@ -507,7 +512,7 @@
   reason: About 6.3M maths web documents. English only.
   course_ref: widget 6
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: fde8ef8de2300f5e778f56261843dab89f230815}
 - id: finemath
   name: FineMath
   url: https://huggingface.co/datasets/HuggingFaceTB/finemath
@@ -520,7 +525,7 @@
   reason: Filtered maths web text. English only.
   course_ref: widget 6
   languages: [en]
-  sample: {config: finemath-4plus, split: train, text_field: text}
+  sample: {config: finemath-4plus, split: train, text_field: text, revision: e92b25a616738fe95dc186b64dfb19f9c8525594}
 - id: dolmino-mix
   name: Dolmino mix (synthetic maths)
   url: https://huggingface.co/datasets/allenai/dolmino-mix-1124
@@ -533,7 +538,7 @@
   reason: Ready-made mid-training mix. Check it for benchmark leakage before use.
   course_ref: transcript L320; widgets 1, 12
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: 0712510b8ad35d5ee5995ed0109f32da75dbcf72}
 - id: finephrase
   name: finephrase
   url: https://huggingface.co/datasets/HuggingFaceFW/finephrase
@@ -546,7 +551,7 @@
   reason: Synthetic rephrasings for mid-training. Synthetic text adds no new India knowledge.
   course_ref: widgets 16, 22
   languages: [en]
-  sample: {config: faq, split: train, text_field: text}
+  sample: {config: faq, split: train, text_field: text, revision: 78cf4a5ed0099214979c094c963e699c19163838}
 - id: flan-v2
   name: flan_v2 (mirror)
   url: https://huggingface.co/datasets/Muennighoff/flan
@@ -573,7 +578,7 @@
     with AIME.
   course_ref: transcript L689; widgets 16, 22
   languages: [en]
-  sample: {config: default, split: train, text_field: solution}
+  sample: {config: default, split: train, text_field: solution, revision: 9d8d210c9f6a36c8f3cd84045668c9b7800ef517}
 - id: gsm8k
   name: GSM8K
   url: https://huggingface.co/datasets/openai/gsm8k
@@ -586,7 +591,7 @@
   reason: Verifiable maths for RL, train split only. The test split must stay sealed for evaluation.
   course_ref: transcript L321
   languages: [en]
-  sample: {config: main, split: train, text_field: question}
+  sample: {config: main, split: train, text_field: question, revision: 740312add88f781978c0658806c59bc2815b9866}
 - id: code-contests
   name: CodeContests
   url: https://huggingface.co/datasets/deepmind/code_contests
@@ -599,7 +604,7 @@
   reason: Code problems with unit tests for verifiable RL. Watch contamination and weak tests.
   course_ref: transcript L321; widget 1
   languages: [en]
-  sample: {config: default, split: train, text_field: description}
+  sample: {config: default, split: train, text_field: description, revision: 802411c3010cb00d1b05bad57ca77365a3c699d6}
 - id: taco
   name: TACO
   url: https://huggingface.co/datasets/BAAI/TACO
@@ -638,7 +643,7 @@
   reason: Synthetic code reasoning traces. Teacher-model terms may apply.
   course_ref: widget 1
   languages: [en]
-  sample: {config: train, split: python, text_field: r1_generation}
+  sample: {config: train, split: python, text_field: r1_generation, revision: eadf535931451525f3e5621d0f960c240bc62fd9}
 - id: ling-coder-sft
   name: Ling-Coder SFT
   url: https://huggingface.co/datasets/inclusionAI/Ling-Coder-SFT
@@ -664,7 +669,7 @@
   reason: Synthetic code preference pairs. Teacher-model terms may apply.
   course_ref: widget 1
   languages: [en]
-  sample: {config: default, split: train, text_field: chosen}
+  sample: {config: default, split: train, text_field: chosen, revision: b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a}
 - id: mathcoder2
   name: MathCoder2
   url: n/a
@@ -703,7 +708,7 @@
   reason: Synthetic coding instructions seeded from open code. Teacher-model terms may apply.
   course_ref: widget 1
   languages: [en]
-  sample: {config: default, split: train, text_field: solution}
+  sample: {config: default, split: train, text_field: solution, revision: 5f839b1f368a76b161028bb9edff055db34022b2}
 - id: smoltalk2
   name: SmolTalk2
   url: https://huggingface.co/datasets/HuggingFaceTB/smoltalk2
@@ -768,7 +773,7 @@
   reason: Model-rated preference data. It reflects model, not Indian, preferences.
   course_ref: transcript L320; widget 1
   languages: [en]
-  sample: {config: default, split: train, text_field: instruction}
+  sample: {config: default, split: train, text_field: instruction, revision: 40b436560ca83a8dba36114c22ab3c66e43f6d5e}
 - id: helpsteer3
   name: HelpSteer3
   url: https://huggingface.co/datasets/nvidia/HelpSteer3
@@ -781,7 +786,7 @@
   reason: Human-rated preference data. It has no Indic languages.
   course_ref: transcript L320; widget 1
   languages: [en]
-  sample: {config: preference, split: train, text_field: response1, lang_field: language}
+  sample: {config: preference, split: train, text_field: response1, revision: f6d145777bcbde96137596340fab89793acd1031}
 - id: skywork-reward-preference
   name: Skywork Reward Preference 80K
   url: https://huggingface.co/datasets/Skywork/Skywork-Reward-Preference-80K-v0.2
@@ -835,8 +840,8 @@
   status: green
   reason: Clean human web text with language labels. It is small for Indic languages.
   course_ref: null
-  languages: []
-  sample: {config: hin-Deva, split: train, text_field: content}
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as, en]
+  sample: {config: hin-Deva, split: train, text_field: content, lang_configs: {hi: hin-Deva, bn: ben-Beng, mr: mar-Deva, te: tel-Telu, ta: tam-Taml, gu: guj-Gujr, ur: urd-Arab, kn: kan-Knda, or: ory-Orya, ml: mal-Mlym, pa: pan-Guru, as: asm-Beng, en: eng-Latn}, revision: 9ad140b6be3ac7b539606a2b4809b49d122823de}
 - id: indian-english-slice
   name: Indian-English slice (.in domains)
   url: n/a
@@ -878,7 +883,7 @@
     and Gemma-derived.
   course_ref: null
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as, ne, sa]
-  sample: {config: hi-Deva-IN, split: train, text_field: text}
+  sample: {config: hi-Deva-IN, split: train, text_field: text, lang_configs: {hi: hi-Deva-IN, bn: bn-Beng-IN, mr: mr-Deva-IN, te: te-Telu-IN, ta: ta-Taml-IN, gu: gu-Gujr-IN, ur: ur-Arab-IN, kn: kn-Knda-IN, or: or-Orya-IN, ml: ml-Mlym-IN, pa: pa-Guru-IN, as: as-Beng-IN}, revision: 72d7d77ab56569cf0a09069542df42d0a39c6185}
 - id: samanantar
   name: Samanantar
   url: https://huggingface.co/datasets/ai4bharat/samanantar
@@ -917,7 +922,7 @@
   reason: Document-aligned human translations. Origin looks like PIB (unverified), so it carries the government view.
   course_ref: null
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, en]
-  sample: {config: alignable, split: hin, text_field: text, lang_field: lang}
+  sample: {config: alignable, split: hin, text_field: text, lang_splits: {hi: hin, bn: ben, mr: mar, te: tel, ta: tam, gu: guj, ur: urd, kn: kan, or: ori, ml: mal, pa: pan, en: eng}, revision: 4c16a270141891dd5c3e98f6f4f207f11bd11236}
 - id: aksharantar
   name: Aksharantar
   url: https://huggingface.co/datasets/ai4bharat/Aksharantar
@@ -946,7 +951,7 @@
     the re-transcription and political balance.
   course_ref: null
   languages: [en, hi]
-  sample: {config: all, split: train, text_field: full_markdown, lang_field: language}
+  sample: {config: all, split: train, text_field: full_markdown, lang_field: language, lang_values: {en: English, hi: Hindi}, revision: 47ace2ceb7debcf7374f6b4ab2fefe208107ae5f}
 - id: lok-sabha-qa
   name: Lok Sabha questions and answers
   url: https://huggingface.co/datasets/opensansad/lok-sabha-qa
@@ -959,7 +964,7 @@
   reason: Dated Indian question and answer pairs from Parliament. Answers give the government side.
   course_ref: null
   languages: [en]
-  sample: {config: default, split: train, text_field: full_text}
+  sample: {config: default, split: train, text_field: full_text, revision: 3726236b9f85858fbee625fe3eb9383f78270ade}
 - id: openindica-gazetteers
   name: OpenIndica gazetteers, censuses and commissions
   url: https://huggingface.co/datasets/bebhuvan/openindica
@@ -972,7 +977,7 @@
   reason: Deep Indian historical and regional detail, 1880-1965. It has a colonial viewpoint, so cap and downweight it.
   course_ref: null
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: 531c1fbfc5dcba649449b829132377574b0c714a}
 - id: supreme-court-judgments
   name: Supreme Court judgments (AWS open data)
   url: https://github.com/vanga/indian-supreme-court-judgments
@@ -1011,7 +1016,7 @@
   reason: Parsed Indian case law. The licence is declared by the scraper.
   course_ref: null
   languages: [en]
-  sample: {config: default, split: train, text_field: indexable_text}
+  sample: {config: default, split: train, text_field: indexable_text, revision: 42dd6a97345e9811b3d6219f15c250f1ce2bc5af}
 - id: kanoongpt-legal-documents
   name: KanoonGPT Indian legal documents
   url: https://huggingface.co/datasets/KanoonGPT/indian-legal-documents
@@ -1024,7 +1029,7 @@
   reason: About 35,851 Indian acts and rules. The licence is declared by the scraper.
   course_ref: null
   languages: [en]
-  sample: {config: default, split: train, text_field: text}
+  sample: {config: default, split: train, text_field: text, revision: 2076bfec32606be71d5d86d5964678b9ee5fac9a}
 - id: injudgements
   name: InJudgements
   url: https://huggingface.co/datasets/opennyaiorg/InJudgements_dataset
@@ -1425,8 +1430,8 @@
   status: green
   reason: Human-written instructions, not translations. The Indic share is small.
   course_ref: null
-  languages: []
-  sample: {config: default, split: train, text_field: targets, lang_field: language_code}
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, ml, pa, en]
+  sample: {config: default, split: train, text_field: targets, lang_field: language_code, lang_values: {hi: hin, bn: ben, mr: mar, te: tel, ta: tam, gu: guj, ur: urd, kn: kan, ml: mal, pa: pan, en: eng}, revision: f9ea04583f02a8f86404ff6c58bf75fe637df8a2}
 - id: aya-collection
   name: Aya collection (language split)
   url: https://huggingface.co/datasets/CohereLabs/aya_collection_language_split
@@ -1531,7 +1536,7 @@
   reason: Census-grounded Indian personas to seed instruction and preference data. Stereotype risk.
   course_ref: null
   languages: [en, hi]
-  sample: {config: default, split: hi_Deva_IN, text_field: persona}
+  sample: {config: default, split: hi_Deva_IN, text_field: persona, lang_splits: {en: en_IN, hi: hi_Deva_IN}, revision: adefeefcc0fc3f85726d20bed0e4ed8d66372a54}
 - id: hinglish-everyday
   name: Hinglish Everyday Conversations
   url: https://huggingface.co/datasets/Abhishekcr448/Hinglish-Everyday-Conversations-1M
@@ -1544,7 +1549,7 @@
   reason: Romanised Hindi-English chat. Likely synthetic and repetitive, so cap it.
   course_ref: null
   languages: [hi, en]
-  sample: {config: default, split: train, text_field: output}
+  sample: {config: default, split: train, text_field: output, revision: cf040b1b80857c6038eb73ddad441f0b435e02a6}
 - id: hindi-dpo
   name: Hindi DPO sets (orca_dpo_pairs-Hindi)
   url: https://huggingface.co/datasets/aaditya/orca_dpo_pairs-Hindi
@@ -2086,4 +2091,77 @@
   reason: LLM-judged Indic chat prompts in 22 languages. Public availability is unverified.
   course_ref: null
   languages: []
+  sample: null
+
+# --- Added: English code and maths test sets, indexed for the contamination check (E1) ---
+- id: gsm8k-test
+  name: GSM8K (test split)
+  url: https://huggingface.co/datasets/openai/gsm8k
+  hf_id: openai/gsm8k
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: The sealed test split of GSM8K. Indexed for the contamination check, never trained on.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: humaneval
+  name: HumanEval
+  url: https://huggingface.co/datasets/openai/openai_humaneval
+  hf_id: openai/openai_humaneval
+  licence: MIT
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: 164 Python problems. Indexed for the contamination check, never trained on.
+  course_ref: null
+  languages: [en]
+  sample: null
+- id: mbpp
+  name: MBPP
+  url: https://huggingface.co/datasets/google-research-datasets/mbpp
+  hf_id: google-research-datasets/mbpp
+  licence: CC-BY-4.0
+  gated: 'no'
+  origin: human
+  stages: [EVAL]
+  status: green
+  reason: Basic Python problems. Indexed for the contamination check, never trained on.
+  course_ref: null
+  languages: [en]
+  sample: null
+
+# --- Added: code and tool-call data used by E3 and the E4 tokenizer corpus ---
+- id: github-code-clean
+  name: github-code-clean
+  url: https://huggingface.co/datasets/codeparrot/github-code-clean
+  hf_id: codeparrot/github-code-clean
+  licence: LicenseRef-per-repo
+  gated: 'no'
+  origin: human
+  stages: [PT]
+  status: amber
+  reason: GitHub code used for E3 and to train the E4 tokenizers. The dataset card declares Apache-2.0, but each file
+    carries its repository's licence. Only files marked MIT, Apache-2.0, BSD, ISC, CC0-1.0 or Unlicense are kept; that
+    mark is repository-level and unverified per file.
+  course_ref: null
+  languages: []
+  sample: null
+- id: xlam-60k
+  name: xLAM function calling 60K
+  url: https://huggingface.co/datasets/Salesforce/xlam-function-calling-60k
+  hf_id: Salesforce/xlam-function-calling-60k
+  licence: CC-BY-4.0
+  gated: auto
+  origin: synthetic
+  stages: [PT, SFT]
+  status: amber
+  reason: Synthetic tool calls (teachers DeepSeek-V2-Chat and Mixtral-8x22B), used for E3 and to train the E4
+    tokenizers. The licence is CC-BY-4.0, but the card also says the release is for research purposes only, so its use
+    here, tokenizer training included, is research use only. Teacher-model terms may apply.
+  course_ref: null
+  languages: [en]
   sample: null

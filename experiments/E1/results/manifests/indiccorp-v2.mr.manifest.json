@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/mr.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "mar_Deva",
+  "lang": "mr",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 70261,
+  "chars": 19999958,
+  "sha256": "98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:37:24+00:00"
+}

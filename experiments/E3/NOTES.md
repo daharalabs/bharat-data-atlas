@@ -10,6 +10,9 @@ Run with `bash experiments/E3/run.sh` (needs `HF_TOKEN` with the xLAM terms acce
 `results/domain_fertility.csv`, `results/unit_examples.csv`, `results/manifests/` and
 `figures/e3_domain_{light,dark}.svg`, and fails without writing either CSV if a published lab value does not reproduce.
 
+**Course link.** ERA V5 (The School of AI), Session 3: the assignment's fertility question asks for code, math,
+science and agentic work as well as languages. The next heading is the instructor's open question.
+
 ## How can one talk about fertility for code?
 
 Fertility is `tokens / units`. It only needs a unit that (1) means something in the domain and (2) is fixed without
@@ -56,8 +59,8 @@ never the text.
 | code | `codeparrot/github-code-clean` @ `c48d40f9` | GitHub repo-level, unverified per file | 4,000 (500 × 8) | 23,139,968 | 3,749,696 | measured |
 | math | `HuggingFaceTB/finemath`, `finemath-4plus` @ `e92b25a6` | ODC-By-1.0 | 2,000 | 10,385,090 | 2,702,898 | measured |
 | science | `allenai/peS2o`, v2 train @ `636a503e` | ODC-By-1.0 | 2,000 | 23,999,300 | 3,839,002 | measured |
-| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0 | 2,000 | 222,918 | 39,003 | measured |
-| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0 | 2,000 | 2,540,208 | 320,628 | measured |
+| agent queries | `Salesforce/xlam-function-calling-60k` @ `26d14ebf`, `query` | CC-BY-4.0, research use only per its card | 2,000 | 222,918 | 39,003 | measured |
+| tool calls | the same rows, `tools` + `answers` | CC-BY-4.0, research use only per its card | 2,000 | 2,540,208 | 320,628 | measured |
 
 - **Code selection.** The Stack is gated and its terms are not accepted, so this is `github-code-clean`. One row group
   from each of 21 files (picked by the seed) gave the candidates. Kept: files whose `license` field is MIT, Apache-2.0,
@@ -173,3 +176,10 @@ tokenizer revisions above, Apple M6, 2026-12-22. Per-language rows are in the CS
    gemma-4 and sarvam-30b last. With comments, GitHub code is cheaper per character (o200k 0.255) than HumanEval
    (0.293) or MBPP (0.317), so those two overstate the per-character token cost of GitHub code. With comments removed
    it is still cheaper (0.259).
+
+## Not covered
+
+- **NPTEL science** (lectures with human translations, the India-first science source) is not measured: the registry
+  holds it (`nptel`, `hold`) because the NPTEL site terms are unverified.
+- **Agentic traces beyond xLAM**, such as multi-turn coding or tool-use trajectories, are not measured: E3 set up no
+  such dataset, so "agentic" here means xLAM's single-query tool calls.

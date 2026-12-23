@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/guj-Gujr/guj-Gujr_0.parquet"
+  ],
+  "config": "guj-Gujr",
+  "split": "train",
+  "lang": "gu",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 4026,
+  "chars": 19994009,
+  "sha256": "99797a060dd28bf2ef4b1f38711d0d4ad13cecfdae6104e5ca9fe1f975015712",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:58:45+00:00"
+}

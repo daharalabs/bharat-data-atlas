@@ -1,0 +1,19 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/kan_Knda/train/000_00000.parquet"
+  ],
+  "config": "kan_Knda",
+  "split": "train",
+  "lang": "kn",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7233,
+  "chars": 19972653,
+  "sha256": "df4362d85a2c56458bf0b7f66135a9361d9835d812ac4d068d3d3a8ff06f7c9f",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:28:30+00:00"
+}

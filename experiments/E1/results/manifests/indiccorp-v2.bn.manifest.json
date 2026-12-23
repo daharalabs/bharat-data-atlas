@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/bn.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "ben_Beng",
+  "lang": "bn",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 67088,
+  "chars": 19999905,
+  "sha256": "3aad212e49be0471fa79d7f8e37514c0de584daa7efa11f321b6f9b7f453b263",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:36:25+00:00"
+}

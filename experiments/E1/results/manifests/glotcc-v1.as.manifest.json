@@ -1,0 +1,19 @@
+{
+  "source_id": "glotcc-v1",
+  "hf_id": "cis-lmu/GlotCC-V1",
+  "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+  "files": [
+    "v1.0/asm-Beng/asm-Beng_0.parquet"
+  ],
+  "config": "asm-Beng",
+  "split": "train",
+  "lang": "as",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 3809,
+  "chars": 19998496,
+  "sha256": "253ba775ed722a748a6d9e53465168ace7bea956b27d1e1fc99cf4390340272d",
+  "seed": 1234,
+  "created_utc": "2026-12-22T21:07:44+00:00"
+}

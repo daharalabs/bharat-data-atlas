@@ -102,14 +102,23 @@ def test_blank_text_has_no_units(kind, text):
 
 
 def test_units_nfc_invariant():
+    """"x \u2260 y" decomposes (NFD) to "=" plus a combining slash, which the faithful and latex patterns count apart,
+    so both checks fail unless the text is normalised first. No canonical normalisation adds or removes whitespace, so
+    word counts cannot differ; they are checked all the same."""
+    nfc = "x \u2260 y"
+    nfd = unicodedata.normalize("NFD", nfc)
+    assert nfd == "x =\u0338 y"
+    for kind in ("word", "faithful", "latex"):
+        assert count_units(nfd, kind) == count_units(nfc, kind) == 3, kind
+
+
+def test_units_nfc_invariant_on_indic_text():
     """Bengali with a nukta letter (U+09DC) and a two-part vowel sign (U+09CB)."""
     text = "\u09ac\u09dc \u099b\u09cb\u099f"
     nfd, nfc = unicodedata.normalize("NFD", text), unicodedata.normalize("NFC", text)
     assert nfd != nfc
     for kind in ("word", "faithful"):
         assert count_units(nfd, kind) == count_units(nfc, kind) == 2
-    # latex counts a combining accent on its own, so this fails unless the text is normalised first
-    assert count_units("e\u0301", "latex") == count_units("\u00e9", "latex") == 1
 
 
 def test_unknown_kind_lists_the_kinds():

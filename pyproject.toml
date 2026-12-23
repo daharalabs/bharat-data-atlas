@@ -26,6 +26,7 @@ dependencies = [
     "matplotlib",
     "numpy",
     "pandas",
+    "zstandard",  # DCLM and Dolmino ship .jsonl.zst
 ]
 
 [project.optional-dependencies]

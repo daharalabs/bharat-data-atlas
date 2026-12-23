@@ -1,0 +1,3650 @@
+{
+  "sangraha-verified": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/sangraha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 8969,
+        "chars": 19998298,
+        "mean_doc_chars": 2230,
+        "script_purity": 0.9795542852546957,
+        "exact_dup_rate": 0.017170253093990413,
+        "near_dup_rate": 0.01895417549336604,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.1114951499609767,
+          "pan": 0.0,
+          "mobile": 3.233359348868324,
+          "email": 0.4459805998439068
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050004255362131315,
+          "pan": 0.0,
+          "mobile": 1.4501234055018082,
+          "email": 0.20001702144852526
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.14707433323192373,
+        "unigram_entropy": 10.643045114927592,
+        "ttr_words": 98610,
+        "clean_chars": 19687860,
+        "manifest_sha256": "84360cc4f3ad7a4156312edaf5d23740c0d77c5caca0bbff3298a9e3c8b729b7",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 7876,
+        "chars": 19997111,
+        "mean_doc_chars": 2539,
+        "script_purity": 0.9859909857498913,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.25393600812595224,
+          "email": 1.142712036566785
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.1000144470868817,
+          "email": 0.45006501189096765
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.25061949059592964,
+        "unigram_entropy": 12.607859925397907,
+        "ttr_words": 98468,
+        "clean_chars": 19997111,
+        "manifest_sha256": "d1bf517a1d58fdd397befc555e9f999e5ab11f319ade5ea42720136b48157266",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 9375,
+        "chars": 19999410,
+        "mean_doc_chars": 2133,
+        "script_purity": 0.9795222360029852,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.693333333333333,
+          "email": 0.8533333333333334
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.2000649019146064,
+          "email": 0.4000118003481103
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2621291098636728,
+        "unigram_entropy": 12.653204630979097,
+        "ttr_words": 99760,
+        "clean_chars": 19999410,
+        "manifest_sha256": "414969c7cd76986f5ffdae7eb230385573c3845c57d124b993697827fe0c0d34",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 9892,
+        "chars": 19999592,
+        "mean_doc_chars": 2022,
+        "script_purity": 0.9798859850780779,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.3251112009704813,
+          "email": 0.4043671653861706
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1500234604785937,
+          "email": 0.2000040800832337
+        },
+        "bench_hits_per_1m_docs": 1415.2850788515973,
+        "bench_docs_per_1m_docs": 101.09179134654266,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.3902377288190507,
+        "unigram_entropy": 13.796394957496222,
+        "ttr_words": 98768,
+        "clean_chars": 19991598,
+        "manifest_sha256": "3dc87c77b920bcff515ff3771a485c727d2347c33c3f044f0e77d7e4b0a71a64",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 7767,
+        "chars": 19998926,
+        "mean_doc_chars": 2575,
+        "script_purity": 0.9804813829728201,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.317497103128621,
+          "email": 1.544998068752414
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.9000483325954604,
+          "email": 0.6000322217303069
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.360717469028853,
+        "unigram_entropy": 13.654311913456445,
+        "ttr_words": 99851,
+        "clean_chars": 19998926,
+        "manifest_sha256": "ea78137603692bce89c5456a25f275c9eb2765a1c2a9d56b895db2304a7431b1",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 8168,
+        "chars": 19999580,
+        "mean_doc_chars": 2449,
+        "script_purity": 0.9803528549527419,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.081292850146915,
+          "email": 1.8364348677766895
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.8500178503748579,
+          "email": 0.750015750330757
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.25658,
+        "unigram_entropy": 12.107308205826572,
+        "ttr_words": 100000,
+        "clean_chars": 19999580,
+        "manifest_sha256": "f3dec0ce187c3d93824ea847fd5d0fa59589d1e186e2885155351ad5af764943",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 7435,
+        "chars": 19999727,
+        "mean_doc_chars": 2690,
+        "script_purity": 0.990708939066894,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.21049092131809,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.45000614258384625,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.17296571664601404,
+        "unigram_entropy": 10.85016984198111,
+        "ttr_words": 96840,
+        "clean_chars": 19999727,
+        "manifest_sha256": "0360217d52c3f91e249f3d83fb618af165055cf171b9e8c47a054f51bf03f949",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "kn": {
+        "docs": 9575,
+        "chars": 19999912,
+        "mean_doc_chars": 2089,
+        "script_purity": 0.9688342979208145,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.10443864229765012,
+          "pan": 0.0,
+          "mobile": 10.130548302872063,
+          "email": 0.6266318537859008
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050000220000968,
+          "pan": 0.0,
+          "mobile": 4.850021340093896,
+          "email": 0.30000132000580804
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.3471133071937265,
+        "unigram_entropy": 13.514947819429768,
+        "ttr_words": 99976,
+        "clean_chars": 19999912,
+        "manifest_sha256": "24224ebb42955b0d792c79777ecfb8d50ca893fa62759577c39fd2e9eaafdf56",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "docs": 10601,
+        "chars": 19999886,
+        "mean_doc_chars": 1887,
+        "script_purity": 0.9878942854550513,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.2262994057164418,
+          "email": 44.61843222337515
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.6500037050211186,
+          "email": 23.650134805768392
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.26355428085829613,
+        "unigram_entropy": 12.67367085673702,
+        "ttr_words": 94140,
+        "clean_chars": 19999886,
+        "manifest_sha256": "9ce3129770713042a1bd243bb488cd2f1c3473c263fd1221f55034d3f042791a",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ml": {
+        "docs": 10664,
+        "chars": 19999703,
+        "mean_doc_chars": 1875,
+        "script_purity": 0.9891623017568588,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.219804951237809,
+          "email": 0.37509377344336087
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.250033412996183,
+          "email": 0.20000297004410517
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.40937,
+        "unigram_entropy": 13.998807841455418,
+        "ttr_words": 100000,
+        "clean_chars": 19999703,
+        "manifest_sha256": "3ef64e539efeb13c64f7fb54a3fc39d4309a7d6152485bbef2b1ca1944de62a8",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "pa": {
+        "docs": 8365,
+        "chars": 19999184,
+        "mean_doc_chars": 2391,
+        "script_purity": 0.9772645710876844,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.4345487148834428,
+          "email": 1.9127316198445905
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.6000244809988248,
+          "email": 0.8000326413317663
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.15259,
+        "unigram_entropy": 10.795280657216045,
+        "ttr_words": 100000,
+        "clean_chars": 19999184,
+        "manifest_sha256": "fad055118ed5cba2b3bdb23770d36fbaff82819f18eb8be4cae201a50f809a07",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "as": {
+        "docs": 7032,
+        "chars": 19995407,
+        "mean_doc_chars": 2843,
+        "script_purity": 0.9232677411562857,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2844141069397042,
+          "pan": 0.0,
+          "mobile": 1.8486916951080774,
+          "email": 2.844141069397042
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10002297027512368,
+          "pan": 0.0,
+          "mobile": 0.650149306788304,
+          "email": 1.0002297027512368
+        },
+        "bench_hits_per_1m_docs": 142.2070534698521,
+        "bench_docs_per_1m_docs": 142.2070534698521,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.28195397902280916,
+        "unigram_entropy": 12.899738248383068,
+        "ttr_words": 99346,
+        "clean_chars": 19994222,
+        "manifest_sha256": "75fc5267477392b328d3a2ecce34fac1bc442921fe7a650573d0318368cdafda",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "en": {
+        "docs": 7373,
+        "chars": 19990942,
+        "mean_doc_chars": 2711,
+        "script_purity": 0.9961460229435276,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0002712600027126,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.8988200189882003,
+          "email": 4.204530042045301
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.7003171736479451,
+          "email": 1.5507023130775928
+        },
+        "bench_hits_per_1m_docs": 7595.280075952801,
+        "bench_docs_per_1m_docs": 678.1500067815001,
+        "benchmarks_hit": [
+          "IndicQuest-v2",
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.15163,
+        "unigram_entropy": 10.709215028297612,
+        "ttr_words": 100000,
+        "clean_chars": 19882567,
+        "manifest_sha256": "0c6108f947eacac1481f0bf958fd44d32c68404f6e4da1700ca9a16ab9c13666",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "sangraha-unverified": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/sangraha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 7727,
+        "chars": 19999675,
+        "mean_doc_chars": 2588,
+        "script_purity": 0.9780568381139084,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.00012941633234114146,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 5.564902290669083,
+          "email": 4.9178206289633755
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.1500349380677437,
+          "email": 1.900030875501727
+        },
+        "bench_hits_per_1m_docs": 1682.4123204348389,
+        "bench_docs_per_1m_docs": 258.8326646822829,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13095,
+        "unigram_entropy": 10.448286658257723,
+        "ttr_words": 100000,
+        "clean_chars": 19905142,
+        "manifest_sha256": "7d49e05fff32571d81c09222595fc1a61dbc3e5152e126487eb717ab02826df3",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 9516,
+        "chars": 19999712,
+        "mean_doc_chars": 2102,
+        "script_purity": 0.9907794082358331,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.4203446826397646,
+          "email": 4.308532997057587
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.2000028800414726,
+          "email": 2.050029520425094
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2133,
+        "unigram_entropy": 12.318000859583423,
+        "ttr_words": 100000,
+        "clean_chars": 19999712,
+        "manifest_sha256": "21a889e56b21d69546290e3cd1c6da251583801f71a91817de45cd220b64c0ea",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 8568,
+        "chars": 19999795,
+        "mean_doc_chars": 2334,
+        "script_purity": 0.9874696627335343,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.1512605042016806,
+          "email": 2.5676937441643326
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.3500138376418358,
+          "email": 1.10001127511557
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.26124,
+        "unigram_entropy": 12.669036670358357,
+        "ttr_words": 100000,
+        "clean_chars": 19999795,
+        "manifest_sha256": "040edf912e53292140f3c4760902d02993bf9cd1a6d109bd386839ca68d3901b",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 8062,
+        "chars": 19999272,
+        "mean_doc_chars": 2481,
+        "script_purity": 0.9689802749085118,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.225006201935004,
+          "email": 3.7211610022326966
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.3000473217225108,
+          "email": 1.5000546019875123
+        },
+        "bench_hits_per_1m_docs": 1736.541801041925,
+        "bench_docs_per_1m_docs": 124.03870007442322,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.33947,
+        "unigram_entropy": 13.495182009951206,
+        "ttr_words": 100000,
+        "clean_chars": 19996742,
+        "manifest_sha256": "a0f64a73d27ca6a011c549d637e813048afe24d3f25c86152c3ace11ac1b28b8",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 6888,
+        "chars": 19999136,
+        "mean_doc_chars": 2903,
+        "script_purity": 0.9781609392427151,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.355400696864112,
+          "email": 9.436701509872242
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.500064802799481,
+          "email": 3.250140406065542
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.35833,
+        "unigram_entropy": 13.592749083571542,
+        "ttr_words": 100000,
+        "clean_chars": 19999136,
+        "manifest_sha256": "00676c1a14d42cff68ec6aba9075d4db1dfd311788a71e8b452c1d8c44f3bd46",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 8384,
+        "chars": 19998778,
+        "mean_doc_chars": 2385,
+        "script_purity": 0.9761536416330402,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.11927480916030535,
+          "pan": 0.0,
+          "mobile": 3.4589694656488548,
+          "email": 5.963740458015267
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050003055186671905,
+          "pan": 0.0,
+          "mobile": 1.4500886004134852,
+          "email": 2.5001527593335955
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.22221,
+        "unigram_entropy": 11.838199232582474,
+        "ttr_words": 100000,
+        "clean_chars": 19998778,
+        "manifest_sha256": "dd2877aea375f55cb19a5c8de8a7319d18000a5137e9575fc96a5116b575da7f",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 6081,
+        "chars": 19998000,
+        "mean_doc_chars": 3289,
+        "script_purity": 0.9936411362466606,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.164446637066272,
+          "mobile": 0.164446637066272,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.05000500050005,
+          "mobile": 0.05000500050005,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12046670706531229,
+        "unigram_entropy": 10.279814074347337,
+        "ttr_words": 97363,
+        "clean_chars": 19998000,
+        "manifest_sha256": "a7cf971e3baed44f405a160291c090665c22b55d60adc569ae1d8dc413254a59",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "sangraha-synthetic": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/sangraha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "translated",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 6603,
+        "chars": 19981077,
+        "mean_doc_chars": 3026,
+        "script_purity": 0.9980786722573289,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0009086778736937755,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.15144631228229594,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.050047352302380894,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 2877.4799333636224,
+        "bench_docs_per_1m_docs": 454.3389368468878,
+        "benchmarks_hit": [
+          "Belebele hi/bn/ta/te"
+        ],
+        "ttr": 0.12046,
+        "unigram_entropy": 10.154767727470158,
+        "ttr_words": 100000,
+        "clean_chars": 19929680,
+        "manifest_sha256": "c8561214c8eb2954d2b4677b6aded7da20656bee480e5692f12f42a2c4897e08",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 6631,
+        "chars": 19999041,
+        "mean_doc_chars": 3016,
+        "script_purity": 0.9985352190972194,
+        "exact_dup_rate": 0.0007540340823405218,
+        "near_dup_rate": 0.004825818126979339,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 4222.590861106922,
+        "bench_docs_per_1m_docs": 301.6136329362087,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.18504,
+        "unigram_entropy": 11.720180682428198,
+        "ttr_words": 100000,
+        "clean_chars": 19987395,
+        "manifest_sha256": "e60bb3266b4988fe671b64d6ba2ec4699b49464f98a5b27471f2e799aa3eee0d",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 6344,
+        "chars": 19998242,
+        "mean_doc_chars": 3152,
+        "script_purity": 0.9989197098081275,
+        "exact_dup_rate": 0.0004728877679697352,
+        "near_dup_rate": 0.00457124842370744,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 4413.619167717528,
+        "bench_docs_per_1m_docs": 315.2585119798235,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.23999,
+        "unigram_entropy": 12.215194390821548,
+        "ttr_words": 100000,
+        "clean_chars": 19989350,
+        "manifest_sha256": "f423c4f4d477864218b38c757bf2454fc12741fe5892cd84ec4b01658aa2003c",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 6028,
+        "chars": 19982125,
+        "mean_doc_chars": 3315,
+        "script_purity": 0.9974704571345647,
+        "exact_dup_rate": 0.0006635700066357001,
+        "near_dup_rate": 0.0034837425348374254,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.25913,
+        "unigram_entropy": 12.640347065585555,
+        "ttr_words": 100000,
+        "clean_chars": 19977335,
+        "manifest_sha256": "67d1e8dc00ca10903ee21012034be374562d12e88f278a1c4b0ccd52d69cd0a1",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 4415,
+        "chars": 19982411,
+        "mean_doc_chars": 4526,
+        "script_purity": 0.9966605165320809,
+        "exact_dup_rate": 0.00022650056625141563,
+        "near_dup_rate": 0.0011325028312570782,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.26958,
+        "unigram_entropy": 12.679953263451527,
+        "ttr_words": 100000,
+        "clean_chars": 19981026,
+        "manifest_sha256": "03f47c15c9e00e5fbff7360523f77c027de736c0b04f024d45b71740ede86deb",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 5608,
+        "chars": 19997897,
+        "mean_doc_chars": 3566,
+        "script_purity": 0.9983869220746737,
+        "exact_dup_rate": 0.000891583452211127,
+        "near_dup_rate": 0.001783166904422254,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.1783166904422254,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.05000525805288426,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 178.3166904422254,
+        "bench_docs_per_1m_docs": 178.3166904422254,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.19945,
+        "unigram_entropy": 11.641098771664714,
+        "ttr_words": 100000,
+        "clean_chars": 19994683,
+        "manifest_sha256": "cc613a0b79fb24ea14843a9e381de76ab03c07f8be75ec46a6105b834e9f6af6",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 5649,
+        "chars": 19769634,
+        "mean_doc_chars": 3500,
+        "script_purity": 0.9972648182765927,
+        "exact_dup_rate": 0.0003540449637103912,
+        "near_dup_rate": 0.004071517082669499,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.09395,
+        "unigram_entropy": 9.888802267968554,
+        "ttr_words": 100000,
+        "clean_chars": 19763693,
+        "manifest_sha256": "a545ca43bdb3308736fe717e643eef74ea9c2a6393548b557e64a01aafb4c8a7",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "kn": {
+        "docs": 5275,
+        "chars": 19998956,
+        "mean_doc_chars": 3791,
+        "script_purity": 0.9973045182478645,
+        "exact_dup_rate": 0.0005687203791469195,
+        "near_dup_rate": 0.0037914691943127963,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 2654.0284360189576,
+        "bench_docs_per_1m_docs": 189.5734597156398,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.29642,
+        "unigram_entropy": 12.904405873931996,
+        "ttr_words": 100000,
+        "clean_chars": 19993625,
+        "manifest_sha256": "50e12fed3c2e6794bfc8892aa80c678de86bfd43345e8dca5ae863976fec8217",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "docs": 6126,
+        "chars": 19999559,
+        "mean_doc_chars": 3265,
+        "script_purity": 0.9986179647476264,
+        "exact_dup_rate": 0.0009794319294809011,
+        "near_dup_rate": 0.0035912504080966375,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 18282.729350310154,
+        "bench_docs_per_1m_docs": 1305.9092393078681,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.176686706746827,
+        "unigram_entropy": 11.57460202684762,
+        "ttr_words": 98802,
+        "clean_chars": 19988331,
+        "manifest_sha256": "011f190da94c3006d856fdb38040000fe659a47361f6859127cf727e6697668c",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ml": {
+        "docs": 6011,
+        "chars": 19983585,
+        "mean_doc_chars": 3325,
+        "script_purity": 0.9989802124832204,
+        "exact_dup_rate": 0.0018299783729828648,
+        "near_dup_rate": 0.00682082848111795,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.16636167027116952,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.050041071209194946,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.33906,
+        "unigram_entropy": 13.355892288979954,
+        "ttr_words": 100000,
+        "clean_chars": 19975439,
+        "manifest_sha256": "38d058a27fdd1cab27304c99251ae364dd6caa57b51f222289e2e30e99491e56",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "pa": {
+        "docs": 5918,
+        "chars": 19998566,
+        "mean_doc_chars": 3379,
+        "script_purity": 0.9979043922773896,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0033795201081446434,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 23656.640757012505,
+        "bench_docs_per_1m_docs": 1689.7600540723217,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.11378,
+        "unigram_entropy": 10.191277484561725,
+        "ttr_words": 100000,
+        "clean_chars": 19982801,
+        "manifest_sha256": "a586998af93670c58924fde9f788c456ffdc6c43ddc69e480b0bc3e222db1260",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "as": {
+        "docs": 6062,
+        "chars": 19993334,
+        "mean_doc_chars": 3298,
+        "script_purity": 0.998832724230549,
+        "exact_dup_rate": 0.0003299241174529858,
+        "near_dup_rate": 0.00395908940943583,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 2309.4688221709007,
+        "bench_docs_per_1m_docs": 164.9620587264929,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.19024,
+        "unigram_entropy": 11.636952897768445,
+        "ttr_words": 100000,
+        "clean_chars": 19987106,
+        "manifest_sha256": "7b0b247049091a26506f1a7e8803269441569de858c55ca09cd4cc0c1216ed16",
+        "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "indiccorp-v2": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/IndicCorpV2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "bn": {
+        "docs": 67088,
+        "chars": 19999905,
+        "mean_doc_chars": 298,
+        "script_purity": 0.9933328122666456,
+        "exact_dup_rate": 0.00961423801574052,
+        "near_dup_rate": 0.009703672787979966,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.11924636298592893,
+          "email": 0.20868113522537562
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.400001900009025,
+          "email": 0.7000033250157939
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.23027,
+        "unigram_entropy": 12.446374770655272,
+        "ttr_words": 100000,
+        "clean_chars": 19989031,
+        "manifest_sha256": "3aad212e49be0471fa79d7f8e37514c0de584daa7efa11f321b6f9b7f453b263",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "mr": {
+        "docs": 70261,
+        "chars": 19999958,
+        "mean_doc_chars": 285,
+        "script_purity": 0.995280181255479,
+        "exact_dup_rate": 0.004625610224733494,
+        "near_dup_rate": 0.005152218158010845,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.31311823059734417,
+          "email": 0.07116323422666913
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.100002310004851,
+          "email": 0.2500005250011025
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2843810901492777,
+        "unigram_entropy": 12.704597377308874,
+        "ttr_words": 99546,
+        "clean_chars": 19957553,
+        "manifest_sha256": "98401f4aace44bce67aff7fd157b1e7e2e18be3fe1ee7f5bbf290cc54f54c2ab",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "te": {
+        "docs": 72771,
+        "chars": 19999697,
+        "mean_doc_chars": 275,
+        "script_purity": 0.9961787845009015,
+        "exact_dup_rate": 0.042901705349658516,
+        "near_dup_rate": 0.04415220348765305,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.4534773467452694,
+          "email": 0.10993390224127743
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.6500249978787178,
+          "email": 0.4000060600918104
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.3326361298199614,
+        "unigram_entropy": 13.364488227299093,
+        "ttr_words": 99923,
+        "clean_chars": 19823417,
+        "manifest_sha256": "58a8b5bbd1d3c5207ff7b09cb60fbdff66eb9191a379798c9bf2e83987bae599",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "ta": {
+        "docs": 65683,
+        "chars": 19988516,
+        "mean_doc_chars": 304,
+        "script_purity": 0.9899408871118567,
+        "exact_dup_rate": 0.022106176636268137,
+        "near_dup_rate": 0.022425894066957965,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.015224639556658497,
+          "mobile": 0.24359423290653595,
+          "email": 0.21314495379321893
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.05002872649475329,
+          "mobile": 0.8004596239160526,
+          "email": 0.700402170926546
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.38905,
+        "unigram_entropy": 13.776715340342562,
+        "ttr_words": 100000,
+        "clean_chars": 19939112,
+        "manifest_sha256": "58231cef0d689ac9573ee1ea47c1bdd92273ec12909d978e80071e0871c605af",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "gu": {
+        "docs": 80271,
+        "chars": 19999769,
+        "mean_doc_chars": 249,
+        "script_purity": 0.9946601933943089,
+        "exact_dup_rate": 0.0003612761769505799,
+        "near_dup_rate": 0.0006478055586700053,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.485854169002504,
+          "email": 0.11212019284673169
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.950022522760138,
+          "email": 0.4500051975600318
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2529860152451834,
+        "unigram_entropy": 12.1032409029686,
+        "ttr_words": 99966,
+        "clean_chars": 19987812,
+        "manifest_sha256": "7d9c532e36a53bdba251ee09d2f25caf9bed0a38a4f50f8718ca8789b79ef419",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "ur": {
+        "docs": 56083,
+        "chars": 19995747,
+        "mean_doc_chars": 357,
+        "script_purity": 0.9943831522717528,
+        "exact_dup_rate": 0.004671647379776403,
+        "near_dup_rate": 0.00583064386712551,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.053492145569958814,
+          "email": 0.16047643670987644
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.1500319042844461,
+          "email": 0.45009571285333827
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.14491313642248518,
+        "unigram_entropy": 10.589466097385557,
+        "ttr_words": 99639,
+        "clean_chars": 19951905,
+        "manifest_sha256": "d2e4798cac07b96d6aff4b0a66d4e9d8ab2f6e9fb76158d93e19a2dee76d676f",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "kn": {
+        "docs": 92964,
+        "chars": 19999915,
+        "mean_doc_chars": 215,
+        "script_purity": 0.9977146420915807,
+        "exact_dup_rate": 0.0012477948453164666,
+        "near_dup_rate": 0.0013983907749236264,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.462931887612409,
+          "email": 0.032270556344391375
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 6.800028900122825,
+          "email": 0.1500006375027094
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.36835,
+        "unigram_entropy": 13.602833129846646,
+        "ttr_words": 100000,
+        "clean_chars": 19990375,
+        "manifest_sha256": "43ec5672ac6cbb310ecf6ac014442c700eddde2f7459049b3a42466bb44f001f",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "or": {
+        "docs": 113992,
+        "chars": 19999270,
+        "mean_doc_chars": 175,
+        "script_purity": 0.9974204757931302,
+        "exact_dup_rate": 0.0021755912695627763,
+        "near_dup_rate": 0.00893922380517931,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.07895290897606849,
+          "email": 0.026317636325356164
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.45001642559953436,
+          "email": 0.1500054751998448
+        },
+        "bench_hits_per_1m_docs": 8.772545441785388,
+        "bench_docs_per_1m_docs": 8.772545441785388,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.21908430940027548,
+        "unigram_entropy": 12.097040257672061,
+        "ttr_words": 96561,
+        "clean_chars": 19793131,
+        "manifest_sha256": "16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "ml": {
+        "docs": 69055,
+        "chars": 19999729,
+        "mean_doc_chars": 290,
+        "script_purity": 0.9974391492884808,
+        "exact_dup_rate": 0.0012598653247411485,
+        "near_dup_rate": 0.0013757150097748173,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.014481210629208601,
+          "pan": 0.0,
+          "mobile": 1.3177901672579828,
+          "email": 0.1737745275505032
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000067750918025,
+          "pan": 0.0,
+          "mobile": 4.550061653335403,
+          "email": 0.600008130110163
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.47357,
+        "unigram_entropy": 14.349410363042674,
+        "ttr_words": 100000,
+        "clean_chars": 19995927,
+        "manifest_sha256": "06dccf6558050d4cac771dd9f5d41a5c6c57e312e115835ab26d933217bca4de",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "pa": {
+        "docs": 74164,
+        "chars": 19999921,
+        "mean_doc_chars": 270,
+        "script_purity": 0.995049929491045,
+        "exact_dup_rate": 0.001820290167736368,
+        "near_dup_rate": 0.0020764791543066716,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.22922172482606115,
+          "email": 0.08090178523272747
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.8500033575132622,
+          "email": 0.30000118500468076
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.1519910038354184,
+        "unigram_entropy": 10.709308475679865,
+        "ttr_words": 99598,
+        "clean_chars": 19991646,
+        "manifest_sha256": "19d4bb833c3be6bbfde83149a9cd0f87bf88b7750e9b763ebf0e94a7486609f5",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      },
+      "as": {
+        "docs": 75503,
+        "chars": 19999868,
+        "mean_doc_chars": 265,
+        "script_purity": 0.9950206818890848,
+        "exact_dup_rate": 0.008012926638676608,
+        "near_dup_rate": 0.008781108035442301,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.013244506840787783,
+          "pan": 0.013244506840787783,
+          "mobile": 0.3178681641789068,
+          "email": 0.09271154788551449
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000033000217802,
+          "pan": 0.05000033000217802,
+          "mobile": 1.2000079200522724,
+          "email": 0.3500023100152461
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.24555,
+        "unigram_entropy": 12.516001393585034,
+        "ttr_words": 100000,
+        "clean_chars": 19944807,
+        "manifest_sha256": "a58d55c8b03d294bfba12b392a6024f858862a9b1c2a48656d5ddbe593c17cc1",
+        "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000,
+        "reader": "datasets text loader (older reader)"
+      }
+    }
+  },
+  "fineweb-2": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/fineweb-2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 8334,
+        "chars": 19999584,
+        "mean_doc_chars": 2400,
+        "script_purity": 0.9548300117127402,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 9.239260859131269,
+          "email": 8.159347252219822
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.850080081665699,
+          "email": 3.4000707214710064
+        },
+        "bench_hits_per_1m_docs": 119.99040076793857,
+        "bench_docs_per_1m_docs": 119.99040076793857,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13427104846309626,
+        "unigram_entropy": 10.53999689580443,
+        "ttr_words": 99746,
+        "clean_chars": 19986507,
+        "manifest_sha256": "f0d3625163eef5f3d32c738d992e0f554ff98c5da4b720b7e0dff4c8a8d2a69e",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 8165,
+        "chars": 19999715,
+        "mean_doc_chars": 2449,
+        "script_purity": 0.9829596533146301,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.8573178199632578,
+          "email": 7.348438456827924
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.3500049875710729,
+          "email": 3.0000427506091962
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.21558,
+        "unigram_entropy": 12.397585129592917,
+        "ttr_words": 100000,
+        "clean_chars": 19999715,
+        "manifest_sha256": "74a5d226749442ca801d2b22f12b889c49fdfddb35f3d5258912e9a18ec1c444",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 7412,
+        "chars": 19999354,
+        "mean_doc_chars": 2698,
+        "script_purity": 0.9771755728514985,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.13491635186184567,
+          "pan": 0.0,
+          "mobile": 13.626551538046412,
+          "email": 20.50728548300054
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000161505216619,
+          "pan": 0.0,
+          "mobile": 5.050163120268785,
+          "email": 7.60024548792926
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2956778193823731,
+        "unigram_entropy": 12.951805051024811,
+        "ttr_words": 99348,
+        "clean_chars": 19999354,
+        "manifest_sha256": "02e0f38dfa5a57e3c8540acf6bc41ebfb1d183aa89fb57c093109154302efa65",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 5358,
+        "chars": 19999410,
+        "mean_doc_chars": 3733,
+        "script_purity": 0.9723908274134446,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.1866368047779022,
+          "pan": 0.0,
+          "mobile": 13.437849944008958,
+          "email": 10.451661067562524
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050001475043513786,
+          "pan": 0.0,
+          "mobile": 3.6001062031329925,
+          "email": 2.8000826024367718
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.35414,
+        "unigram_entropy": 13.531217461523944,
+        "ttr_words": 100000,
+        "clean_chars": 19999410,
+        "manifest_sha256": "9f9137c85960d49c1f057221ec5bdff3c469bb689f1e3dd2f54671ab893391b0",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 6318,
+        "chars": 19996836,
+        "mean_doc_chars": 3165,
+        "script_purity": 0.9661029009677773,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.15827793605571383,
+          "pan": 0.0,
+          "mobile": 7.755618866729978,
+          "email": 9.180120291231402
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000791125156,
+          "pan": 0.0,
+          "mobile": 2.45038765132644,
+          "email": 2.90045885259048
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.37082,
+        "unigram_entropy": 13.64876636850386,
+        "ttr_words": 100000,
+        "clean_chars": 19996836,
+        "manifest_sha256": "bf42ae6c049750ea7b56db4e49618c9537e5e122a0ad55b2c61465ba4a9c7385",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 7033,
+        "chars": 19999778,
+        "mean_doc_chars": 2844,
+        "script_purity": 0.9728746236907819,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 8.815583676951514,
+          "email": 27.44205886534907
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.100034410381955,
+          "email": 9.65010711618899
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.23338468309859156,
+        "unigram_entropy": 11.921276847359474,
+        "ttr_words": 99968,
+        "clean_chars": 19999778,
+        "manifest_sha256": "80e234c500b1862b15d2b734d674ee887e58706b628acec72bc0ddd948209c12",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 7715,
+        "chars": 19998507,
+        "mean_doc_chars": 2592,
+        "script_purity": 0.9887552914687414,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2592352559948153,
+          "pan": 0.0,
+          "mobile": 1.9442644199611148,
+          "email": 5.573558003888529
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000746555730386,
+          "pan": 0.0,
+          "mobile": 0.7500559916797789,
+          "email": 2.1501605094820326
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12875824859097018,
+        "unigram_entropy": 10.400851173015552,
+        "ttr_words": 99714,
+        "clean_chars": 19998507,
+        "manifest_sha256": "2c9eceac8a70d0db4fd6757445260906a2248d3ff44cb60b39e7eba9f0a493db",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "kn": {
+        "docs": 7233,
+        "chars": 19972653,
+        "mean_doc_chars": 2761,
+        "script_purity": 0.9791256341636964,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.13825521913452232,
+          "pan": 0.0,
+          "mobile": 35.11682566016867,
+          "email": 8.018802709802294
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05006846111029917,
+          "pan": 0.0,
+          "mobile": 12.71738912201599,
+          "email": 2.903970744397352
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.3646330220066541,
+        "unigram_entropy": 13.653763639825879,
+        "ttr_words": 99788,
+        "clean_chars": 19972653,
+        "manifest_sha256": "df4362d85a2c56458bf0b7f66135a9361d9835d812ac4d068d3d3a8ff06f7c9f",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "docs": 12098,
+        "chars": 19999345,
+        "mean_doc_chars": 1653,
+        "script_purity": 0.981497497889082,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 8.265829062654984e-05,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 7.769879318895685,
+          "email": 3.719623078194743
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.700153930041209,
+          "email": 2.2500736899133447
+        },
+        "bench_hits_per_1m_docs": 82.65829062654984,
+        "bench_docs_per_1m_docs": 82.65829062654984,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.216710749266438,
+        "unigram_entropy": 12.308976734704373,
+        "ttr_words": 96788,
+        "clean_chars": 19971250,
+        "manifest_sha256": "421a6896a3d9d4cc9f659dc8560415e5654ed4cfa0f5db04565c88f4629bda3a",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ml": {
+        "docs": 7037,
+        "chars": 19987314,
+        "mean_doc_chars": 2840,
+        "script_purity": 0.9775477173153124,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 10.515844820235897,
+          "email": 9.236890720477476
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.70234839958986,
+          "email": 3.2520627834235256
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.4480881998554101,
+        "unigram_entropy": 14.184127903843313,
+        "ttr_words": 99592,
+        "clean_chars": 19987314,
+        "manifest_sha256": "aaeb9afcf4af378365f0cd8511622bb1cc5cc3c7effeee82298c8ed99584d61f",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "pa": {
+        "docs": 6438,
+        "chars": 19997512,
+        "mean_doc_chars": 3106,
+        "script_purity": 0.9686937944834152,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.15532774153463808,
+          "pan": 0.0,
+          "mobile": 10.872941907424666,
+          "email": 45.51102826964896
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05000622077386427,
+          "pan": 0.0,
+          "mobile": 3.500435454170499,
+          "email": 14.65182268674223
+        },
+        "bench_hits_per_1m_docs": 155.32774153463808,
+        "bench_docs_per_1m_docs": 155.32774153463808,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.14064804872908995,
+        "unigram_entropy": 10.723627265941444,
+        "ttr_words": 99653,
+        "clean_chars": 19996310,
+        "manifest_sha256": "bb3ed1d848aeb52ab796e55166bb14ab9b329f3bb93b598a929c49192a7e4970",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "as": {
+        "docs": 8210,
+        "chars": 19993637,
+        "mean_doc_chars": 2435,
+        "script_purity": 0.9803121317173356,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.3654080389768575,
+          "mobile": 5.237515225334957,
+          "email": 4.141291108404385
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.15004773768774535,
+          "mobile": 2.150684240191017,
+          "email": 1.7005410271277808
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.23357583884558036,
+        "unigram_entropy": 12.452013250401382,
+        "ttr_words": 99929,
+        "clean_chars": 19993637,
+        "manifest_sha256": "d6a737484ec7d63ae169184837dfb6f2176ba07e3eb599ab0e6019031bc47552",
+        "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "wikipedia": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `wikimedia/wikipedia`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "amber",
+    "languages": {
+      "hi": {
+        "docs": 7760,
+        "chars": 19999791,
+        "mean_doc_chars": 2577,
+        "script_purity": 0.9722805574067954,
+        "exact_dup_rate": 0.020876288659793813,
+        "near_dup_rate": 0.026804123711340205,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.8041237113402062,
+          "email": 0.3865979381443299
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.7000073150764425,
+          "email": 0.15000156751638055
+        },
+        "bench_hits_per_1m_docs": 6056.701030927835,
+        "bench_docs_per_1m_docs": 644.3298969072165,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.16196362174655812,
+        "unigram_entropy": 10.791393776360401,
+        "ttr_words": 99510,
+        "clean_chars": 19936558,
+        "manifest_sha256": "5d601812c0b0b906d5dfb9edc8c1defb52bd4de0937a81129f1fdca563a08eff",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 5046,
+        "chars": 19990781,
+        "mean_doc_chars": 3962,
+        "script_purity": 0.9753437788948902,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0009908838684106222,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.39635354736424894,
+          "email": 0.19817677368212447
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.10004611625728879,
+          "email": 0.050023058128644396
+        },
+        "bench_hits_per_1m_docs": 396.3535473642489,
+        "bench_docs_per_1m_docs": 198.17677368212446,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.22201,
+        "unigram_entropy": 12.274152937914337,
+        "ttr_words": 100000,
+        "clean_chars": 19935913,
+        "manifest_sha256": "adea8f2fb2ebaa124a6f3d5529d85fd07e98f002006fdab1018aec120231e155",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 17914,
+        "chars": 19996089,
+        "mean_doc_chars": 1116,
+        "script_purity": 0.9679584092911562,
+        "exact_dup_rate": 0.03728927096125935,
+        "near_dup_rate": 0.050630791559673996,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.33493357150831754,
+          "email": 0.6140448810985821
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.30005867647418455,
+          "email": 0.5501075735360049
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2938623371143239,
+        "unigram_entropy": 12.847299244710573,
+        "ttr_words": 99533,
+        "clean_chars": 19906012,
+        "manifest_sha256": "d06054008682ee27f258622722f6d9307719f24f9c3904f216da1e35164e66e9",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 6648,
+        "chars": 19995785,
+        "mean_doc_chars": 3008,
+        "script_purity": 0.9819767601650683,
+        "exact_dup_rate": 0.004362214199759326,
+        "near_dup_rate": 0.004663056558363418,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.5042117930204573,
+          "email": 0.15042117930204574
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5001053972124625,
+          "email": 0.05001053972124625
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.30618542194347287,
+        "unigram_entropy": 12.97302769476135,
+        "ttr_words": 99492,
+        "clean_chars": 19994546,
+        "manifest_sha256": "03cebee6cd3189a914aec38a8a211341bde470dd5f21f5ee286f217e40c5b431",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 7976,
+        "chars": 19995242,
+        "mean_doc_chars": 2507,
+        "script_purity": 0.9663956230156451,
+        "exact_dup_rate": 0.00012537612838515547,
+        "near_dup_rate": 0.00012537612838515547,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.12537612838515547,
+          "pan": 0.0,
+          "mobile": 0.25075225677031093,
+          "email": 0.8776328986960883
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050011897830493875,
+          "pan": 0.0,
+          "mobile": 0.10002379566098775,
+          "email": 0.35008328481345713
+        },
+        "bench_hits_per_1m_docs": 3510.5315947843533,
+        "bench_docs_per_1m_docs": 125.37612838515547,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.36840087181143044,
+        "unigram_entropy": 13.628405126668865,
+        "ttr_words": 99104,
+        "clean_chars": 19989855,
+        "manifest_sha256": "3e20169f16914f577dec5ea905778d0a750217184c116c884c9a1c4b8874873a",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 14363,
+        "chars": 19982650,
+        "mean_doc_chars": 1391,
+        "script_purity": 0.9688420960290992,
+        "exact_dup_rate": 0.0021583234700271532,
+        "near_dup_rate": 0.53046021026248,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.06962333774281139,
+          "pan": 0.0,
+          "mobile": 1.253220079370605,
+          "email": 0.20887001322843418
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05004341266048297,
+          "pan": 0.0,
+          "mobile": 0.9007814278886934,
+          "email": 0.1501302379814489
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.18916,
+        "unigram_entropy": 10.895924582149112,
+        "ttr_words": 100000,
+        "clean_chars": 16362674,
+        "manifest_sha256": "214e803ce32c0497aeff29a686d473d52bf3446af6dce4e78ce6960f39b25ec9",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 7173,
+        "chars": 19910453,
+        "mean_doc_chars": 2776,
+        "script_purity": 0.9766927741492888,
+        "exact_dup_rate": 0.006970584134950509,
+        "near_dup_rate": 0.009201171058134672,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.13941168269901016,
+          "email": 0.9758817788930713
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.050224874341131265,
+          "email": 0.35157412038791885
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12529800525092796,
+        "unigram_entropy": 10.37675878147625,
+        "ttr_words": 99411,
+        "clean_chars": 19904345,
+        "manifest_sha256": "5dbb030b34fe4ab385aa9f3ff47776e0d72d428308e045661543d77aed4fb29e",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "kn": {
+        "docs": 3037,
+        "chars": 19988730,
+        "mean_doc_chars": 6582,
+        "script_purity": 0.9803307235343587,
+        "exact_dup_rate": 0.0724399078037537,
+        "near_dup_rate": 0.07441554165294699,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.9756338491932828,
+          "email": 1.9756338491932828
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.30016914531338407,
+          "email": 0.30016914531338407
+        },
+        "bench_hits_per_1m_docs": 3292.7230819888046,
+        "bench_docs_per_1m_docs": 329.27230819888047,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.392,
+        "unigram_entropy": 13.686253284271814,
+        "ttr_words": 100000,
+        "clean_chars": 19978402,
+        "manifest_sha256": "ea1a61f2ffbcda0dfc97c8bafbbf0913fb29b7680ad8ce7dc7407b6fdda91e0d",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "docs": 12647,
+        "chars": 19997807,
+        "mean_doc_chars": 1581,
+        "script_purity": 0.9425754119238621,
+        "exact_dup_rate": 0.009251205819561951,
+        "near_dup_rate": 0.03969320787538547,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.7907013520993121,
+          "email": 0.15814027041986242
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5000548310122205,
+          "email": 0.1000109662024441
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.24882184633510057,
+        "unigram_entropy": 12.395720475966087,
+        "ttr_words": 95064,
+        "clean_chars": 19846977,
+        "manifest_sha256": "3527a339bc84e6b9051b9fa206c00655912aa484ee72dbf69a9b1a598ee22ce7",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ml": {
+        "docs": 5575,
+        "chars": 19999073,
+        "mean_doc_chars": 3587,
+        "script_purity": 0.968217727561234,
+        "exact_dup_rate": 0.0034080717488789236,
+        "near_dup_rate": 0.0034080717488789236,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 9.506726457399104,
+          "email": 0.7174887892376681
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.6501228331933184,
+          "email": 0.20000927042968442
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.44066,
+        "unigram_entropy": 14.117940567456781,
+        "ttr_words": 100000,
+        "clean_chars": 19997550,
+        "manifest_sha256": "8a7955b551ac3506ff8642372e9e7f16be5d50e807da4f7d90b160315a99a10a",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "pa": {
+        "docs": 16079,
+        "chars": 19998910,
+        "mean_doc_chars": 1244,
+        "script_purity": 0.954466072622366,
+        "exact_dup_rate": 0.01100814727284035,
+        "near_dup_rate": 0.14354126500404255,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.06219292244542571,
+          "pan": 0.0,
+          "mobile": 1.1816655264630884,
+          "email": 0.12438584489085142
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050002725148520596,
+          "pan": 0.0,
+          "mobile": 0.9500517778218913,
+          "email": 0.10000545029704119
+        },
+        "bench_hits_per_1m_docs": 870.70091423596,
+        "bench_docs_per_1m_docs": 62.19292244542571,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.16959,
+        "unigram_entropy": 10.958813239829562,
+        "ttr_words": 100000,
+        "clean_chars": 19663736,
+        "manifest_sha256": "4f2e37b201ccbc2179e07078ca1af39065217838ec543a3dcc6e7aa901d485a6",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "as": {
+        "docs": 7160,
+        "chars": 19999050,
+        "mean_doc_chars": 2793,
+        "script_purity": 0.9432127275470927,
+        "exact_dup_rate": 0.00027932960893854746,
+        "near_dup_rate": 0.0006983240223463687,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.27932960893854747,
+          "pan": 0.0,
+          "mobile": 4.189944134078212,
+          "email": 0.27932960893854747
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000475022563572,
+          "pan": 0.0,
+          "mobile": 1.5000712533845357,
+          "email": 0.10000475022563572
+        },
+        "bench_hits_per_1m_docs": 1675.977653631285,
+        "bench_docs_per_1m_docs": 279.3296089385475,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.25184,
+        "unigram_entropy": 12.494004250689363,
+        "ttr_words": 100000,
+        "clean_chars": 19965878,
+        "manifest_sha256": "a07e75afa9d30324f74cda5a2904292418074d969fb0acfee9cbaa8b86708f06",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "en": {
+        "docs": 4501,
+        "chars": 19999579,
+        "mean_doc_chars": 4443,
+        "script_purity": 0.9995344213002255,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.012886025327704954,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.22217285047767163,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.22217285047767163
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.050001052522155594,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.050001052522155594
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.17075818806924423,
+        "unigram_entropy": 10.921688928456742,
+        "ttr_words": 99474,
+        "clean_chars": 19989911,
+        "manifest_sha256": "9ae93cc04b4d45f4adfc1fc1425038519fea88e2987c970449c642aca73745de",
+        "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "refinedweb": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `tiiuae/falcon-refinedweb`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 7958,
+        "chars": 19996973,
+        "mean_doc_chars": 2513,
+        "script_purity": 0.9996237220420694,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 1.8848957024377984,
+          "pan": 0.0,
+          "mobile": 8.293541090726313,
+          "email": 54.78763508419201
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.7501135296827175,
+          "pan": 0.0,
+          "mobile": 3.300499530603957,
+          "email": 21.80329992944432
+        },
+        "bench_hits_per_1m_docs": 1759.2359889419452,
+        "bench_docs_per_1m_docs": 125.65971349585323,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13571270762618248,
+        "unigram_entropy": 10.547323663542482,
+        "ttr_words": 99578,
+        "clean_chars": 19990763,
+        "manifest_sha256": "c9f429bf34679dee5ec26a048716f86fd767819ddec4e9a363b894c766afaa48",
+        "revision": "c735840575b629292b41da8dde11dcd523d4f91c",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "dclm-baseline": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `mlfoundations/dclm-baseline-1.0`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 3572,
+        "chars": 19997745,
+        "mean_doc_chars": 5598,
+        "script_purity": 0.9990865582979964,
+        "exact_dup_rate": 0.0011198208286674132,
+        "near_dup_rate": 0.0011198208286674132,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2799552071668533,
+          "pan": 0.0,
+          "mobile": 2.2396416573348263,
+          "email": 26.31578947368421
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0500056381356998,
+          "pan": 0.0,
+          "mobile": 0.4000451050855984,
+          "email": 4.700529984755781
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13332465920691794,
+        "unigram_entropy": 10.426159108249005,
+        "ttr_words": 99914,
+        "clean_chars": 19996569,
+        "manifest_sha256": "3cba5f4ebee61dc566d36f54ada554c6242e5806f430e7d9b24c1cb92e76cbbe",
+        "revision": "a3b142c183aebe5af344955ae20836eb34dcf69b",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "fineweb-edu": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/fineweb-edu`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 3943,
+        "chars": 19997878,
+        "mean_doc_chars": 5072,
+        "script_purity": 0.9997801162262347,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.53613999492772,
+          "email": 26.122241947755516
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5000530556292022,
+          "email": 5.150546472980783
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13832,
+        "unigram_entropy": 10.595019979991323,
+        "ttr_words": 100000,
+        "clean_chars": 19997878,
+        "manifest_sha256": "80c387de1e8e3b0c1280124168906441a84a50c679f67da6da9e78403c715289",
+        "revision": "87f09149ef4734204d70ed1d046ddc9ca3f2b8f9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "open-web-math": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `open-web-math/open-web-math`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 2553,
+        "chars": 19999668,
+        "mean_doc_chars": 7834,
+        "script_purity": 0.9989602546707421,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 1.9584802193497846,
+          "pan": 0.0,
+          "mobile": 4.700352526439483,
+          "email": 58.75440658049354
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.25000415006889115,
+          "pan": 0.0,
+          "mobile": 0.6000099601653387,
+          "email": 7.500124502066734
+        },
+        "bench_hits_per_1m_docs": 17626.32197414806,
+        "bench_docs_per_1m_docs": 1175.0881316098707,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.11214,
+        "unigram_entropy": 10.303030825079043,
+        "ttr_words": 100000,
+        "clean_chars": 19955272,
+        "manifest_sha256": "daa8d0d265e39e26c64ce4d336e46bc2e311b29bb52c65da19c2cd2c69075041",
+        "revision": "fde8ef8de2300f5e778f56261843dab89f230815",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "finemath": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceTB/finemath`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 3751,
+        "chars": 19997796,
+        "mean_doc_chars": 5331,
+        "script_purity": 0.997835771323809,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.00026659557451346307,
+        "pii_per_1k_docs": {
+          "aadhaar": 3.199146894161557,
+          "pan": 0.0,
+          "mobile": 20.261263663023193,
+          "email": 54.38549720074647
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.6000661272872271,
+          "pan": 0.0,
+          "mobile": 3.800418806152438,
+          "email": 10.20112416388286
+        },
+        "bench_hits_per_1m_docs": 15995.734470807785,
+        "bench_docs_per_1m_docs": 2132.7645961077046,
+        "benchmarks_hit": [
+          "MBPP",
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.08428,
+        "unigram_entropy": 9.798721361674952,
+        "ttr_words": 100000,
+        "clean_chars": 19864710,
+        "manifest_sha256": "3310940d230224118dc2620f59e6132c10b21f79c673867b98a6379b963e71cd",
+        "revision": "e92b25a616738fe95dc186b64dfb19f9c8525594",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "dolmino-mix": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `allenai/dolmino-mix-1124`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "mixed",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "sampling failed (CastError)"
+      }
+    }
+  },
+  "finephrase": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `HuggingFaceFW/finephrase`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 4325,
+        "chars": 19985948,
+        "mean_doc_chars": 4621,
+        "script_purity": 0.9997226107919879,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1560693641618498,
+          "email": 43.69942196531792
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.25017577349846004,
+          "email": 9.456644238241788
+        },
+        "bench_hits_per_1m_docs": 9710.982658959538,
+        "bench_docs_per_1m_docs": 462.42774566473986,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.13537454458101453,
+        "unigram_entropy": 10.458991099214861,
+        "ttr_words": 99908,
+        "clean_chars": 19981270,
+        "manifest_sha256": "5a14f0a0597558a20f5a50d42d835113bc3e5dd21a8bfb25e0dd3a470c03e95f",
+        "revision": "78cf4a5ed0099214979c094c963e699c19163838",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "numinamath-cot": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `project-numina/NuminaMath-CoT`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "mixed",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 17183,
+        "chars": 19999693,
+        "mean_doc_chars": 1164,
+        "script_purity": 0.9988298863194774,
+        "exact_dup_rate": 0.0005237734970610487,
+        "near_dup_rate": 0.0005819705522900541,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.3491823313740325,
+          "pan": 0.0,
+          "mobile": 1.2221381598091137,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.3000046050706878,
+          "pan": 0.0,
+          "mobile": 1.0500161177474074,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 581.9705522900541,
+        "bench_docs_per_1m_docs": 116.39411045801083,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.047917732528394555,
+        "unigram_entropy": 8.816215669406759,
+        "ttr_words": 97730,
+        "clean_chars": 19981798,
+        "manifest_sha256": "41036a1f92a4ddd3886903240ef0696b57331d9942b76835c1ea4f2b29f71b3d",
+        "revision": "9d8d210c9f6a36c8f3cd84045668c9b7800ef517",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "gsm8k": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `openai/gsm8k`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 7473,
+        "chars": 1752474,
+        "mean_doc_chars": 235,
+        "script_purity": 0.9999992450174929,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.00013381506757660912,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 4014.4520272982736,
+        "bench_docs_per_1m_docs": 535.2602703064365,
+        "benchmarks_hit": [
+          "GSM8K test"
+        ],
+        "ttr": 0.07414,
+        "unigram_entropy": 9.404247308673867,
+        "ttr_words": 100000,
+        "clean_chars": 1751420,
+        "manifest_sha256": "b7d71ce9d52e6ed7c527b5a480ff04be9c271a8efbbce4ebadc8d9c954c38e59",
+        "revision": "740312add88f781978c0658806c59bc2815b9866",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "code-contests": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `deepmind/code_contests`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 11312,
+        "chars": 19999199,
+        "mean_doc_chars": 1768,
+        "script_purity": 0.9999372467309401,
+        "exact_dup_rate": 0.06736209335219236,
+        "near_dup_rate": 0.0724009900990099,
+        "pii_per_1k_docs": {
+          "aadhaar": 2.2984441301272986,
+          "pan": 0.0,
+          "mobile": 16.0007072135785,
+          "email": 2.828854314002829
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 1.3000520670852869,
+          "pan": 0.0,
+          "mobile": 9.050362467016804,
+          "email": 1.600064082566507
+        },
+        "bench_hits_per_1m_docs": 8928.57142857143,
+        "bench_docs_per_1m_docs": 530.4101838755304,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.059229317687334374,
+        "unigram_entropy": 8.910199959786812,
+        "ttr_words": 96979,
+        "clean_chars": 18288224,
+        "manifest_sha256": "bae934bb84741713e150759a86dbfa0aace5daebcbcd2902da5f3613fd780638",
+        "revision": "802411c3010cb00d1b05bad57ca77365a3c699d6",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "opencodereasoning-2": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/OpenCodeReasoning-2`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 569,
+        "chars": 19954433,
+        "mean_doc_chars": 35069,
+        "script_purity": 0.9999579711178705,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 5.272407732864675,
+          "pan": 0.0,
+          "mobile": 19.332161687170476,
+          "email": 149.38488576449913
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15034253290985516,
+          "pan": 0.0,
+          "mobile": 0.5512559540028023,
+          "email": 4.259705099112563
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.024,
+        "unigram_entropy": 8.236800386777155,
+        "ttr_words": 100000,
+        "clean_chars": 19954433,
+        "manifest_sha256": "13477452787da069713e7e0dfa02c7cd07bc8235e699bab326b9eba55bc9f55c",
+        "revision": "eadf535931451525f3e5621d0f960c240bc62fd9",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "ling-coder-dpo": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `inclusionAI/Ling-Coder-DPO`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 14358,
+        "chars": 19998649,
+        "mean_doc_chars": 1393,
+        "script_purity": 0.998168046348664,
+        "exact_dup_rate": 0.04227608301991921,
+        "near_dup_rate": 0.04478339601615824,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.20894274968658588,
+          "pan": 0.0,
+          "mobile": 0.2785903329154478,
+          "email": 0.06964758322886196
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.1500101331844966,
+          "pan": 0.0,
+          "mobile": 0.20001351091266215,
+          "email": 0.050003377728165536
+        },
+        "bench_hits_per_1m_docs": 6059.33974091099,
+        "bench_docs_per_1m_docs": 487.5330826020337,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.047243850554534374,
+        "unigram_entropy": 8.214895535529198,
+        "ttr_words": 96838,
+        "clean_chars": 19029018,
+        "manifest_sha256": "bfebd532a1f7cb0e4b906fe8d36f3592e8c2dff01085bcd3df3df44f1b4709cc",
+        "revision": "b1bb40cc21ad3b8b0a7336d548f3c8b6bc20fa4a",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "magicoder-oss-instruct": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ise-uiuc/Magicoder-OSS-Instruct-75K`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 19404,
+        "chars": 19999228,
+        "mean_doc_chars": 1031,
+        "script_purity": 0.999825018626092,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.00020614306328592042,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.15460729746444032,
+          "pan": 0.0,
+          "mobile": 0.25767882910740053,
+          "email": 9.74025974025974
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15000579022350263,
+          "pan": 0.0,
+          "mobile": 0.2500096503725044,
+          "email": 9.450364784080666
+        },
+        "bench_hits_per_1m_docs": 927.643784786642,
+        "bench_docs_per_1m_docs": 103.07153164296021,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12091212227906302,
+        "unigram_entropy": 10.338646884901834,
+        "ttr_words": 96566,
+        "clean_chars": 19995326,
+        "manifest_sha256": "819ebd43383efd407477b6a187e47f68e074fc4b7c106e2a08f5221c16589ddc",
+        "revision": "5f839b1f368a76b161028bb9edff055db34022b2",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "ultrafeedback": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `openbmb/UltraFeedback`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "helpsteer3": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/HelpSteer3`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "mixed",
+    "status": "green",
+    "languages": {
+      "en": {
+        "docs": 10291,
+        "chars": 19995190,
+        "mean_doc_chars": 1943,
+        "script_purity": 0.999514575320615,
+        "exact_dup_rate": 0.2152366145175396,
+        "near_dup_rate": 0.2162083373821786,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.194344572927801,
+          "pan": 0.0,
+          "mobile": 0.0971722864639005,
+          "email": 18.365562141677195
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.1000240557854164,
+          "pan": 0.0,
+          "mobile": 0.0500120278927082,
+          "email": 9.452273271721849
+        },
+        "bench_hits_per_1m_docs": 9522.884073462248,
+        "bench_docs_per_1m_docs": 583.033718783403,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12235436818354697,
+        "unigram_entropy": 10.528227507805083,
+        "ttr_words": 97283,
+        "clean_chars": 15576203,
+        "manifest_sha256": "89e03b7b998c173654ccb3e810a128a28eaf2d803fcbce667168dfb49333fa99",
+        "revision": "f6d145777bcbde96137596340fab89793acd1031",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "glotcc-v1": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `cis-lmu/GlotCC-V1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 4408,
+        "chars": 19998582,
+        "mean_doc_chars": 4537,
+        "script_purity": 0.9724643810896261,
+        "exact_dup_rate": 0.006578947368421052,
+        "near_dup_rate": 0.014292196007259528,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.4537205081669691,
+          "pan": 0.0,
+          "mobile": 24.954627949183305,
+          "email": 36.29764065335753
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000709050271664,
+          "pan": 0.0,
+          "mobile": 5.500389977649415,
+          "email": 8.00056724021733
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.13321234119782213,
+        "unigram_entropy": 10.52385863948236,
+        "ttr_words": 99180,
+        "clean_chars": 19804848,
+        "manifest_sha256": "afb85a7805938b4642328672e2c980ba55cfc5ef58cc09c4a078d1298dc5c11b",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 4502,
+        "chars": 19997411,
+        "mean_doc_chars": 4442,
+        "script_purity": 0.9835893008205594,
+        "exact_dup_rate": 0.004220346512661039,
+        "near_dup_rate": 0.009773434029320302,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1106175033318526,
+          "email": 118.83607285650822
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.250032366689868,
+          "email": 26.753463235815875
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.21680433608672173,
+        "unigram_entropy": 12.51022936327519,
+        "ttr_words": 99998,
+        "clean_chars": 18852332,
+        "manifest_sha256": "7c0b0d1c227f69377fb53b80d40b68462de003f0a77425c686a7bdd5127a3880",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 4092,
+        "chars": 19998011,
+        "mean_doc_chars": 4887,
+        "script_purity": 0.9656898511921419,
+        "exact_dup_rate": 0.024926686217008796,
+        "near_dup_rate": 0.03274682306940371,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.7331378299120235,
+          "mobile": 28.347996089931573,
+          "email": 53.763440860215056
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.15001491898369293,
+          "mobile": 5.80057686736946,
+          "email": 11.001094058804147
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.25751,
+        "unigram_entropy": 12.702628506476763,
+        "ttr_words": 100000,
+        "clean_chars": 19283870,
+        "manifest_sha256": "04888da0cbed23867dcc98875a06862c1c79f1ba3a227e6904b592cfbdcabed6",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 4096,
+        "chars": 19999482,
+        "mean_doc_chars": 4883,
+        "script_purity": 0.9697175774255035,
+        "exact_dup_rate": 0.009521484375,
+        "near_dup_rate": 0.01953125,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 17.578125,
+          "email": 58.59375
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 3.6000932424149785,
+          "email": 12.000310808049928
+        },
+        "bench_hits_per_1m_docs": 3417.96875,
+        "bench_docs_per_1m_docs": 244.140625,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.3209338302510372,
+        "unigram_entropy": 13.47390221549465,
+        "ttr_words": 99547,
+        "clean_chars": 19209930,
+        "manifest_sha256": "531956b0a461498d145c16f1efbb4d7e80b933ffdcf46f6dbac87c5234a1683d",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 3497,
+        "chars": 19999749,
+        "mean_doc_chars": 5719,
+        "script_purity": 0.9673386073379601,
+        "exact_dup_rate": 0.012868172719473835,
+        "near_dup_rate": 0.02459250786388333,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.5719187875321704,
+          "pan": 0.0,
+          "mobile": 16.58564483843294,
+          "email": 57.763797540749216
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.10000125501575045,
+          "pan": 0.0,
+          "mobile": 2.900036395456763,
+          "email": 10.100126756590795
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.33250403779982546,
+        "unigram_entropy": 13.383994921291315,
+        "ttr_words": 99683,
+        "clean_chars": 18631068,
+        "manifest_sha256": "c83203aeb9e25630b2929c32d9be476c3e73a35f41ea3dcf8f03e039e4702c41",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 4026,
+        "chars": 19994009,
+        "mean_doc_chars": 4966,
+        "script_purity": 0.9574422117981773,
+        "exact_dup_rate": 0.018877297565822158,
+        "near_dup_rate": 0.03700943864878291,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.24838549428713363,
+          "mobile": 52.409339294585195,
+          "email": 54.14803775459513
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.050014981987854465,
+          "mobile": 10.553161199437291,
+          "email": 10.903266073352272
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.21580685226136742,
+        "unigram_entropy": 12.010601880170784,
+        "ttr_words": 99033,
+        "clean_chars": 18567720,
+        "manifest_sha256": "99797a060dd28bf2ef4b1f38711d0d4ad13cecfdae6104e5ca9fe1f975015712",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "docs": 3783,
+        "chars": 19993708,
+        "mean_doc_chars": 5285,
+        "script_purity": 0.9821476139789863,
+        "exact_dup_rate": 0.02352630187681734,
+        "near_dup_rate": 0.030663494581020353,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 5.815490351572826,
+          "email": 92.2548242135871
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.1003461689047374,
+          "email": 17.455491497625154
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.10476305633646706,
+        "unigram_entropy": 10.167799751644942,
+        "ttr_words": 99243,
+        "clean_chars": 17989930,
+        "manifest_sha256": "4e20f7521ea308aba536021419a4ebe3d6bf97b93e569740e1aca2e34cb0a5ec",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "kn": {
+        "docs": 5603,
+        "chars": 19989051,
+        "mean_doc_chars": 3568,
+        "script_purity": 0.9718075688724227,
+        "exact_dup_rate": 0.0069605568445475635,
+        "near_dup_rate": 0.010173121542031054,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 119.57879707299661,
+          "email": 38.01534892022131
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 33.51834962049974,
+          "email": 10.655833536069322
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.32657,
+        "unigram_entropy": 13.411171703761129,
+        "ttr_words": 100000,
+        "clean_chars": 19693115,
+        "manifest_sha256": "16a10a97271112c534996a67a8bafbf2527757ea75797f1c888ea094877128cb",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "docs": 6711,
+        "chars": 19998461,
+        "mean_doc_chars": 2980,
+        "script_purity": 0.967416452063215,
+        "exact_dup_rate": 0.010132618089703472,
+        "near_dup_rate": 0.014900908955446282,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 47.08687229921025,
+          "email": 52.30219043361645
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 15.80121590356378,
+          "email": 17.551350576426856
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.2046557144939305,
+        "unigram_entropy": 12.38460365310346,
+        "ttr_words": 96054,
+        "clean_chars": 19507761,
+        "manifest_sha256": "420b9f3f064f8d680f3c74542c39a244ddd233dcd5947429e3ae4a19ef4c767b",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ml": {
+        "docs": 3735,
+        "chars": 19997997,
+        "mean_doc_chars": 5354,
+        "script_purity": 0.9736327667973286,
+        "exact_dup_rate": 0.078714859437751,
+        "near_dup_rate": 0.09772423025435073,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 21.954484605087014,
+          "email": 28.380187416331996
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.100410656127211,
+          "email": 5.300530848164444
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.36036,
+        "unigram_entropy": 13.769255441981228,
+        "ttr_words": 100000,
+        "clean_chars": 17260531,
+        "manifest_sha256": "83ca956f68a11aa4d6be0570ef8c62f8b36a092f250c64e4e8cff20e5227d96a",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "pa": {
+        "docs": 3446,
+        "chars": 19983800,
+        "mean_doc_chars": 5799,
+        "script_purity": 0.9722019709709169,
+        "exact_dup_rate": 0.01886244921648288,
+        "near_dup_rate": 0.05542658154381892,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.2901915264074289,
+          "pan": 0.0,
+          "mobile": 33.66221706326175,
+          "email": 123.04120719674985
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.05004053283159359,
+          "pan": 0.0,
+          "mobile": 5.8047018084648565,
+          "email": 21.217185920595682
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12875,
+        "unigram_entropy": 10.667111456367861,
+        "ttr_words": 100000,
+        "clean_chars": 17717073,
+        "manifest_sha256": "9c29ab9e0e542795701bc727676f6f1116097c2417d36c9ac169a682bf560cf9",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "as": {
+        "docs": 3809,
+        "chars": 19998496,
+        "mean_doc_chars": 5250,
+        "script_purity": 0.960805429280915,
+        "exact_dup_rate": 0.004988185875557889,
+        "near_dup_rate": 0.006300866369125755,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 25.991073772643738,
+          "email": 26.77868206878446
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.950372267994553,
+          "email": 5.100383548842873
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.20613,
+        "unigram_entropy": 12.327092209211548,
+        "ttr_words": 100000,
+        "clean_chars": 19877128,
+        "manifest_sha256": "253ba775ed722a748a6d9e53465168ace7bea956b27d1e1fc99cf4390340272d",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "en": {
+        "docs": 4402,
+        "chars": 19889133,
+        "mean_doc_chars": 4518,
+        "script_purity": 0.9996652778851484,
+        "exact_dup_rate": 0.012948659700136301,
+        "near_dup_rate": 0.017037710131758293,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.9086778736937755,
+          "pan": 0.0,
+          "mobile": 4.08905043162199,
+          "email": 94.95683780099955
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.2011148500037684,
+          "pan": 0.0,
+          "mobile": 0.9050168250169578,
+          "email": 21.016501825393796
+        },
+        "bench_hits_per_1m_docs": 6360.745115856429,
+        "bench_docs_per_1m_docs": 454.3389368468878,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.12726,
+        "unigram_entropy": 10.569006134420807,
+        "ttr_words": 100000,
+        "clean_chars": 19004196,
+        "manifest_sha256": "77e119e6164e7b72edab5c4f9e788ae9c45aaaee315df54e005572bd06f95883",
+        "revision": "9ad140b6be3ac7b539606a2b4809b49d122823de",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      }
+    }
+  },
+  "nemotron-indic-specialized": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Pretraining-Indic-Specialized-v1`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "synthetic",
+    "status": "amber",
+    "languages": {
+      "hi": {
+        "docs": 5517,
+        "chars": 19999707,
+        "mean_doc_chars": 3625,
+        "script_purity": 0.8186312365963345,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.5437737901033171,
+          "pan": 0.0,
+          "mobile": 3.62515860068878,
+          "email": 4.893964110929853
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.15000219753219385,
+          "pan": 0.0,
+          "mobile": 1.0000146502146257,
+          "email": 1.3500197777897447
+        },
+        "bench_hits_per_1m_docs": 725.031720137756,
+        "bench_docs_per_1m_docs": 181.257930034439,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.08494176967123596,
+        "unigram_entropy": 9.905369805983897,
+        "ttr_words": 97973,
+        "clean_chars": 19992011,
+        "manifest_sha256": "1713c5db48aae18e398968bb95eff5daebf6d7234cf3cb534275b3bbe9dea0b3",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 4194,
+        "chars": 19993062,
+        "mean_doc_chars": 4767,
+        "script_purity": 0.8516184725884242,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.384358607534573,
+          "email": 1.1921793037672865
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.5001735101906851,
+          "email": 0.25008675509534256
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.12053181066360447,
+        "unigram_entropy": 10.900971117622829,
+        "ttr_words": 94921,
+        "clean_chars": 19993062,
+        "manifest_sha256": "006a4eef6c3327e8346e37e74eb7a045ba4148d6b5f5d3b43b47a7972350b14b",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "te": {
+        "docs": 2856,
+        "chars": 19993983,
+        "mean_doc_chars": 7001,
+        "script_purity": 0.9225033599492796,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.0,
+          "email": 0.0
+        },
+        "bench_hits_per_1m_docs": 15406.162464985995,
+        "bench_docs_per_1m_docs": 700.2801120448179,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.1763654029023856,
+        "unigram_entropy": 11.766442552799596,
+        "ttr_words": 96748,
+        "clean_chars": 19985555,
+        "manifest_sha256": "85ade81d745361f2db998c6328ae732c8c0ebd44e53a20e82918e74241f0c548",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "gu": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ur": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "kn": {
+        "docs": 3768,
+        "chars": 19999017,
+        "mean_doc_chars": 5308,
+        "script_purity": 0.9074796255891444,
+        "exact_dup_rate": 0.0,
+        "near_dup_rate": 0.0,
+        "pii_per_1k_docs": {
+          "aadhaar": 1.5923566878980893,
+          "pan": 0.0,
+          "mobile": 1.0615711252653928,
+          "email": 5.307855626326964
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.3000147457247524,
+          "pan": 0.0,
+          "mobile": 0.20000983048316825,
+          "email": 1.0000491524158412
+        },
+        "bench_hits_per_1m_docs": 2123.1422505307855,
+        "bench_docs_per_1m_docs": 265.3927813163482,
+        "benchmarks_hit": [
+          "MILU-1.5 test"
+        ],
+        "ttr": 0.19818421990648522,
+        "unigram_entropy": 11.856253034224556,
+        "ttr_words": 95386,
+        "clean_chars": 19990725,
+        "manifest_sha256": "2694f940be5fcea75a97c726fb0e09669ae0c8144fbf00e028c436b661e3e927",
+        "revision": "72d7d77ab56569cf0a09069542df42d0a39c6185",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "or": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ml": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "pa": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "as": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "pralekha": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `ai4bharat/Pralekha`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: 2026-12-22.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "docs": 5623,
+        "chars": 19997559,
+        "mean_doc_chars": 3556,
+        "script_purity": 0.9768453255535028,
+        "exact_dup_rate": 0.04197047839231727,
+        "near_dup_rate": 0.047661390716699274,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.446025253423439,
+          "email": 5.335230304108127
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.250152581122526,
+          "email": 1.5001830973470311
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.10734859180329558,
+        "unigram_entropy": 10.188017175879772,
+        "ttr_words": 97039,
+        "clean_chars": 19009109,
+        "manifest_sha256": "f0707284a215ea87ed57314fded7d07c0f654a9e4c1f1bf5a9f1567aa8412ad4",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "bn": {
+        "docs": 7495,
+        "chars": 19998130,
+        "mean_doc_chars": 2668,
+        "script_purity": 0.9807692922925478,
+        "exact_dup_rate": 0.1247498332221481,
+        "near_dup_rate": 0.12981987991994662,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.535023348899266,
+          "email": 1.734489659773182
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.9500888333059141,
+          "email": 0.6500607806829939
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.16072483355859238,
+        "unigram_entropy": 11.645153177242037,
+        "ttr_words": 99885,
+        "clean_chars": 17235880,
+        "manifest_sha256": "ae302a60c67ea830c2b84fa675ef1354495abf75b8fe39d65a442dab4214b3f6",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "mr": {
+        "docs": 6935,
+        "chars": 19999188,
+        "mean_doc_chars": 2884,
+        "script_purity": 0.9517264174719465,
+        "exact_dup_rate": 0.08190338860850757,
+        "near_dup_rate": 0.08608507570295602,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.18168709444845,
+          "email": 6.2004325883201155
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.450058872390219,
+          "email": 2.150087293544118
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.1980661069448973,
+        "unigram_entropy": 11.940218887647884,
+        "ttr_words": 98144,
+        "clean_chars": 18223443,
+        "manifest_sha256": "8cc21d4fe7cc3a25335c9124ef9b955aef50c86d10fcf7981b55a1bb81ac5d69",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "te": {
+        "docs": 6130,
+        "chars": 19998346,
+        "mean_doc_chars": 3262,
+        "script_purity": 0.9850075629046326,
+        "exact_dup_rate": 0.09086460032626427,
+        "near_dup_rate": 0.10081566068515498,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 2.7732463295269167,
+          "email": 3.7520391517128875
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 0.8500703008138774,
+          "email": 1.150095112865834
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.22873619431878386,
+        "unigram_entropy": 12.477052237819667,
+        "ttr_words": 98148,
+        "clean_chars": 17923032,
+        "manifest_sha256": "58e382142d760d2c07691bb2d05a75639dac4cc98a524b8019b58d3cbab42f1f",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ta": {
+        "docs": 8926,
+        "chars": 19997992,
+        "mean_doc_chars": 2240,
+        "script_purity": 0.9768625304939124,
+        "exact_dup_rate": 0.09220255433564867,
+        "near_dup_rate": 0.09982074837553215,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.369258346403765,
+          "email": 4.2572260811113605
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.9501957996582857,
+          "email": 1.9001907791542272
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.24407,
+        "unigram_entropy": 12.585769251003024,
+        "ttr_words": 100000,
+        "clean_chars": 17844212,
+        "manifest_sha256": "da79456151b9279d4be2bb67b65589164dd45c3ed57c728b235273d8fdee1779",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "gu": {
+        "docs": 6109,
+        "chars": 19989918,
+        "mean_doc_chars": 3272,
+        "script_purity": 0.9522502896409913,
+        "exact_dup_rate": 0.14404976264527747,
+        "near_dup_rate": 0.1581273530856114,
+        "pii_per_1k_docs": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 4.419708626616467,
+          "email": 5.401866099197905
+        },
+        "pii_per_1m_chars": {
+          "aadhaar": 0.0,
+          "pan": 0.0,
+          "mobile": 1.350680878230716,
+          "email": 1.6508321845042087
+        },
+        "bench_hits_per_1m_docs": 0.0,
+        "bench_docs_per_1m_docs": 0.0,
+        "benchmarks_hit": [],
+        "ttr": 0.17427010054044262,
+        "unigram_entropy": 11.53881162780317,
+        "ttr_words": 99363,
+        "clean_chars": 16986316,
+        "manifest_sha256": "3072f77a333be4c0a9efd3eec5d401d76081bf4a57827eb87627e0b823013b9f",
+        "revision": "4c16a270141891dd5c3e98f6f4f207f11bd11236",
+        "sample_date": "2026-12-22",
+        "max_chars": 20000000
+      },
+      "ur": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "kn": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "or": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ml": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "pa": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "sansad-debates": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `bebhuvan/sansad-debates`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "ocr",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "lok-sabha-qa": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `opensansad/lok-sabha-qa`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "openindica-gazetteers": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `bebhuvan/openindica`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "ocr",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "kanoongpt-case-laws": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-case-laws`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "kanoongpt-legal-documents": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `KanoonGPT/indian-legal-documents`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "aya-dataset": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `CohereLabs/aya_dataset`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "human",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "bn": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "mr": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "te": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ta": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "gu": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ur": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "kn": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "ml": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "pa": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "nemotron-personas-india": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `nvidia/Nemotron-Personas-India`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "hi": {
+        "not sampled": "pending: not reached in this run"
+      },
+      "en": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  },
+  "hinglish-everyday": {
+    "setup": "Setup: E1 audit (tag: measured). Data: at most 20M characters per language from `Abhishekcr448/Hinglish-Everyday-Conversations-1M`, manifests in `experiments/E1/results/manifests/`. Tokenizer: none. Hardware: Apple M6, macOS. Date: not sampled.",
+    "origin": "synthetic",
+    "status": "green",
+    "languages": {
+      "all": {
+        "not sampled": "pending: not reached in this run"
+      }
+    }
+  }
+}

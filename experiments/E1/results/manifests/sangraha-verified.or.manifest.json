@@ -1,0 +1,29 @@
+{
+  "source_id": "sangraha-verified",
+  "hf_id": "ai4bharat/sangraha",
+  "revision": "8b813c3f62d37b2fa174d68c31e8b35ae2fe85e8",
+  "files": [
+    "verified/ori/data-0.parquet",
+    "verified/ori/data-1.parquet",
+    "verified/ori/data-10.parquet",
+    "verified/ori/data-2.parquet",
+    "verified/ori/data-3.parquet",
+    "verified/ori/data-4.parquet",
+    "verified/ori/data-5.parquet",
+    "verified/ori/data-6.parquet",
+    "verified/ori/data-7.parquet",
+    "verified/ori/data-8.parquet",
+    "verified/ori/data-9.parquet"
+  ],
+  "config": "verified",
+  "split": "ori",
+  "lang": "or",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 10601,
+  "chars": 19999886,
+  "sha256": "9ce3129770713042a1bd243bb488cd2f1c3473c263fd1221f55034d3f042791a",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:34:10+00:00"
+}

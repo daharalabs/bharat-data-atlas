@@ -1,0 +1,19 @@
+{
+  "source_id": "indiccorp-v2",
+  "hf_id": "ai4bharat/IndicCorpV2",
+  "revision": "2d7285e6ce14fdb3fb2449c9f89427b9f582ac3f",
+  "files": [
+    "data/or.txt"
+  ],
+  "config": "indiccorp_v2",
+  "split": "ory_Orya",
+  "lang": "or",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 113992,
+  "chars": 19999270,
+  "sha256": "16719b6be385ee4cba228d81d5a6e8e09453406ff4a30cbd66324a93d5798c52",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:36:18+00:00"
+}

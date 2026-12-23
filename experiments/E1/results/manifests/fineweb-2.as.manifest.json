@@ -1,0 +1,19 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/asm_Beng/train/000_00000.parquet"
+  ],
+  "config": "asm_Beng",
+  "split": "train",
+  "lang": "as",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 8210,
+  "chars": 19993637,
+  "sha256": "d6a737484ec7d63ae169184837dfb6f2176ba07e3eb599ab0e6019031bc47552",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:29:13+00:00"
+}

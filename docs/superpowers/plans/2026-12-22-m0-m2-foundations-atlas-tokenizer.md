@@ -140,13 +140,13 @@
 **Files:** none new.
 
 **Interfaces:** Produces:
-- public repo `sourav-dhar/bharat-data-atlas`, with `main` pushed;
+- public repo `daharalabs/bharat-data-atlas`, with `main` pushed;
 - labels, milestones M0–M7, issues E0–E10 plus infrastructure issues, and a project board "Bharat Data Atlas".
 
 - [ ] **Step 1: Check the identity and the files.**
   - `git log --format=%ae | sort -u` prints only the noreply address.
   - `git grep -nE '/Users/|\.local/|gmail'` and the private-pattern list kept outside the repo print nothing.
-- [ ] **Step 2: Create and push.** `gh repo create sourav-dhar/bharat-data-atlas --public --source . --push --description "A measured data recipe for an India-first 40B model"`, then set topics with `gh repo edit --add-topic llm,data,india,tokenizer,indic,research`.
+- [ ] **Step 2: Create and push.** `gh repo create daharalabs/bharat-data-atlas --public --source . --push --description "A measured data recipe for an India-first 40B model"`, then set topics with `gh repo edit --add-topic llm,data,india,tokenizer,indic,research`.
 - [ ] **Step 3: Labels.** `gh label create` for:
   - `experiment, source, tokenizer, eval, infra, docs, compute:mac, compute:kaggle, compute:modal, finding`;
   - distinct muted colours.
@@ -156,7 +156,7 @@
   - Infrastructure issues: Scaffold & CI (#M0), Source registry (#M1), README & Pages (#M7).
   - Each issue gets a milestone and labels.
 - [ ] **Step 6: Project board.** `gh project create --owner sourav-dhar --title "Bharat Data Atlas"`, then add all issues.
-- [ ] **Step 7: Branch protection on `main`.** Require a PR, with no required approvals (solo repo) and status check `ci`. Verify with `gh api repos/sourav-dhar/bharat-data-atlas/branches/main/protection`, which prints JSON.
+- [ ] **Step 7: Branch protection on `main`.** Require a PR, with no required approvals (solo repo) and status check `ci`. Verify with `gh api repos/daharalabs/bharat-data-atlas/branches/main/protection`, which prints JSON.
 
 From here on every task lands as **one branch and one PR** ("Closes #n"). The independent review subagent posts its findings as PR review comments. Sourav merges.
 

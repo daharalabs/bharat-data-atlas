@@ -1,0 +1,20 @@
+{
+  "source_id": "fineweb-2",
+  "hf_id": "HuggingFaceFW/fineweb-2",
+  "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+  "files": [
+    "data/urd_Arab/train/000_00000.parquet",
+    "data/urd_Arab/train/001_00000.parquet"
+  ],
+  "config": "urd_Arab",
+  "split": "train",
+  "lang": "ur",
+  "max_chars": 20000000,
+  "max_docs": null,
+  "shuffle_buffer": 10000,
+  "rows": 7715,
+  "chars": 19998507,
+  "sha256": "2c9eceac8a70d0db4fd6757445260906a2248d3ff44cb60b39e7eba9f0a493db",
+  "seed": 1234,
+  "created_utc": "2026-12-22T20:27:51+00:00"
+}
