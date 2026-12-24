@@ -11,7 +11,7 @@ from pathlib import Path
 
 # The commit of github.com/daharalabs/bharat-data-atlas that the session installs. It must be pushed before the
 # kernel is, and moved after any later change to src/ or to the mix.
-COMMIT = "8acd37880af4d47fb6de7b705cb34b03401041a2"
+COMMIT = "fe48b5524c54b74628723ccea2439567b798cee1"
 MAX_HOURS = 0.75
 
 # --- bootstrap ---

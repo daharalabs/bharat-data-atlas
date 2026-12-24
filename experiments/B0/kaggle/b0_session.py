@@ -1,6 +1,7 @@
 """Kaggle kernel of batch 2: B0, three seeds, one a GPU (experiments/B0/BATCH_REQUEST.md). Push it only after the
-owner's approval, once batch 1's numbers are in. Session A runs seeds 1234 and 1235, session B seed 1236. The session and
-the rate are set in a copy of this file, never here (BATCH_REQUEST.md). The kernel has internet on for git clone and pip.
+owner's approval, once batch 1's numbers are in. Session A runs seeds 1234 and 1235. Session B runs seed 1236 and, on
+the other GPU, the same seed again (the replica ``rep``), which measures the T4's run-to-run noise. The session and the
+rate are set in a copy of this file, never here (BATCH_REQUEST.md). The kernel has internet on for git clone and pip.
 
 To go on after a session that died, attach its output to the kernel (or save it as a dataset and add that to
 dataset_sources) and push the same SESSION again: a finished run is skipped, a partial one resumed. Read
@@ -15,9 +16,9 @@ from pathlib import Path
 
 # The commit of github.com/daharalabs/bharat-data-atlas that the session installs. It must be pushed before the
 # kernel is, and moved after any later change to src/ or to the mix.
-COMMIT = "8acd37880af4d47fb6de7b705cb34b03401041a2"
+COMMIT = "fe48b5524c54b74628723ccea2439567b798cee1"
 SESSION = "A"
-SEEDS = {"A": (1234, 1235), "B": (1236,)}
+JOBS = {"A": ("B0:1234", "B0:1235"), "B": ("B0:1236", "B0:1236:rep")}
 TOK_S = 15_000  # replace with "tok_s_for_batch_2" of batch 1's kaggle_t4.json
 MAX_HOURS = 2.5
 
@@ -139,8 +140,7 @@ def drive(python, *args):
 def main():
     preflight()
     python = setup()
-    jobs = ",".join(f"B0:{seed}" for seed in SEEDS[SESSION])
-    code = drive(python, "--jobs", jobs, "--tok-s", str(TOK_S), "--max-hours", str(MAX_HOURS))
+    code = drive(python, "--jobs", ",".join(JOBS[SESSION]), "--tok-s", str(TOK_S), "--max-hours", str(MAX_HOURS))
     if code and not any(WORK.glob("runs/*/*/ckpt_*.pt")):
         raise SystemExit(code)  # nothing to keep: let the version fail
     if code:

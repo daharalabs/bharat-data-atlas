@@ -10,6 +10,8 @@ A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``
 * **The runs of one arm** (its seeds) also share the train shard set, the mix file, the schedule, the optimizer
   settings and the gradient clip. Arms may differ in these.
 * **A train shard name** that two runs both read has the same hash in both.
+* **A replica** (a summary with ``replica``: one seed trained once more) is not a seed of its arm: it is held to the
+  study-wide rules, and to what the runs of one arm share only against its twin, the run of the same arm and seed.
 
 A summary that does not say one of these is an error too. The command exits non-zero on any error. It reads committed
 summaries only, never ``data/``.
@@ -26,7 +28,8 @@ NAMES = {"torch": "torch minor version", "step_tokens": "step_tokens (STEP_TOKEN
 
 
 def _run(manifest: dict) -> str:
-    return f"{manifest.get('arm')} seed {manifest.get('seed')}"
+    tag = manifest.get("replica")
+    return f"{manifest.get('arm')} seed {manifest.get('seed')}" + (f" [{tag}]" if tag else "")
 
 
 def _value(manifest: dict, key: str) -> str | None:
@@ -68,10 +71,16 @@ def check_study(manifests: list[dict]) -> list[str]:
               for manifest in manifests for key in (*STUDY_KEYS, *ARM_KEYS, SHARDS) if manifest.get(key) is None]
     errors += _mixed(manifests, STUDY_KEYS, "study")
     arms: dict = {}
+    twins: dict = {}
     for manifest in manifests:
-        arms.setdefault(manifest.get("arm"), []).append(manifest)
+        if not manifest.get("replica"):
+            arms.setdefault(manifest.get("arm"), []).append(manifest)
+            twins[manifest.get("arm"), manifest.get("seed")] = manifest
     for arm, runs in arms.items():
         errors += _mixed(runs, ARM_KEYS, f"arm {arm}")
+    for manifest in manifests:
+        if manifest.get("replica") and (twin := twins.get((manifest.get("arm"), manifest.get("seed")))):
+            errors += _mixed([twin, manifest], ARM_KEYS, f"replica of {_run(twin)}")
     return errors + _shards_that_differ(manifests)
 
 

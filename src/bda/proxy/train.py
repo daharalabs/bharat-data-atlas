@@ -374,6 +374,7 @@ def parse_args(argv=None):
     p.add_argument("--branch-from", help="checkpoint of a parent run")
     p.add_argument("--decay-start", type=int, help="with --branch-from: the step after which the rates decay")
     p.add_argument("--stop-after", type=int, help="checkpoint and stop after this step")
+    p.add_argument("--replica", help="tag of a same-seed repeat run: recorded in the manifest, changes nothing else")
     for name, default in [("n-layer", 8), ("d-model", 512), ("n-head", 8), ("ffn-hidden", 1344)]:
         p.add_argument(f"--{name}", type=int, default=default, help="model size (change for tests only)")
     return p.parse_args(argv)
@@ -582,7 +583,7 @@ def main(argv=None) -> dict | None:
     steady = [r["wall_step_s"] for r in rows if r["step"] > run_start + 20]  # the first 20 steps warm up
     paths = ("mix", "shards", "eval_shards", "out", "tokenizer", "branch_from")
     manifest = {
-        "arm": arm, "mix_name": mix.name, "seed": a.seed, "git": git_info(),
+        "arm": arm, "mix_name": mix.name, "seed": a.seed, "replica": a.replica, "git": git_info(),
         "args": {k: _shown(v) if k in paths else v for k, v in vars(a).items()},
         "steps": total, "step_tokens": step_tokens, "total_tokens": total * step_tokens, "schedule": schedule,
         "weights_file": _shown(mix.path), "weights_sha256": mix.sha256, "lane_weights": mix.lanes,

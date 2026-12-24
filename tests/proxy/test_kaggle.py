@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from bda.proxy import kaggle
+from bda.proxy import analyze, kaggle
 from bda.proxy.kaggle import Job
 from bda.proxy.shards import discover_shards, shard_set_sha256, write_shard
 from bda.tokenizer.train_bpe import save, train_raw
@@ -98,6 +98,23 @@ def test_split_sessions_follows_the_hours(mix, tok_s):
     assert all(len(gpu) * per_job <= 2.5 for plan in sessions for gpu in plan)
 
 
+def twins(mix, *, tokens=100_000_000):
+    """Session B's jobs: seed 1236 and its repeat, the replica ``rep``."""
+    return [Job("B0", str(mix), 1236, tokens), Job("B0", str(mix), 1236, tokens, "rep")]
+
+
+def test_plan_session_gives_a_replica_its_own_gpu(mix):
+    first, second = twins(mix)
+    assert kaggle.plan_session([first, second], tok_s=12_985, max_hours=2.5) == [[first], [second]]
+    assert kaggle.estimate_hours(100_000_000, 12_985) == pytest.approx(2.24, abs=0.005)
+
+
+@pytest.mark.parametrize("tag", ["", "a b", "a/b", "../x", "r*", "a:b"])
+def test_a_replica_tag_has_to_be_a_plain_word(mix, tag):
+    with pytest.raises(ValueError, match="replica tag"):
+        Job("B0", str(mix), 1236, STEP, tag)
+
+
 # -------------------------------------------------------------------------------------------------------- the inputs
 def test_verify_inputs_takes_the_dataset_as_it_is(dataset, mix):
     inputs = kaggle.load_inputs(dataset)
@@ -155,7 +172,7 @@ def test_verify_inputs_reads_every_shard_and_asserts_the_pack_list(dataset, mix,
 def finished_run(run_dir: Path, job: Job, dataset: Path, *, scored=True):
     run_dir.mkdir(parents=True)
     (run_dir / "run_manifest.json").write_text(json.dumps({
-        "arm": job.arm, "seed": job.seed, "total_tokens": job.tokens // STEP * STEP,
+        "arm": job.arm, "seed": job.seed, "replica": job.replica, "total_tokens": job.tokens // STEP * STEP,
         "weights_sha256": kaggle.file_sha256(Path(job.mix)), "model_sha256": "f" * 64,
         "tokenizer_sha256": kaggle.file_sha256(dataset / "tokenizer.json")}))
     if scored:
@@ -201,6 +218,55 @@ def test_driver_refuses_a_finished_run_of_another_job(dataset, mix, tmp_path):
     finished_run(tmp_path / "work" / "runs" / "B0" / "s1234", jobs(mix, 1234, tokens=10 * STEP)[0], dataset)
     with pytest.raises(ValueError, match="total_tokens"):
         session(dataset, tmp_path / "work", jobs(mix, 1234), dry_run=True)
+
+
+def test_a_replica_has_its_own_folder_log_and_train_flag(dataset, mix, tmp_path):
+    work = tmp_path / "work"
+    report = session(dataset, work, twins(mix), dry_run=True)
+    first, second = report["jobs"]
+    assert (first["replica"], second["replica"]) == (None, "rep")
+    assert first["out"] == str(work / "runs" / "B0" / "s1236")
+    assert second["out"] == str(work / "runs" / "B0" / "s1236-rep")
+    assert first["log"] == str(work / "logs" / "B0-s1236.log")
+    assert second["log"] == str(work / "logs" / "B0-s1236-rep.log")
+    assert "--replica" not in first["commands"][0]
+    train, score = second["commands"]
+    assert train[train.index("--replica") + 1] == "rep" and "--replica" not in score
+
+
+@pytest.mark.parametrize("done", [None, "rep"], ids=["the run is done", "the replica is done"])
+def test_done_and_resume_are_told_apart_by_the_tag(dataset, mix, tmp_path, done):
+    the_jobs = twins(mix)
+    finished, partial = the_jobs if done is None else the_jobs[::-1]
+    folder = {None: "s1236", "rep": "s1236-rep"}
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    for root in (tmp_path / "work", inputs / "last-session"):  # where the run writes, and an attached output
+        finished_run(root / "runs" / "B0" / folder[finished.replica], finished, dataset)
+        partial_run(root / "runs" / "B0" / folder[partial.replica])
+
+        work = tmp_path / "work" if root == tmp_path / "work" else tmp_path / "elsewhere"
+        report = session(inputs, work, the_jobs, dry_run=True)
+
+        by_tag = {job["replica"]: job for job in report["jobs"]}
+        assert (by_tag[finished.replica]["action"], by_tag[partial.replica]["action"]) == ("skip", "resume")
+        resume = by_tag[partial.replica]["commands"][0]
+        assert resume[-1] == "--resume" and ("--replica" in resume) == (partial.replica == "rep")
+    assert by_tag[partial.replica]["from"].endswith(folder[partial.replica])
+
+
+@pytest.mark.parametrize(("folder", "job", "tag"), [("s1236-rep", 1, None), ("s1236", 0, "rep")])
+def test_driver_refuses_a_finished_run_of_the_twin(dataset, mix, tmp_path, folder, job, tag):
+    the_jobs = twins(mix)
+    other = Job("B0", str(mix), 1236, 100_000_000, tag)
+    finished_run(tmp_path / "work" / "runs" / "B0" / folder, other, dataset)
+    with pytest.raises(ValueError, match="replica"):
+        session(dataset, tmp_path / "work", [the_jobs[job]], dry_run=True)
+
+
+def test_driver_refuses_two_jobs_for_one_folder(dataset, mix, tmp_path):
+    with pytest.raises(ValueError, match="twice"):
+        session(dataset, tmp_path / "work", jobs(mix, 1236, 1236), dry_run=True)
 
 
 def test_driver_takes_earlier_runs_from_an_attached_output(dataset, mix, tmp_path):
@@ -336,7 +402,7 @@ class FakeProcesses:
     def start(self, argv, env, log):
         fake, started = self, self.now
         out = argv[argv.index("--out" if "--out" in argv else "--run") + 1]
-        seed = int(Path(out).name[1:])
+        seed = int(Path(out).name[1:].split("-")[0])
         kind = "train" if "bda.proxy.train" in argv else "eval"
         self.started.append((kind, seed, env["CUDA_VISIBLE_DEVICES"], round(self.now / 3600, 2)))
 
@@ -422,6 +488,23 @@ def test_driver_cpu_end_to_end(dataset, mix, tmp_path):
     # the same session again does nothing
     again = session(dataset, work, the_jobs, max_hours=1.0)
     assert [(job["action"], job["status"]) for job in again["jobs"]] == [("skip", "skipped")] * 2
+
+
+def test_session_b_end_to_end_on_cpu_and_its_repeat_diff(dataset, mix, tmp_path):
+    work = tmp_path / "work"
+    the_jobs = twins(mix, tokens=32_768)
+    report = session(dataset, work, the_jobs, max_hours=1.0, poll_s=0.2)
+    assert [(job["gpu"], job["status"]) for job in report["jobs"]] == [(0, "done"), (1, "done")], report
+    manifests = {folder: json.loads((work / "runs" / "B0" / folder / "run_manifest.json").read_text())
+                 for folder in ("s1236", "s1236-rep")}
+    assert manifests["s1236"]["replica"] is None and manifests["s1236-rep"]["replica"] == "rep"
+    assert (work / "logs" / "B0-s1236-rep.log").stat().st_size > 0
+    again = session(dataset, work, the_jobs, max_hours=1.0)
+    assert [(job["action"], job["status"]) for job in again["jobs"]] == [("skip", "skipped")] * 2
+
+    record = analyze.repeat_diff(analyze.load_runs(work / "runs", {"B0"}, replicas=True), arm="B0", seed=1236)
+    assert record["replica"] == "rep" and set(record["bpb"]) == {"india_knowledge", "indic.hi", "indic_mean", "pooled"}
+    assert all(row["difference"] == 0.0 for row in record["bpb"].values())  # one seed twice, on the CPU
 
 
 # --------------------------------------------------------------------------------------------------------- the probe
@@ -610,6 +693,15 @@ def test_kernel_scripts_call_the_driver_with_arguments_it_accepts(script, tmp_pa
     assert order[0] == "gpu" and order.count("gpu") == 2 and order.index("git") > 0
 
 
+def test_session_b_runs_seed_1236_and_its_repeat(tmp_path, monkeypatch):
+    scope, calls = load_script(SCRIPTS[1], monkeypatch, tmp_path)
+    scope["SESSION"] = "B"
+    scope["main"]()
+    [argv] = [argv for argv, _ in calls if "bda.proxy.kaggle" in argv]
+    args = kaggle.parse_args(argv[argv.index("bda.proxy.kaggle") + 1:])
+    assert args.jobs == "B0:1236,B0:1236:rep" and args.max_hours == 2.5
+
+
 @pytest.mark.parametrize(("changes", "says"), [
     ({"gpus": {"cuda": False, "names": [], "matmul": []}}, "cuda.is_available"),
     ({"gpus": {"cuda": True, "names": ["Tesla T4"], "matmul": [True]}}, "expected 2 GPUs, found 1"),
@@ -669,3 +761,33 @@ def test_dry_run_cli_prints_the_sessions_without_home_paths(dataset, tmp_path, m
     assert str(tmp_path) not in out and str(Path.home()) not in out
     assert "--out data/runs/kaggle/runs/B0/s1234 " in out
     assert not (checkout / "data" / "runs").exists()
+
+
+def cli_args(dataset, tmp_path, items):
+    (tmp_path / "B0").mkdir(exist_ok=True)
+    (tmp_path / "B0" / "mix.yaml").write_text(MIX)
+    return ["--input", str(dataset), "--work", str(tmp_path / "work"), "--experiments", str(tmp_path), "--jobs", items,
+            "--tok-s", "12985", "--max-hours", "2.5"]
+
+
+def test_dry_run_cli_shows_a_replica_on_the_second_gpu(dataset, tmp_path, capsys):
+    assert kaggle.main(["--dry-run", *cli_args(dataset, tmp_path, "B0:1236,B0:1236:rep")]) == 0
+    out = capsys.readouterr().out
+    assert "session 1 of 1" in out
+    assert "GPU 0: B0 seed 1236 (train): 2.24 h" in out
+    assert "GPU 1: B0 seed 1236 [rep] (train): 2.24 h" in out
+    assert "s1236-rep " in out and "--replica rep" in out
+
+
+def test_cli_names_the_replica_in_its_summary(dataset, tmp_path, monkeypatch, capsys):
+    FakeProcesses(monkeypatch, {"train": 1.8, "eval": 0.1})
+    args = cli_args(dataset, tmp_path, "B0:1236,B0:1236:rep")
+    assert kaggle.main([*args, "--device", "cpu"]) == 0
+    out = capsys.readouterr().out
+    assert "B0 seed 1236: train -> done" in out and "B0 seed 1236 [rep]: train -> done" in out
+
+
+@pytest.mark.parametrize("item", ["B0", "B0:x", "B0:1236:rep:again", "B0:1236:a/b", "B0:1236:"])
+def test_cli_refuses_a_job_it_cannot_read(dataset, tmp_path, item):
+    with pytest.raises(SystemExit, match="--jobs"):
+        kaggle.main(["--dry-run", *cli_args(dataset, tmp_path, item)])
