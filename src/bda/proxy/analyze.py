@@ -27,12 +27,18 @@ For every slice, ``indic_mean`` and ``pooled``:
 The interval is over documents only; δ is what stands for the seed-to-seed noise. ``--out`` of a comparison gets a
 ``.json`` of the same name with the setup line of the numbers.
 
-``RESUME_RECORD`` is the file the smoke run's resume check leaves for ``smoke_verdict`` (Task 11): JSON with
-``uninterrupted_final_loss``, ``resumed_final_loss``, ``stop_after``, ``device`` and ``precision``.
+**The Mac smoke run** (Task 11) passes on four checks, ``smoke_verdict``: the first loss is within 0.5 of ln V; the mean
+loss of the last 100 steps is at least 1 nat below that of the first 100; every eval slice has a lower bpb after training
+than untrained; and a run resumed from the control's own mid-run checkpoint goes on as the control did: each of the next
+10 losses within 0.001, the batches and rates of every later step the same. MPS is not bit for bit deterministic, and two
+separate runs drift apart by more than a broken resume would show, so the two compared have to share their state: the
+resumed one holds the control's own checkpoint and its rows up to there, and runs the same code. ``RESUME_RECORD`` is the
+file ``bda.proxy.smoke`` leaves the last check in (``resume_record``).
 """
 import argparse
 import hashlib
 import json
+import math
 import statistics
 import warnings
 import zlib
@@ -43,6 +49,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from bda.proxy import train
 from bda.proxy.eval_bpb import group_value, slice_groups
 
 DELTA_FLOOR = 0.005  # bpb
@@ -55,6 +62,18 @@ MIN_BOOT = 1_000  # of the CLI
 FLAGS = {"agentic_json": "documents not independent: CI optimistic"}  # its documents share tool schemas
 COLUMNS = ["arm", "slice", "delta_mean", "ci_low", "ci_high", "seeds", "verdict", "delta_threshold", "note"]
 RESUME_RECORD = "resume_check.json"
+# The smoke run's pass criteria. Checks 1 to 3 were fixed before the first run. Check 4's first form (separate control,
+# tolerance 2 x two-control noise) failed as uninformative; this form was chosen after that failure, committed in
+# 911f265, and the scripted run of it is recorded in experiments/B0/results/smoke_mac.json.
+SMOKE_FIRST_LOSS_TOL = 0.5  # nats from ln V
+SMOKE_WINDOW = 100  # steps of the first and the last mean loss
+SMOKE_MIN_DROP = 1.0  # nats the mean loss has to fall between them
+SMOKE_RESUME_STEPS = 10  # steps after the resume that are compared
+# nats. Over their first 10 steps, MPS runs from a fresh start differed by up to 1.3e-4 (three probe runs) and 2.9e-4 (a
+# probe against a full control).
+SMOKE_RESUME_TOL = 1e-3
+RESUME_SAME = ("seed", "device", "precision", "total_tokens", "weights_sha256", "train_shard_set_sha256",
+               "tokenizer_sha256", "code_files_sha256")
 
 
 # ----------------------------------------------------------------------------------------------------- loading
@@ -272,6 +291,74 @@ def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n
                          "seeds": len(shared[a]), "verdict": verdict(delta_mean, low, high, delta[name]),
                          "delta_threshold": delta[name], "note": _note(name, members)})
     return pd.DataFrame(rows, columns=COLUMNS)
+
+
+# ---------------------------------------------------------------------------------------------------- the smoke run
+def _jsonl(path: Path) -> list[dict]:
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()]
+
+
+def resume_record(control: Path, resumed: Path, *, stop_after: int) -> dict:
+    """``resume_check.json`` from two finished runs of one setup and code: an uninterrupted ``control`` and one
+    ``resumed`` from the control's checkpoint of step ``stop_after``, with the control's logs up to there. The resumed
+    run must hold that checkpoint, byte for byte, as its newest one (a resume takes the newest), so it may not have saved
+    a later one."""
+    paths = [Path(control), Path(resumed)]
+    manifests = [json.loads((p / "run_manifest.json").read_text(encoding="utf-8")) for p in paths]
+    for path, manifest, is_resumed in zip(paths, manifests, (False, True), strict=True):
+        if manifest["args"]["resume"] is not is_resumed:
+            raise ValueError(f"{path}: {'was not resumed' if is_resumed else 'is not an uninterrupted run'}")
+        if differ := [k for k in RESUME_SAME if manifest[k] != manifests[0][k]]:
+            raise ValueError(f"{path}: its {differ} are not those of {paths[0]}")
+    ours, theirs = (train.find_checkpoints(p) for p in paths)
+    if not theirs or max(theirs) != stop_after:
+        raise ValueError(f"{paths[1]}: its newest checkpoint is not that of step {stop_after} (it has "
+                         f"{sorted(theirs)}), so it cannot be shown to have gone on from there")
+    if stop_after not in ours or train._sha256(ours[stop_after]) != train._sha256(theirs[stop_after]):
+        raise ValueError(f"{paths[1]}: its ckpt_{stop_after}.pt is not the control's checkpoint")
+    a, b = (_jsonl(p / "metrics.jsonl") for p in paths)
+    if a[:stop_after] != b[:stop_after]:
+        raise ValueError(f"{paths[1]}: its steps up to {stop_after} are not the control's, so it did not go on from a "
+                         f"checkpoint of {paths[0]}")
+    a, b = a[stop_after:], b[stop_after:]
+    if not a or [r["step"] for r in a] != [r["step"] for r in b]:
+        raise ValueError(f"the two runs do not have the same steps after {stop_after}")
+    diffs = np.array([abs(x["loss"] - y["loss"]) for x, y in zip(a, b, strict=True)])  # max() of an array keeps a NaN
+    batches = [_jsonl(p / "composition.jsonl")[stop_after:] for p in paths]
+    return {"uninterrupted_final_loss": a[-1]["loss"], "resumed_final_loss": b[-1]["loss"], "stop_after": stop_after,
+            "device": manifests[1]["device"], "precision": manifests[1]["precision"],
+            "steps_compared": len(diffs[:SMOKE_RESUME_STEPS]),
+            "max_abs_loss_diff": float(diffs[:SMOKE_RESUME_STEPS].max()), "final_abs_loss_diff": float(diffs[-1]),
+            "max_abs_loss_diff_all_steps": float(diffs.max()), "tolerance": SMOKE_RESUME_TOL,
+            "same_batches": batches[0] == batches[1],
+            "same_lr": all(x[k] == y[k] for x, y in zip(a, b, strict=True) for k in ("lr_muon", "lr_adamw"))}
+
+
+def smoke_verdict(metrics: list[dict], slices_step0: dict, slices_final: dict, vocab: int, resume: dict) -> dict:
+    """``{"passed", "checks"}`` of the smoke run: ``metrics`` are the uninterrupted run's rows, ``slices_step0`` and
+    ``slices_final`` the bpb of each eval slice (no ``indic_mean`` or ``pooled``) before and after training, and
+    ``resume`` the record of ``resume_record``. A NaN anywhere it is read fails its check."""
+    losses = np.array([row["loss"] for row in metrics], dtype=float)
+    steps = [row["step"] for row in metrics]
+    first, last = (float(np.mean(part)) for part in (losses[:SMOKE_WINDOW], losses[-SMOKE_WINDOW:]))
+    expected = math.log(vocab)
+    same = bool(slices_step0) and set(slices_step0) == set(slices_final)
+    drops = {name: slices_step0[name] - slices_final[name] for name in sorted(slices_step0)} if same else {}
+    not_lower = sorted(name for name, drop in drops.items() if not (math.isfinite(drop) and drop > 0))
+    checks = {
+        "first_loss": {"passed": bool(steps and steps[0] == 1 and abs(losses[0] - expected) <= SMOKE_FIRST_LOSS_TOL),
+                       "first_loss": float(losses[0]), "ln_vocab": expected, "tolerance": SMOKE_FIRST_LOSS_TOL},
+        "loss_falls": {"passed": bool(len(losses) >= 2 * SMOKE_WINDOW and np.isfinite(losses).all()
+                                      and first - last >= SMOKE_MIN_DROP),
+                       "mean_first": first, "mean_last": last, "drop": first - last, "min_drop": SMOKE_MIN_DROP,
+                       "window_steps": SMOKE_WINDOW},
+        "slices_improve": {"passed": same and not not_lower, "slices": len(drops), "not_lower": not_lower,
+                           "smallest_drop_bpb": min(drops.values()) if drops and not not_lower else None},
+        "resume": {"passed": bool(resume["steps_compared"] >= SMOKE_RESUME_STEPS
+                                  and resume["max_abs_loss_diff"] <= SMOKE_RESUME_TOL  # False for a NaN
+                                  and resume["same_batches"] and resume["same_lr"]), **resume},
+    }
+    return {"passed": all(check["passed"] for check in checks.values()), "checks": checks}
 
 
 # ---------------------------------------------------------------------------------------------------------- CLI

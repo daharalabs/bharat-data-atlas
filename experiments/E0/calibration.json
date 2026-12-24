@@ -1,0 +1,9 @@
+{
+ "mac_mps_64k": {
+  "bench_tok_s": 8841,
+  "realstep_tok_s": 8407,
+  "peak_mem_gb": 10.04,
+  "torch": "2.16.0"
+ },
+ "kaggle_t4": null
+}

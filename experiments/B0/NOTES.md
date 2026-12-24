@@ -88,3 +88,58 @@ Limits of these slices:
 ### Licences
 
 `results/pools.json` gives every shard its `licence`, `research_only` and atlas `status`. `agentic_json` is research use only. `wikipedia`, `github-code-clean` and `xlam-60k` are amber; FineWeb has no atlas entry (its Hub licence tag is `odc-by`). The CC BY-SA text of `india_knowledge` is not committed to the public repo; it is uploaded only to the private Kaggle dataset, with licence notices, in batch 0 after owner approval.
+
+## Mac smoke run (Task 11)
+
+**It passed all four checks.** The numbers are in `results/smoke_mac.json` and `results/resume_check.json`, from one run of `bash experiments/B0/smoke_mac.sh` (about 40 min on this machine). It writes under `data/runs/smoke`, never in B0's own runs folder.
+
+**Setup.** All numbers in the two tables are **measured**: proxy LM, 58,466,816 parameters, vocabulary 65,536; B0 mix sha256 988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7; train shard set sha256 aa44390f2025c2ea69906f778569b07367214df963e4bcc4945cf4509e2d28fc; eval shard set sha256 82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; seed 1234; 9,994,240 tokens (610 steps of 16 x 1024), warmup 30, decay from step 518; Apple M6, 32 GB, on mains power (read when this was written); bf16 (Newton-Schulz bf16), torch 2.16.0; code 379ebce191; 2026-12-24 (UTC). The machine was in normal desktop use.
+
+The spec's cross-check (reproduce D6's B0 seed-1234 bpb within seed noise) cannot be run with a different tokenizer and different data. The owner approved these four checks in its place.
+
+| # | Check | Measured | Result |
+|---|---|---|---|
+| 1 | first-step loss within 0.5 of ln 65,536 = 11.090 | 11.191 | passed |
+| 2 | mean loss of the last 100 steps at least 1 nat below that of the first 100 | 8.804 → 5.963, a fall of 2.841 | passed |
+| 3 | each of the 18 eval slices has a lower bpb at the end than untrained | 18 of 18; smallest fall 0.070 bpb | passed |
+| 4 | resumed from the control's step-500 checkpoint, each of the next 10 losses within 0.001; same batches and rates after it | largest difference 1.8e-04; batches and rates the same | passed |
+
+Mean loss by 100 steps (the last group is 10 steps): 8.804, 7.220, 6.672, 6.428, 6.153, 5.983, 5.773.
+
+| Slice | bpb, untrained | bpb, 10M tokens |
+|---|---:|---:|
+| `agentic_json` | 4.454 | 2.955 |
+| `code` | 4.893 | 2.454 |
+| `en_global` | 4.017 | 2.042 |
+| `en_indian` | 3.944 | 2.032 |
+| `india_knowledge` | 4.470 | 2.317 |
+| `indic.as` | 1.960 | 1.407 |
+| `indic.bn` | 1.701 | 1.159 |
+| `indic.gu` | 2.032 | 1.423 |
+| `indic.hi` | 1.884 | 1.134 |
+| `indic.kn` | 1.794 | 1.724 |
+| `indic.ml` | 1.660 | 1.210 |
+| `indic.mr` | 1.734 | 1.207 |
+| `indic.or` | 1.874 | 1.250 |
+| `indic.pa` | 1.946 | 1.538 |
+| `indic.ta` | 1.521 | 1.040 |
+| `indic.te` | 1.882 | 1.364 |
+| `indic.ur` | 2.652 | 1.745 |
+| `math` | 4.849 | 2.284 |
+
+These are not quality numbers: 10M tokens is a tenth of a B0 run. An untrained model's bpb differs between slices because their bytes a token differ, so compare a slice with itself only.
+
+**The resume check, and what it took.** MPS is not bit for bit deterministic: two runs of the same command differ from step 2. The first form of check 4 stopped a run at step 300, resumed it and compared steps 301 to 610 with a separate uninterrupted run. Measured once with that form (commit `ab142e3`, not by `smoke_mac.sh` as it is now):
+
+- two uninterrupted runs differ by up to 0.27 nat a step in steps 1–300 and 0.66 in steps 301–610 (final step 0.015);
+- the stopped-and-resumed run differs from the control by up to 0.25 before its stop, when nothing had been resumed yet, and 0.72 after it (final step 0.036).
+
+The first form (separate control, tolerance 2× two-control noise) failed as uninformative; this form was chosen after that failure, committed in `911f265`, and confirmed by the scripted run at `379ebce` (the same limit, with two more guards: both runs have the same code, and the resumed one holds the control's own checkpoint). The two runs compared share their state up to the checkpoint. In the scripted run the largest difference over the first 10 steps after it (the ones judged) is 1.8e-04, the first 4 of them identical, and over all 110 remaining steps 5.3e-04 (final step 3.9e-04). The script resumes once, so it gives no spread between resumes.
+
+The 0.001 limit: over their first 10 steps, runs from a fresh start differed by up to 1.3e-4 (three probe runs) and 2.9e-4 (a probe against a full control), measured once.
+
+That the check can fail was tried once, by hand, on the first attempt's step-500 checkpoint with Muon's momentum buffers set to zero: an identical loss at step 501, then a difference of 2.6e-2 at step 502 and up to 0.30 by step 508.
+
+Reproducibility: on MPS, two runs of the same command (seed and shards the same, identical batches at all 610 steps) do not give identical results. Measured on two pairs, once each, at 10M tokens. Per-step loss, the first attempt's two uninterrupted runs (both at `ab142e3`): 0.019 nat apart on average in steps 1–300 and 0.035 in steps 301–610, up to 0.66 at one step, 0.033 in the mean of the last 100 steps and 0.015 at the last step. The second of those runs was not scored, so bpb comes from another pair, the first attempt's control and the scripted run's (commits `ab142e3` and `379ebce` differ in `src/` only in `analyze.py` and `smoke.py`): they end 0.019 bpb apart pooled, 0.021 in `indic_mean`, a median 0.014 a slice and at most 0.23 (`indic.kn`), with 14 of 18 slices further apart than δ's floor of 0.005, while the untrained models score the same (measured). So re-running the smoke should not reproduce its digits. Checks 1–3 passed in both runs, but the fall of `indic.kn` in check 3 was 0.299 bpb in one and 0.070 in the other, so that margin is not large against the noise. T4/CUDA has not been tested. δ, the spread of B0's three seeds, includes whatever run-to-run noise the platform has along with the seed's; giving an arm and B0 the same seed does not cancel it, and compared runs must be on one platform.
+
+This is a check within MPS noise. Bit-for-bit resume is shown on the CPU only (`test_resume_is_bit_for_bit`); neither has been shown on a T4.
