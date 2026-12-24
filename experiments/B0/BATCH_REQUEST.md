@@ -156,13 +156,18 @@ kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-A
 
 Only after that download has succeeded:
 
+**Session B's folder is built fresh from `main`, not copied from A's.** A's folder holds the pin session A runs (`8acd378`) and its old seed list: pushed as B it would train seed 1236 once, with no repeat and no error. If session A dies, push A's own folder again; do not rebuild it from `main`.
+
 ```bash
-# 3. session B (seed 1236 and its repeat)
+# 3. session B (seed 1236 and its repeat), from main
 set -euo pipefail
+git switch main && git pull --ff-only
 rm -rf data/kaggle/b0-B && mkdir -p data/kaggle/b0-B
-cp data/kaggle/b0-A/b0_session.py data/kaggle/b0-A/kernel-metadata.json data/kaggle/b0-B/
+cp experiments/B0/kaggle/b0_session.py experiments/B0/kaggle/kernel-metadata.json data/kaggle/b0-B/
+sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/b0-B/kernel-metadata.json
 sed -i '' 's/^SESSION = "A"$/SESSION = "B"/' data/kaggle/b0-B/b0_session.py
-grep -E '^(SESSION|TOK_S)' data/kaggle/b0-B/b0_session.py                              # SESSION = "B"
+sed -i '' 's/^TOK_S = 15_000 /TOK_S = 12_985 /' data/kaggle/b0-B/b0_session.py
+grep -E '^(COMMIT|SESSION|TOK_S|JOBS)' data/kaggle/b0-B/b0_session.py                  # the new pin, "B", 12_985, B0:1236 and B0:1236:rep
 kaggle kernels push -p data/kaggle/b0-B -t 10800
 kaggle kernels status <your username>/bda-b0-session                                   # repeat until it has finished
 ```
@@ -217,7 +222,7 @@ For scale only: a T4 at the Mac's real-step rate would need 3.40 h a run `estima
 ## General checklist, before any kernel push
 
 - [x] Task 11 (Mac smoke and resume check) has passed: `results/smoke_mac.json`.
-- [x] The pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` is on `main` on GitHub (`git merge-base --is-ancestor`, against `origin/main`). `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` shows only `src/bda/proxy/analyze.py` and `smoke.py` (the Mac smoke run's, which no kernel runs); after any change there to code a kernel runs, move `COMMIT` in both kernel scripts.
+- [x] Session A runs the pin `8acd378`. Session B runs `fe48b5524c54b74628723ccea2439567b798cee1`, on `main` on GitHub (`git merge-base --is-ancestor`, against `origin/main`). Between the two, `mixture.py`, `model.py`, `muon.py`, `shards.py`, `eval_bpb.py`, the mix and `pools.json` are unchanged; `train.py` adds only `--replica` and its manifest field; `kaggle.py`, `analyze.py` and `check_study.py` carry the replica bookkeeping; `smoke.py` is the Mac smoke run's. So δ's seeds come from two commits (1234 and 1235 from `8acd378`, 1236 from the new pin), and the setup line of `delta.json` names both; training was checked bit for bit identical between the two on CPU.
 - [ ] Before batch 2: B0 is posted as frozen on issue #7. Text:
 
   > B0 is frozen before any run: `experiments/B0/mix.yaml` (sha256 `988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7`): English web 55 / code 15 / math-STEM 15 / Indic 15. The Indic share is exact in every batch and split over 12 languages by E4's alpha 0.3 shares; math-STEM is half FineMath, half peS2o. The noise band δ is defined per eval slice as max(0.005 bits per byte, 2 × the sample SD over B0's 3 seeds), and is fixed from B0 before any arm is read. E6's arm pools come in the next plan.

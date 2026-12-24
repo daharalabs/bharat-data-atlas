@@ -16,7 +16,7 @@ from pathlib import Path
 
 # The commit of github.com/daharalabs/bharat-data-atlas that the session installs. It must be pushed before the
 # kernel is, and moved after any later change to src/ or to the mix.
-COMMIT = "8acd37880af4d47fb6de7b705cb34b03401041a2"
+COMMIT = "fe48b5524c54b74628723ccea2439567b798cee1"
 SESSION = "A"
 JOBS = {"A": ("B0:1234", "B0:1235"), "B": ("B0:1236", "B0:1236:rep")}
 TOK_S = 15_000  # replace with "tok_s_for_batch_2" of batch 1's kaggle_t4.json
