@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Licence | CC-BY-SA-3.0 |
+| Licence | CC-BY-SA-4.0 |
 | Gated | no |
 | Origin | human |
 | Stages | PT |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Indian literature and history, often public-domain text under share-alike. The HF dump looks broken for bn and hi, so use fresh dumps.
+Indian literature and history, often public-domain text under share-alike. The HF dump looks broken for bn and hi, so use fresh dumps. dumps.wikimedia.org/legal.html says CC BY-SA 4.0 (and GFDL) for the dumps' text.
 
 ## Audit
 

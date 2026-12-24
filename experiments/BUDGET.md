@@ -4,8 +4,8 @@ Kaggle GPU session-hours by week, and Modal spend. A batch is logged here with i
 
 | Week | Batch | What | GPU | Session-hours, expected | Session-hours, ceiling to approve | Session-hours, actual | Owner's yes | Modal spend |
 |---|---|---|---|---:|---:|---:|---|---:|
-| 1 (23–29 Dec 2026) | 0 | upload the private dataset `bda-b0-shards` | none | 0 | 0 | – | not asked yet | $0 |
-| 1 (23–29 Dec 2026) | 1 | E0 probe | T4 × 2 | ≤ 0.75 `estimate` | 1.0 | – | not asked yet | $0 |
+| 1 (23–29 Dec 2026) | 0 | upload the private dataset `bda-b0-shards` | none | 0 | 0 | – | asked on #36 (23–24 Dec 2026); awaiting the owner's answer | $0 |
+| 1 (23–29 Dec 2026) | 1 | E0 probe | T4 × 2 | ≤ 0.75 `estimate` | 1.0 | – | asked on #36 (23–24 Dec 2026); awaiting the owner's answer | $0 |
 | 2 (30 Dec–5 Jan) | 2 | B0, 3 seeds, 2 sessions | T4 × 2 | 2.05–3.90 `estimate` | 6.0 | – | not asked yet | $0 |
 
 The requests are in [B0/BATCH_REQUEST.md](B0/BATCH_REQUEST.md).
