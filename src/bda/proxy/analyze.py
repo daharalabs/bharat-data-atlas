@@ -7,6 +7,14 @@
     # then, for every study
     python -m bda.proxy.analyze --runs-dir data/runs/<study> --baseline B0 --delta experiments/B0/results/delta.json \\
         --out experiments/<study>/results/compare.csv
+    # the run-to-run noise: one seed against its repeat (a replica run)
+    python -m bda.proxy.analyze --repeat-diff --runs-dir <session>/runs --arm B0 --seed 1236 \\
+        --out experiments/B0/results/repeat_diff.json
+
+**Replicas.** A run whose manifest names a ``replica`` is one seed trained once more (``bda.proxy.kaggle``). It is not
+a seed of the study: δ and every comparison leave it out, and say so. ``--repeat-diff`` reads it against its twin, the
+run of the same arm and seed: bpb of the replica minus that of the run, per slice and pooled. The two must share the
+device, precision, torch, code and shard sets, and the rest of what seeds of an arm share.
 
 A run is a folder with ``run_manifest.json`` (from ``bda.proxy.train``) and ``eval/docs.csv.gz`` with ``eval/eval.json``
 (from ``bda.proxy.eval_bpb``). Runs are paired only if they were trained and scored the same way (``SAME_TRAINING``,
@@ -60,6 +68,7 @@ SAME_SCORING = ("device", "device_name", "precision", "window", "stride", "eval_
 SAME_IN_ARM = ("weights_sha256", "train_shard_set_sha256", "schedule", "optim_config", "grad_clip")
 MIN_BOOT = 1_000  # of the CLI
 FLAGS = {"agentic_json": "documents not independent: CI optimistic"}  # its documents share tool schemas
+SAME_CODE = ("torch", "code_files_sha256", "git")  # of a run and its replica, besides what the seeds of an arm share
 COLUMNS = ["arm", "slice", "delta_mean", "ci_low", "ci_high", "seeds", "verdict", "delta_threshold", "note"]
 RESUME_RECORD = "resume_check.json"
 # The smoke run's pass criteria. Checks 1 to 3 were fixed before the first run. Check 4's first form (separate control,
@@ -79,7 +88,7 @@ RESUME_SAME = ("seed", "device", "precision", "total_tokens", "weights_sha256", 
 # ----------------------------------------------------------------------------------------------------- loading
 @dataclass
 class Run:
-    """One (arm, seed): its document scores, its training manifest and the record of its scoring."""
+    """One (arm, seed) or its replica: its document scores, its training manifest and the record of its scoring."""
 
     arm: str
     seed: int
@@ -87,21 +96,42 @@ class Run:
     manifest: dict
     eval_record: dict
     path: Path | None
+    replica: str | None = None  # tag of a same-seed repeat
 
 
-def load_runs(runs_dir: Path, arms: set[str] | None = None) -> list[Run]:
+def _name(arm: str, seed: int, replica: str | None) -> str:
+    return f"{arm}/{seed}" + (f" [{replica}]" if replica else "")
+
+
+def _warn_left_out(names: list[str]) -> None:
+    if names:
+        warnings.warn(f"replica runs (a seed repeated) left out, they are not seeds of a study: {', '.join(names)}",
+                      RuntimeWarning, stacklevel=3)
+
+
+def primary(runs: list[Run]) -> list[Run]:
+    """``runs`` without the replicas, which δ and comparisons never take."""
+    _warn_left_out([_name(r.arm, r.seed, r.replica) for r in runs if r.replica])
+    return [r for r in runs if not r.replica]
+
+
+def load_runs(runs_dir: Path, arms: set[str] | None = None, *, replicas: bool = False) -> list[Run]:
     """The runs under ``runs_dir``, of ``arms`` only if given. A finished run without the scores of its own model is an
-    error, not a run to leave out."""
-    runs, seen = [], {}
+    error, not a run to leave out. Replica runs are left out, unscored ones too, unless ``replicas``."""
+    runs, seen, left_out = [], {}, []
     for path in sorted(Path(runs_dir).rglob("run_manifest.json")):
         base = path.parent
         manifest = json.loads(path.read_text(encoding="utf-8"))
-        arm, seed = manifest["arm"], int(manifest["seed"])
+        arm, seed, tag = manifest["arm"], int(manifest["seed"]), manifest.get("replica")
         if arms is not None and arm not in arms:
             continue
-        if (arm, seed) in seen:
-            raise ValueError(f"two runs for arm {arm} seed {seed}: {seen[arm, seed]} and {base}")
-        seen[arm, seed] = base
+        if tag and not replicas:
+            left_out.append(_name(arm, seed, tag))
+            continue
+        if (arm, seed, tag) in seen:
+            raise ValueError(f"two runs for arm {arm} seed {seed}{f' replica {tag}' if tag else ''}: "
+                             f"{seen[arm, seed, tag]} and {base}")
+        seen[arm, seed, tag] = base
         record_path, docs_path = base / "eval" / "eval.json", base / "eval" / "docs.csv.gz"
         if not record_path.is_file() or not docs_path.is_file():
             raise ValueError(f"{base}: the run is not scored (no eval/eval.json and eval/docs.csv.gz)")
@@ -109,7 +139,8 @@ def load_runs(runs_dir: Path, arms: set[str] | None = None) -> list[Run]:
         if record["model_sha256"] != manifest["model_sha256"]:
             raise ValueError(f"{base}: eval/ holds the scores of another model than the run's model.pt")
         docs = pd.read_csv(docs_path, dtype={"slice": str, "doc_id": str}, keep_default_na=False)
-        runs.append(Run(arm, seed, docs, manifest, record, base))
+        runs.append(Run(arm, seed, docs, manifest, record, base, tag))
+    _warn_left_out(left_out)
     if not runs:
         raise ValueError(f"no runs (run_manifest.json) of {sorted(arms) if arms else 'any arm'} under {runs_dir}")
     return runs
@@ -120,8 +151,8 @@ def check_same_docs(runs: list[Run]) -> None:
     first = runs[0].docs[columns].reset_index(drop=True)
     for r in runs[1:]:
         if not r.docs[columns].reset_index(drop=True).equals(first):
-            raise ValueError(f"{r.arm}/{r.seed}: its documents (ids, bytes or tokens) differ from those of "
-                             f"{runs[0].arm}/{runs[0].seed}")
+            raise ValueError(f"{_name(r.arm, r.seed, r.replica)}: its documents (ids, bytes or tokens) differ from those "
+                             f"of {_name(runs[0].arm, runs[0].seed, runs[0].replica)}")
 
 
 def comparable(run: Run) -> dict:
@@ -133,7 +164,8 @@ def comparable(run: Run) -> dict:
 def _check_setup(expected: dict, run: Run, other: str) -> None:
     for key, value in comparable(run).items():
         if expected[key] != value:
-            raise ValueError(f"{run.arm}/{run.seed}: {key} is {value!r}, that of {other} is {expected[key]!r}; "
+            raise ValueError(f"{_name(run.arm, run.seed, run.replica)}: {key} is {value!r}, that of {other} is "
+                             f"{expected[key]!r}; "
                              f"these cannot be paired")
 
 
@@ -153,7 +185,7 @@ def _code_notes(runs: list[Run]) -> list[str]:
     """Runs whose code is not exactly what their commit says: warned about, not refused."""
     found: dict[str, list[str]] = {}
     for r in sorted(runs, key=lambda r: (r.arm, r.seed)):
-        name = f"{r.arm}/{r.seed}"
+        name = _name(r.arm, r.seed, r.replica)
         for key in sorted({m["key"] for m in r.manifest["resume_mismatches"]}):
             found.setdefault(f"resumed with another {key}", []).append(name)
         for when, git in (("trained", r.manifest["git"]), ("scored", r.eval_record["git"])):
@@ -168,8 +200,10 @@ def _code_notes(runs: list[Run]) -> list[str]:
 def setup_line(runs: list[Run], bootstrap: tuple[int, int] | None = None) -> str:
     """What the numbers were measured on; ``bootstrap`` is ``(resamples, seed)`` if they have intervals."""
     m, e = runs[0].manifest, runs[0].eval_record
-    seeds = "; ".join(f"{arm} seeds {', '.join(str(r.seed) for r in sorted(runs, key=lambda r: r.seed) if r.arm == arm)}"
-                      for arm in sorted({r.arm for r in runs}))
+    ordered = sorted(runs, key=lambda r: (r.seed, r.replica or ""))
+    seeds = "; ".join(
+        f"{arm} seeds " + ", ".join(f"{r.seed} [{r.replica}]" if r.replica else str(r.seed) for r in ordered
+                                    if r.arm == arm) for arm in sorted({r.arm for r in runs}))
     model = ", ".join(f"{k} {v}" for k, v in m["model"].items())
     docs = runs[0].docs
     commits = sorted({r.manifest["git"]["commit"][:10] for r in runs})
@@ -222,6 +256,7 @@ def seed_stats(vals):
 # ------------------------------------------------------------------------------------------------------- the rule
 def fix_delta(b0_runs: list[Run]) -> dict[str, float]:
     """δ of every slice and group from the baseline's seeds."""
+    b0_runs = primary(b0_runs)
     if len(arms := {r.arm for r in b0_runs}) != 1:
         raise ValueError(f"δ comes from the seeds of one arm, the baseline, not {sorted(arms)}")
     if len({r.seed for r in b0_runs}) != B0_SEEDS or len(b0_runs) != B0_SEEDS:
@@ -249,6 +284,7 @@ def _note(name: str, members: list[str]) -> str:
 def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n_boot: int = 10_000,
             seed: int = 0) -> pd.DataFrame:
     """One row per arm and slice or group. ``seeds`` is how many seeds the arm shares with the baseline."""
+    runs = primary(runs)
     by_arm: dict[str, dict[int, Run]] = {}
     for r in runs:
         by_arm.setdefault(r.arm, {})[r.seed] = r
@@ -291,6 +327,35 @@ def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n
                          "seeds": len(shared[a]), "verdict": verdict(delta_mean, low, high, delta[name]),
                          "delta_threshold": delta[name], "note": _note(name, members)})
     return pd.DataFrame(rows, columns=COLUMNS)
+
+
+# -------------------------------------------------------------------------------------------------- the repeat
+def repeat_diff(runs: list[Run], *, arm: str, seed: int) -> dict:
+    """bpb of the replica of (``arm``, ``seed``) minus that of the run, per slice and group: one measurement of the
+    run-to-run noise. Raises ``ValueError`` unless there is one run and one replica, trained and scored alike."""
+    found = [r for r in runs if (r.arm, r.seed) == (arm, seed)]
+    plain, again = ([r for r in found if not r.replica], [r for r in found if r.replica])
+    if len(plain) != 1:
+        raise ValueError(f"{arm}/{seed}: no run (without a replica tag) to compare the replica with")
+    if len(again) != 1:
+        raise ValueError(f"{arm}/{seed}: needs exactly one replica run, found {[r.replica for r in again]}")
+    run, rep = plain[0], again[0]
+    name, other = _name(arm, seed, rep.replica), _name(arm, seed, None)
+    _check_setup(comparable(run), rep, other)
+    for label, a, b in ([(k, run.manifest[k], rep.manifest[k]) for k in (*SAME_IN_ARM, *SAME_CODE)]
+                        + [("scoring git", run.eval_record["git"], rep.eval_record["git"])]):
+        if a != b:
+            raise ValueError(f"{name}: {label} is {b!r}, that of {other} is {a!r}; this is not a repeat")
+    check_same_docs([run, rep])
+    bpb = {}
+    for group, members, agg in slice_groups(run.docs["slice"]):
+        first, second = (group_value(r.docs, members, agg) for r in (run, rep))
+        bpb[group] = {"run": first, "replica": second, "difference": second - first}
+    return {"tag": "measured", "setup": setup_line([run, rep]), "arm": arm, "seed": seed, "replica": rep.replica,
+            "difference": "bpb of the replica minus bpb of the run",
+            "max_abs_difference": max(abs(row["difference"]) for row in bpb.values()),
+            "resumed": [_name(r.arm, r.seed, r.replica) for r in (run, rep) if r.manifest["args"]["resume"]],
+            "bpb": bpb}
 
 
 # ---------------------------------------------------------------------------------------------------- the smoke run
@@ -362,6 +427,18 @@ def smoke_verdict(metrics: list[dict], slices_step0: dict, slices_final: dict, v
 
 
 # ---------------------------------------------------------------------------------------------------------- CLI
+def _write_repeat_diff(a, out: Path | None) -> None:
+    record = repeat_diff(load_runs(a.runs_dir, {a.arm}, replicas=True), arm=a.arm, seed=a.seed)
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    print(record["setup"])
+    for name, row in record["bpb"].items():
+        print(f"{name}: run {row['run']:.4f}, replica {row['replica']:.4f}, difference {row['difference']:+.4f} bpb")
+    if record["resumed"]:
+        print(f"resumed during training, so not only run-to-run noise: {', '.join(record['resumed'])}")
+
+
 def _write_delta(a, out: Path) -> None:
     if out.exists():
         raise SystemExit(f"{out} exists: δ is written once, before any arm is read")
@@ -413,12 +490,23 @@ def main(argv=None) -> None:
     mode = p.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fix-delta", action="store_true", help="write δ from the baseline's seeds")
     mode.add_argument("--delta", help="delta.json: compare every arm with the baseline")
-    p.add_argument("--out", required=True, help="with --fix-delta: delta.json; else the .csv of the comparison")
+    mode.add_argument("--repeat-diff", action="store_true", help="bpb of a replica minus that of its run")
+    p.add_argument("--out", help="with --fix-delta: delta.json; with --delta: the .csv of the comparison; with "
+                                 "--repeat-diff: a .json, optional")
+    p.add_argument("--arm", help="with --repeat-diff: the arm of the run")
     p.add_argument("--n-boot", type=int, default=10_000, help=f"bootstrap resamples, at least {MIN_BOOT:,}")
-    p.add_argument("--seed", type=int, default=0, help="bootstrap seed")
+    p.add_argument("--seed", type=int, help="bootstrap seed (default 0); with --repeat-diff: the seed of the run")
     a = p.parse_args(argv)
     if a.n_boot < MIN_BOOT:
         p.error(f"--n-boot {a.n_boot}: at least {MIN_BOOT:,} resamples")
+    if a.repeat_diff:
+        if a.arm is None or a.seed is None:
+            p.error("--repeat-diff needs --arm and --seed")
+        _write_repeat_diff(a, None if a.out is None else Path(a.out))
+        return
+    if a.out is None:
+        p.error("--fix-delta and --delta need --out")
+    a.seed = a.seed or 0
     (_write_delta if a.fix_delta else _write_comparison)(a, Path(a.out))
 
 

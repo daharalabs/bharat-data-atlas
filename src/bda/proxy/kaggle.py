@@ -18,7 +18,9 @@ anything trains, every shard is read whole (``verify_shard``) and the shards are
 and no fewer. The list is the one committed in the repository (``experiments/<arm>/results/pools.json``) where there
 is one, so the dataset does not vouch for itself.
 
-**Jobs.** One run per job, under ``<work>/runs/<arm>/s<seed>``. A run is done only when it has both
+**Jobs.** One run per job, under ``<work>/runs/<arm>/s<seed>``. A job ``ARM:SEED:TAG`` is a replica: the same seed
+trained once more, to measure the run-to-run noise (``analyze --repeat-diff``). It is a job of its own, under
+``s<seed>-<TAG>``, and its manifest names the tag (``replica``). A run is done only when it has both
 ``run_manifest.json`` and the scores of that model (``eval/eval.json``); a done run is never run again. A run with a
 manifest and no scores is scored; one with checkpoints and no manifest goes on with ``--resume``; one that was killed
 before its first checkpoint starts again. Run folders under ``--input`` (earlier sessions' outputs, attached to the
@@ -33,6 +35,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import statistics
 import subprocess
@@ -87,6 +90,20 @@ class Job:
     mix: str  # path of its mix yaml
     seed: int
     tokens: int
+    replica: str | None = None  # tag of a same-seed repeat; None for a normal run
+
+    def __post_init__(self):
+        if self.replica is not None and not re.fullmatch(r"[A-Za-z0-9_-]+", self.replica):
+            raise ValueError(f"replica tag {self.replica!r}: letters, digits, '_' and '-' only (it names a folder)")
+
+    @property
+    def folder(self) -> str:
+        """Its run folder under ``runs/<arm>``."""
+        return f"s{self.seed}" + (f"-{self.replica}" if self.replica else "")
+
+
+def _label(arm: str, seed: int, replica: str | None) -> str:
+    return f"{arm} seed {seed}" + (f" [{replica}]" if replica else "")
 
 
 def estimate_hours(tokens: int, tok_s: float) -> float:
@@ -100,8 +117,8 @@ def plan_session(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: 
     hours = [0.0] * gpus
     for job in jobs:
         if (alone := estimate_hours(job.tokens, tok_s)) > max_hours + 1e-9:
-            raise ValueError(f"{job.arm} seed {job.seed} alone takes {alone:.2f} h at {tok_s:g} tok/s, over max_hours "
-                             f"{max_hours:g}")
+            raise ValueError(f"{_label(job.arm, job.seed, job.replica)} alone takes {alone:.2f} h at {tok_s:g} tok/s, "
+                             f"over max_hours {max_hours:g}")
         gpu = hours.index(min(hours))
         plan[gpu].append(job)
         hours[gpu] += estimate_hours(job.tokens, tok_s)
@@ -217,8 +234,8 @@ def _check_job(run_dir: Path, job: Job, tokenizer_sha256: str) -> None:
     """A finished run that would be skipped or scored must be the run the job asks for."""
     manifest = _read_json(run_dir / "run_manifest.json")
     step = manifest.get("step_tokens", train.STEP_TOKENS)
-    wanted = {"seed": job.seed, "total_tokens": job.tokens // step * step, "weights_sha256": file_sha256(job.mix),
-              "tokenizer_sha256": tokenizer_sha256}
+    wanted = {"seed": job.seed, "replica": job.replica, "total_tokens": job.tokens // step * step,
+              "weights_sha256": file_sha256(job.mix), "tokenizer_sha256": tokenizer_sha256}
     if differ := {key: (manifest.get(key), value) for key, value in wanted.items() if manifest.get(key) != value}:
         raise ValueError(f"{run_dir}: holds a finished run of another job (found, wanted): {differ}")
 
@@ -233,7 +250,7 @@ def _progress(run_dir: Path) -> tuple[int, int]:
 
 def _earlier_run(input_root: Path, job: Job) -> Path | None:
     """The furthest of the run folders of ``job`` under ``input_root``; None if none has got anywhere."""
-    found = sorted(path for path in Path(input_root).rglob(f"runs/{job.arm}/s{job.seed}") if path.is_dir())
+    found = sorted(path for path in Path(input_root).rglob(f"runs/{job.arm}/{job.folder}") if path.is_dir())
     found = [path for path in found if _progress(path) > (0, 0)]
     return max(found, key=_progress, default=None)
 
@@ -257,6 +274,8 @@ def _commands(job: Job, action: str, run_dir: Path, inputs: Inputs, device: str,
     fit = [sys.executable, "-m", "bda.proxy.train", "--mix", job.mix, "--shards", str(inputs.shards),
            "--eval-shards", str(inputs.shards), "--seed", str(job.seed), "--tokens", str(job.tokens),
            "--device", device, "--out", str(run_dir), "--tokenizer", str(inputs.tokenizer)]
+    if job.replica:
+        fit += ["--replica", job.replica]
     for name, value in model_args.items():
         fit += [f"--{name.replace('_', '-')}", str(value)]
     if action == "resume":
@@ -277,10 +296,14 @@ def _gpu_env(gpu: int) -> dict:
     return {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu)}
 
 
+def _name(entry: dict) -> str:
+    return _label(entry["arm"], entry["seed"], entry["replica"])
+
+
 def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: float, device: str, model_args: dict,
            tokenizer_sha256: str, dry_run: bool) -> dict:
     """What has to be done for ``job``, after copying its earlier run, if there is one, into ``work``."""
-    run_dir = work / "runs" / job.arm / f"s{job.seed}"
+    run_dir = work / "runs" / job.arm / job.folder
     found, source = run_dir, None
     if job_state(run_dir) == "train" and (earlier := _earlier_run(input_root, job)):
         found = source = earlier
@@ -296,7 +319,7 @@ def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: flo
     return {**asdict(job), "action": "skip" if action == "done" else action,
             "status": "skipped" if action == "done" else "planned", "gpu": None, "hours_estimated": round(hours, 3),
             "hours": None, "out": str(run_dir), "from": None if source is None else str(source),
-            "log": str(work / "logs" / f"{job.arm}-s{job.seed}.log"),
+            "log": str(work / "logs" / f"{job.arm}-{job.folder}.log"),
             "commands": [] if action == "done" else _commands(job, action, run_dir, inputs, device, model_args)}
 
 
@@ -314,6 +337,9 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
     if gpus is None:
         gpus = (torch.cuda.device_count() if device == "cuda" else 0) or GPUS
     inputs = load_inputs(input_root, pools=pools, tokenizer=tokenizer)
+    if twice := sorted({_label(j.arm, j.seed, j.replica) for j in jobs
+                        if sum((o.arm, o.folder) == (j.arm, j.folder) for o in jobs) > 1}):
+        raise ValueError(f"jobs listed twice, which would write one folder: {twice} (a repeat needs a tag)")
     checked = verify_inputs(inputs, sorted({job.mix for job in jobs}))
     entries = [_entry(job, work, input_root, inputs, tok_s=tok_s, device=device, model_args=model_args,
                       tokenizer_sha256=checked["tokenizer_sha256"], dry_run=dry_run) for job in jobs]
@@ -345,7 +371,7 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
         run = running.pop(gpu)
         entry = run["entry"]
         entry.update(status=status, hours=round((_now() - run["start"]) / 3600, 3))
-        print(f"[GPU {gpu}] {entry['arm']} seed {entry['seed']}: {status} after {entry['hours']} h\n"
+        print(f"[GPU {gpu}] {_name(entry)}: {status} after {entry['hours']} h\n"
               f"{_tail(Path(entry['log']), 5 if status == 'done' else 30)}", flush=True)
         save()
 
@@ -357,7 +383,7 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
                     entry = queue.pop(0)
                     if elapsed_h() + entry["hours_estimated"] > max_hours:
                         entry["status"] = "deferred"
-                        print(f"{entry['arm']} seed {entry['seed']}: deferred, {entry['hours_estimated']} h do not fit "
+                        print(f"{_name(entry)}: deferred, {entry['hours_estimated']} h do not fit "
                               f"in the {max_hours - elapsed_h():.2f} h left", flush=True)
                         save()
                         continue
@@ -365,7 +391,7 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
                     Path(entry["log"]).parent.mkdir(parents=True, exist_ok=True)
                     entry.update(status="running", gpu=gpu)
                     running[gpu] = {"entry": entry, "commands": list(entry["commands"]), "start": _now()}
-                    print(f"[GPU {gpu}] {entry['arm']} seed {entry['seed']}: {entry['action']}", flush=True)
+                    print(f"[GPU {gpu}] {_name(entry)}: {entry['action']}", flush=True)
                     launch(gpu, running[gpu])
                     save()
             for gpu, run in list(running.items()):
@@ -723,7 +749,8 @@ def parse_args(argv=None):
     what.add_argument("--probe-worker", help="one GPU of the probe (started by --probe)")
     what.add_argument("--stage-dataset", help="folder to copy the private dataset's files into")
     p.add_argument("--dry-run", action="store_true", help="check the inputs and print the sessions; writes nothing")
-    p.add_argument("--jobs", help="ARM:SEED,... ; the mix is <experiments>/<ARM>/mix.yaml")
+    p.add_argument("--jobs", help="ARM:SEED[:TAG],... ; the mix is <experiments>/<ARM>/mix.yaml; TAG marks a "
+                                  "replica (the same seed again)")
     p.add_argument("--tokens", type=int, default=TOKENS, help="training tokens of each job")
     p.add_argument("--tok-s", type=float, help="training tokens a second of one GPU, from the probe")
     p.add_argument("--max-hours", type=float, help="hours of this session")
@@ -757,11 +784,12 @@ def _print_plan(report: dict, pools: Path) -> None:
     checked = report["checked"]
     print(f"verified {checked['train_shards']} train and {checked['eval_shards']} eval shards against "
           f"{_shown(str(pools.absolute()))}; tokenizer sha256 {checked['tokenizer_sha256']}")
-    entries = {(e["arm"], e["seed"]): e for e in report["jobs"]}
+    actions = {_name(e): e["action"] for e in report["jobs"]}
     for entry in report["jobs"]:
         if entry["action"] == "skip":
-            print(f"skip {entry['arm']} seed {entry['seed']}: done")
-    pending = [Job(e["arm"], e["mix"], e["seed"], e["tokens"]) for e in report["jobs"] if e["action"] != "skip"]
+            print(f"skip {_name(entry)}: done")
+    pending = [Job(e["arm"], e["mix"], e["seed"], e["tokens"], e["replica"])
+               for e in report["jobs"] if e["action"] != "skip"]
     # planned on full runs: an upper bound for a run that only has to be resumed or scored
     sessions = split_sessions(pending, gpus=report["gpus"], tok_s=report["tok_s"], max_hours=report["max_hours"])
     for number, plan in enumerate(sessions, start=1):
@@ -769,7 +797,8 @@ def _print_plan(report: dict, pools: Path) -> None:
               f"{report['max_hours']:g} h):")
         for gpu, queue in enumerate(plan):
             hours = sum(estimate_hours(job.tokens, report["tok_s"]) for job in queue)
-            listed = ", ".join(f"{job.arm} seed {job.seed} ({entries[job.arm, job.seed]['action']})" for job in queue)
+            names = (_label(job.arm, job.seed, job.replica) for job in queue)
+            listed = ", ".join(f"{name} ({actions[name]})" for name in names)
             print(f"  GPU {gpu}: {listed or 'idle'}: {hours:.2f} h [estimate]")
     for entry in report["jobs"]:
         for command in entry["commands"]:
@@ -783,11 +812,16 @@ def main(argv: list[str] | None = None) -> int:
     experiments = Path(a.experiments)
     jobs = []
     for item in (a.jobs or "").split(",") if a.jobs else []:
-        arm, seed = item.split(":")
-        mix = str(experiments / arm / "mix.yaml")
-        if load_mix(mix).name != arm:
-            raise SystemExit(f"{mix}: names {load_mix(mix).name!r}, not {arm!r}")
-        jobs.append(Job(arm, mix, int(seed), a.tokens))
+        try:
+            arm, seed, *tag = item.split(":")
+            if len(tag) > 1:
+                raise ValueError("more than ARM:SEED:TAG")
+            job = Job(arm, str(experiments / arm / "mix.yaml"), int(seed), a.tokens, *tag)
+        except ValueError as error:
+            raise SystemExit(f"--jobs {item!r}: not ARM:SEED or ARM:SEED:TAG ({error})") from None
+        if load_mix(job.mix).name != arm:
+            raise SystemExit(f"{job.mix}: names {load_mix(job.mix).name!r}, not {arm!r}")
+        jobs.append(job)
     pools = Path(a.pools) if a.pools else None
     if pools is None:
         committed = experiments / (jobs[0].arm if jobs else "B0") / "results" / "pools.json"
@@ -812,9 +846,9 @@ def main(argv: list[str] | None = None) -> int:
         _print_plan(report, pools or load_inputs(a.input, tokenizer=tokenizer).pools)
         return 0
     for entry in report["jobs"]:
-        print(f"{entry['arm']} seed {entry['seed']}: {entry['action']} -> {entry['status']}")
+        print(f"{_name(entry)}: {entry['action']} -> {entry['status']}")
     line = "SESSION OK" if report["ok"] else "SESSION FAILED"
-    if left := [f"{e['arm']} seed {e['seed']}" for e in report["jobs"] if e["status"] == "deferred"]:
+    if left := [_name(e) for e in report["jobs"] if e["status"] == "deferred"]:
         line += f", {len(left)} JOB(S) DEFERRED ({', '.join(left)})" + (": run another session" if report["ok"] else "")
     print(f"{line} after {report['elapsed_h']} h", flush=True)
     return 0 if report["ok"] else 1

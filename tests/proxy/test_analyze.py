@@ -1,5 +1,6 @@
 """The δ rule, the paired bootstrap, what may be paired, and the fix-delta and compare CLI."""
 import json
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -31,6 +32,7 @@ def make_run(arm, seed, shift=0.0, noise=0.0, *, manifest=None, record=None):
             "step_tokens": 10, "steps": 10, "schedule": {"warmup_steps": 1, "decay_start": 8}, "torch": "2.16.0",
             "weights_sha256": f"mix-{arm}", "train_shard_set_sha256": f"shards-{arm}",
             "optim_config": {"muon_lr": 0.006}, "grad_clip": 1.0, "resume_mismatches": [],
+            "code_files_sha256": {"train.py": "h" * 64}, "args": {"resume": False},
             "git": {"commit": "c" * 40, "dirty": False}} | (manifest or {})
     ev = {"device": "cuda", "device_name": "Tesla T4", "precision": "fp16", "window": 1024, "stride": 512,
           "eval_shard_set_sha256": "e" * 64, "tokenizer_sha256": full["tokenizer_sha256"],
@@ -207,7 +209,7 @@ def test_the_setup_line_names_changed_and_uncommitted_code():
 
 # --------------------------------------------------------------------------------------------------- runs on disk, CLI
 def save_run(root, run):
-    base = root / run.arm / f"s{run.seed}"
+    base = root / run.arm / (f"s{run.seed}" + (f"-{run.replica}" if run.replica else ""))
     (base / "eval").mkdir(parents=True)
     (base / "run_manifest.json").write_text(json.dumps(run.manifest | {"model_sha256": "m"}))
     (base / "eval" / "eval.json").write_text(json.dumps(run.eval_record | {"model_sha256": "m"}))
@@ -290,3 +292,140 @@ def test_cli_refuses_a_delta_of_another_setup(tmp_path):
         save_run(other, run)
     with pytest.raises(ValueError, match="platform"):
         analyze.main(["--runs-dir", str(other), "--delta", str(out), "--out", str(tmp_path / "c.csv")])
+
+
+# ------------------------------------------------------------------------------------------------- same-seed repeats
+def replica(seed=3, **changes):
+    """A repeat of B0's seed ``seed``: its manifest names the replica ``rep``."""
+    run = make_run("B0", seed, **{"shift": 0.5} | changes)
+    run.manifest["replica"] = run.replica = "rep"
+    return run
+
+
+def test_fix_delta_leaves_replicas_out():
+    with pytest.warns(RuntimeWarning, match="replica.*B0/3 \\[rep\\]"):
+        assert analyze.fix_delta([*b0(noise=0.01), replica()]) == analyze.fix_delta(b0(noise=0.01))
+
+
+def test_fix_delta_still_needs_three_seeds_beside_a_replica():
+    with pytest.raises(ValueError, match="3 seeds"):
+        analyze.fix_delta([*b0(seeds=(1, 2)), replica(seed=2)])
+
+
+def test_compare_leaves_replicas_out():
+    runs = b0(noise=0.01) + [make_run("X", s, noise=0.01) for s in (1, 2, 3)]
+    with pytest.warns(RuntimeWarning, match="replica"):
+        table = analyze.compare([*runs, replica()], delta=DELTA, n_boot=100)
+    pd.testing.assert_frame_equal(table, analyze.compare(runs, delta=DELTA, n_boot=100))
+
+
+def test_load_runs_leaves_replicas_out_unless_asked(tmp_path):
+    for run in [*b0(), replica()]:
+        base = save_run(tmp_path, run)
+    with pytest.warns(RuntimeWarning, match="replica"):
+        assert [(r.seed, r.replica) for r in analyze.load_runs(tmp_path)] == [(1, None), (2, None), (3, None)]
+    assert [(r.seed, r.replica) for r in analyze.load_runs(tmp_path, replicas=True)] == [
+        (1, None), (2, None), (3, None), (3, "rep")]
+    save_run(tmp_path / "again", replica())
+    with pytest.raises(ValueError, match="two runs.*rep"):
+        analyze.load_runs(tmp_path, replicas=True)
+    (base / "eval" / "docs.csv.gz").unlink()  # a repeat that never got scored does not hold δ up
+    shutil.rmtree(tmp_path / "again")
+    with pytest.warns(RuntimeWarning, match="replica"):
+        assert len(analyze.load_runs(tmp_path)) == 3
+
+
+def hand_run(bits, *, tag=None, seed=1236, manifest=None, record=None):
+    """en_global: two documents of 100 and 300 bytes; indic.hi: one of 100 bytes; ``bits`` of the three."""
+    docs = pd.DataFrame({"slice": ["en_global", "en_global", "indic.hi"], "doc_id": ["a", "b", "c"], "bits": bits,
+                         "bytes": [100, 300, 100], "tokens": [10, 30, 10]})
+    template = make_run("B0", seed, manifest=manifest, record=record)
+    template.manifest["replica"] = tag
+    return analyze.Run("B0", seed, docs, template.manifest, template.eval_record, None, tag)
+
+
+RUN_BITS, REP_BITS = [100.0, 300.0, 200.0], [102.0, 306.0, 195.0]
+EXPECTED = {"en_global": (1.0, 1.02, 0.02), "indic.hi": (2.0, 1.95, -0.05), "indic_mean": (2.0, 1.95, -0.05),
+            "pooled": (1.2, 1.206, 0.006)}
+
+
+def check_expected(bpb):
+    assert set(bpb) == set(EXPECTED)
+    for name, (run, rep, difference) in EXPECTED.items():
+        assert bpb[name] == pytest.approx({"run": run, "replica": rep, "difference": difference}, abs=1e-12), name
+
+
+def test_repeat_diff_is_replica_minus_run_per_slice_and_pooled():
+    others = [hand_run(RUN_BITS, seed=1234)]
+    record = analyze.repeat_diff([*others, hand_run(REP_BITS, tag="rep"), hand_run(RUN_BITS)], arm="B0", seed=1236)
+    assert (record["tag"], record["arm"], record["seed"], record["replica"]) == ("measured", "B0", 1236, "rep")
+    check_expected(record["bpb"])
+    assert record["setup"].startswith("measured: ") and "Tesla T4" in record["setup"]
+    assert record["max_abs_difference"] == pytest.approx(0.05) and record["resumed"] == []
+
+
+def test_repeat_diff_says_when_a_side_was_resumed():
+    record = analyze.repeat_diff([hand_run(RUN_BITS), hand_run(REP_BITS, tag="rep", manifest={"args": {"resume": True}})],
+                                 arm="B0", seed=1236)
+    assert record["resumed"] == ["B0/1236 [rep]"]
+
+
+@pytest.mark.parametrize("changes", [
+    {"manifest": {"device_name": "Tesla P100"}}, {"manifest": {"precision": "bf16"}},
+    {"manifest": {"platform": "mac-mps"}}, {"manifest": {"torch": "2.17.0"}},
+    {"manifest": {"code_files_sha256": {"train.py": "i" * 64}}},
+    {"manifest": {"git": {"commit": "d" * 40, "dirty": False}}},
+    {"record": {"git": {"commit": "d" * 40, "dirty": False}}},
+    {"record": {"eval_shard_set_sha256": "f" * 64}}, {"record": {"precision": "fp32"}},
+    {"manifest": {"train_shard_set_sha256": "other"}}, {"manifest": {"weights_sha256": "other"}},
+], ids=lambda c: next(iter(next(iter(c.values())))) + " of the " + next(iter(c)))
+def test_repeat_diff_refuses_another_setup(changes):
+    with pytest.raises(ValueError, match="B0/1236 \\[rep\\]"):
+        analyze.repeat_diff([hand_run(RUN_BITS), hand_run(REP_BITS, tag="rep", **changes)], arm="B0", seed=1236)
+
+
+def test_repeat_diff_refuses_other_documents_or_a_missing_side():
+    short = hand_run(REP_BITS, tag="rep")
+    short.docs = short.docs.iloc[:2]
+    with pytest.raises(ValueError, match="documents"):
+        analyze.repeat_diff([hand_run(RUN_BITS), short], arm="B0", seed=1236)
+    with pytest.raises(ValueError, match="replica"):
+        analyze.repeat_diff([hand_run(RUN_BITS)], arm="B0", seed=1236)
+    with pytest.raises(ValueError, match="no run"):
+        analyze.repeat_diff([hand_run(REP_BITS, tag="rep")], arm="B0", seed=1236)
+    two = [hand_run(RUN_BITS), hand_run(REP_BITS, tag="rep"), hand_run(REP_BITS, tag="rep2")]
+    with pytest.raises(ValueError, match="rep2"):
+        analyze.repeat_diff(two, arm="B0", seed=1236)
+
+
+def test_cli_repeat_diff(tmp_path, capsys):
+    runs, out = tmp_path / "runs", tmp_path / "results" / "repeat_diff.json"
+    save_run(runs, hand_run(RUN_BITS))
+    save_run(runs, hand_run(REP_BITS, tag="rep"))
+    analyze.main(["--repeat-diff", "--runs-dir", str(runs), "--arm", "B0", "--seed", "1236", "--out", str(out)])
+    written = json.loads(out.read_text())
+    assert written["tag"] == "measured"
+    check_expected(written["bpb"])
+    printed = capsys.readouterr().out
+    assert "measured: " in printed and "pooled" in printed and "+0.0060" in printed
+    analyze.main(["--repeat-diff", "--runs-dir", str(runs), "--arm", "B0", "--seed", "1236"])  # --out is optional
+    assert "-0.0500" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("argv", "says"), [
+    (["--repeat-diff", "--arm", "B0"], "--seed"), (["--repeat-diff", "--seed", "1236"], "--arm"),
+    (["--fix-delta"], "--out"),
+])
+def test_cli_asks_for_what_a_mode_needs(tmp_path, capsys, argv, says):
+    with pytest.raises(SystemExit):
+        analyze.main(["--runs-dir", str(tmp_path), *argv])
+    assert says in capsys.readouterr().err
+
+
+def test_repeat_diff_setup_line_tells_the_two_runs_apart():
+    dirty = {"git": {"commit": "c" * 40, "dirty": True}}
+    with pytest.warns(RuntimeWarning, match="uncommitted"):
+        record = analyze.repeat_diff([hand_run(RUN_BITS, manifest=dirty),
+                                      hand_run(REP_BITS, tag="rep", manifest=dirty)], arm="B0", seed=1236)
+    assert "B0 seeds 1236, 1236 [rep]" in record["setup"]
+    assert "uncommitted changes when trained: B0/1236, B0/1236 [rep]" in record["setup"]

@@ -20,6 +20,27 @@ def test_check_study_passes_uniform():
     assert check_study.check_study(runs) == []
 
 
+def seeds_and_repeat(**changes):
+    return [manifest(seed=s) for s in (1234, 1235, 1236)] + [manifest(seed=1236, replica="rep", **changes)]
+
+
+def test_check_study_allows_a_replica():
+    assert check_study.check_study(seeds_and_repeat()) == []
+
+
+@pytest.mark.parametrize(("key", "value"), [("grad_clip", 0.5), ("train_shard_set_sha256", "d" * 64)])
+def test_check_study_checks_a_replica_against_its_twin_only(key, value):
+    [error] = check_study.check_study(seeds_and_repeat(**{key: value}))
+    assert error.startswith("replica of B0 seed 1236 mixes ") and "B0 seed 1236 [rep]" in error
+    # without its twin there is nothing to hold it to, and it says nothing about the arm
+    assert check_study.check_study([manifest(), manifest(seed=1236, replica="rep", **{key: value})]) == []
+
+
+def test_check_study_still_holds_a_replica_to_the_study():
+    [error] = check_study.check_study(seeds_and_repeat(device_name="Tesla P100"))
+    assert error.startswith("study mixes device_name")
+
+
 def test_check_study_flags_mixed_platform():
     errors = check_study.check_study([manifest(), manifest(seed=1235, platform="mac-mps")])
     assert len(errors) == 1
