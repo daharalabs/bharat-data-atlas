@@ -32,4 +32,4 @@ AdamW on torch 2.15.0, so the two rates are not like for like.
 
 Optimizer share of the step time: 3.4%. Peak MPS driver memory sampled: 10.0 GiB. The rate by 100 steps was 8,348 in the first 100 steps and between 8,223 and 8,559 in the later blocks of 100 (the last block has 10 steps). Waiting for batches cost under 0.2% of the time.
 
-The real step is 95% of the bench (the real step on mains power, the bench on battery), not the 69% estimated. At this rate 100M tokens would take 3.3 h on this Mac (`estimate`). **It says nothing about a T4**, which is timed by the E0 probe (`experiments/B0/BATCH_REQUEST.md`, batch 1).
+The real step is 95% of the bench (the real step on mains power, the bench on battery), not the 69% estimated. At this rate 100M tokens would take 3.3 h on this Mac (`estimate`). **It says nothing about a T4**; the E0 probe later measured 13,883 and 12,985 tok/s on the two T4s (`measured`, 300 real steps, fp16, torch 2.11.0+cu130, 2026-12-24, `calibration.json`).

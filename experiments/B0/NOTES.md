@@ -181,6 +181,8 @@ Bits per byte, lower is better. **SD** is the sample SD over the three seeds, **
 
 δ is at the floor on 11 of the 18 slices and on `pooled`. It is above it on `india_knowledge`, `indic.gu`, `indic.kn`, `indic.or`, `indic.pa`, `indic.te`, `indic.ur` and `indic_mean`; the widest is `indic.ur` (0.0420), then `indic.or` (0.0128).
 
+`indic.ur`'s width comes mostly from seed 1234 (1.1857 against 1.1462 and 1.1536); δ stays as the frozen rule gives it.
+
 ### Same-seed repeat
 
 One pair, seed 1236 (both runs in session B, one a GPU). The replica ended +0.0002 bpb from the run pooled and +0.0003 in `indic_mean`. One slice of 18 differs by more than 0.005: `agentic_json`, +0.0100. The next largest are `indic.ur` +0.0044, `indic.kn` +0.0041 and `indic.gu` −0.0038.
@@ -189,7 +191,7 @@ The Mac pair of the [smoke run](#mac-smoke-run-task-11) ended 0.019 bpb apart po
 
 What it says about δ:
 
-- Pooled, `indic_mean` and the two widest slices (`indic.ur`, `indic.or`): the repeat difference is well under the seed SD, so the spread there is mostly between seeds, not run to run.
+- Pooled, `indic_mean` and the two widest slices (`indic.ur`, `indic.or`): the repeat difference is well under the seed SD, so this one pair gives no sign that run-to-run noise is most of the spread there.
 - Not on every slice: on 7 of 18 the repeat difference is as large as the seed SD or larger (`agentic_json`, `code`, `math`, `en_global`, `indic.kn`, `indic.gu`, `indic.ml`).
 - On `agentic_json` this one repeat (0.0100) is twice δ (0.0050). A difference of δ on that slice can come from running the same seed again, so read its verdicts with care.
 
