@@ -1,8 +1,8 @@
-# Batch request: the first Kaggle sessions (prepared, not run)
+# Batch request: the first Kaggle sessions (approved and run, 24 December 2026)
 
-Nothing below has run. No dataset has been uploaded and no kernel pushed. **Each batch needs the owner's written yes**, and is logged in [../BUDGET.md](../BUDGET.md) before it is launched. Cost in money: $0 (Kaggle's free T4 × 2).
+All three batches ran on 24 December 2026, each with the owner's written yes ([../BUDGET.md](../BUDGET.md)); results are in [NOTES.md](NOTES.md#b0-on-kaggle-t4-measured) and `../E0/calibration.json`. **The text below is the request as written before the runs**: its "not run" and "untested" statements, its estimates and its unticked boxes are of that time. Any new batch needs its own yes. Cost in money: $0 (Kaggle's free T4 × 2).
 
-Every number is tagged `measured`, `published` or `estimate`. All hour figures are `estimate`: no T4 has been timed. The Mac has (Task 11, last table), and a Mac (MPS) rate is not a T4 rate.
+Every number is tagged `measured`, `published` or `estimate`. All hour figures below are `estimate`s made before any T4 was timed. The Mac has (Task 11, last table), and a Mac (MPS) rate is not a T4 rate.
 
 ## The batches
 

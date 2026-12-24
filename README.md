@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (E4b decided), M3: E5 first pass done, M4: pipeline ready on the Mac; first Kaggle batch awaiting approval.
+Status: M0–M2 done (E4b decided), M3: E5 first pass done, M4: B0 baseline run on Kaggle T4 (three seeds) and δ fixed; no arm compared yet.
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -138,7 +138,7 @@ an untrained model, and a run resumed from step 500 stayed within 0.001 of its c
 
 Real training steps on the Mac (M6, MPS) run at 8,407 tok/s with a 64K vocabulary (mains power). The earlier bench (random tokens, no loader
 or Muon, on battery) gave 8,841 tok/s at 64K and 6,145 at 131K. MPS runs do not repeat exactly: two runs of one seed
-at 10M tokens ended 0.019 bits per byte apart pooled, and up to 0.23 on one slice (one pair). No Kaggle T4 has been timed.
+at 10M tokens ended 0.019 bits per byte apart pooled, and up to 0.23 on one slice (one pair). On a Kaggle T4 × 2, three seeds of B0 at 100M tokens scored 0.9275 ± 0.0018 bits per byte pooled and 0.8232 ± 0.0026 in `indic_mean` (mean ± sample SD); one same-seed repeat ended 0.0002 apart pooled and 0.010 on one slice, `agentic_json` (measured: 58.5M proxy, 64K vocabulary, fp16, 2026-12-24).
 [B0 notes](experiments/B0/NOTES.md) · [E0 notes](experiments/E0/NOTES.md)
 
 ## The four questions
@@ -148,7 +148,7 @@ languages, and India-first.
 
 | Question | Where it is answered | Status |
 |---|---|---|
-| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value ([B0 baseline](experiments/B0/NOTES.md)); [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas measured (138 of 141 pairs); B0 pools built, no full run yet; the rest planned |
+| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value ([B0 baseline](experiments/B0/NOTES.md)); [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas measured (138 of 141 pairs); B0 baseline run (three seeds) and δ fixed; the rest planned |
 | 2. Cleaning | [E1](experiments/E1/NOTES.md) duplicates and PII; [E5](experiments/E5/NOTES.md) filter bias; [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8) cleaning choices | Audits and filter bias measured; the rest planned |
 | 3. Testing | [E1](experiments/E1/NOTES.md) benchmark overlap; [E8](https://github.com/daharalabs/bharat-data-atlas/issues/9) India Perspective Index; E12 capability scorecard ([spec](docs/specs/2026-12-22-bharat-data-atlas-design.md)) | Overlap measured; the rest planned |
 | 4. Fertility per language and domain, and vocabulary size | [E2](experiments/E2/NOTES.md), [E3](experiments/E3/NOTES.md), [E4](experiments/E4/NOTES.md), [E4b](experiments/E4b/NOTES.md) (targets per language and domain) | Fertility measured; vocabulary size still a judgement (finding 3) |
@@ -174,15 +174,13 @@ The proxy ablations and the recipe are still to come. The method rules:
 
 ## What's next
 
-**The first Kaggle sessions are prepared and not run.** Each of the three batches needs its own approval
-([batch request](experiments/B0/BATCH_REQUEST.md), [budget log](experiments/BUDGET.md),
-[M4 setup](https://github.com/daharalabs/bharat-data-atlas/issues/36)):
+**The first three Kaggle batches ran on 24 December 2026**, each with the owner's approval ([batch request](experiments/B0/BATCH_REQUEST.md), [budget log](experiments/BUDGET.md), [M4 setup](https://github.com/daharalabs/bharat-data-atlas/issues/36)). Results: [B0 on Kaggle T4](experiments/B0/NOTES.md#b0-on-kaggle-t4-measured).
 
-| Batch | What | Ceiling |
-|---|---|---|
-| 0 | upload the private dataset of shards | no GPU hours |
-| 1 | E0 probe on a T4 × 2 | 1.0 session-hours |
-| 2 | B0 × 3 seeds, sized from batch 1 | 6.0 session-hours |
+| Batch | What | Ceiling | Used |
+|---|---|---|---|
+| 0 | upload the private dataset of shards | no GPU hours | no GPU hours |
+| 1 | E0 probe on a T4 × 2 | 1.0 session-hours | 0.29 |
+| 2 | B0 × 3 seeds and one same-seed repeat | 6.0 session-hours | 4.60 |
 
 The rest of Tier 1 of the [design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md), in brief. All of these are
 planned.
