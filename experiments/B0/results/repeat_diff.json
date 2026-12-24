@@ -1,0 +1,112 @@
+{
+ "tag": "measured",
+ "setup": "measured: proxy LM (vocab_size 65536, n_layer 8, d_model 512, n_head 8, ffn_hidden 1344, rope_theta 10000.0, norm_eps 1e-05, init_std 0.02; 58,466,816 parameters); 99,991,552 tokens (6,103 steps of 16,384); B0 seeds 1236, 1236 [rep]; WSD warmup 305 steps, decay from step 5188; Tesla T4 (kaggle-t4), fp16, torch 2.11.0+cu130; scored on Tesla T4 in fp16: 9,000 documents, 7,476,310 tokens, windows of 1024, stride 512; eval shard set sha256 82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; code fe48b5524c; 2026-12-24",
+ "arm": "B0",
+ "seed": 1236,
+ "replica": "rep",
+ "difference": "bpb of the replica minus bpb of the run",
+ "max_abs_difference": 0.010035825512470398,
+ "resumed": [],
+ "bpb": {
+  "agentic_json": {
+   "run": 1.4194356830308943,
+   "replica": 1.4294715085433647,
+   "difference": 0.010035825512470398
+  },
+  "code": {
+   "run": 0.9812814224114135,
+   "replica": 0.9789449162992201,
+   "difference": -0.0023365061121933817
+  },
+  "en_global": {
+   "run": 1.5116049411056025,
+   "replica": 1.5123338913898576,
+   "difference": 0.0007289502842551254
+  },
+  "en_indian": {
+   "run": 1.4471950918341028,
+   "replica": 1.44705816722182,
+   "difference": -0.00013692461228287378
+  },
+  "india_knowledge": {
+   "run": 1.5582495315614349,
+   "replica": 1.5565867516257417,
+   "difference": -0.0016627799356931927
+  },
+  "indic.as": {
+   "run": 0.8699138001224928,
+   "replica": 0.8704907913462713,
+   "difference": 0.0005769912237785224
+  },
+  "indic.bn": {
+   "run": 0.7662894305163505,
+   "replica": 0.7654370253728245,
+   "difference": -0.0008524051435259139
+  },
+  "indic.gu": {
+   "run": 0.8691929798196845,
+   "replica": 0.8653797935620958,
+   "difference": -0.003813186257588641
+  },
+  "indic.hi": {
+   "run": 0.753327377101969,
+   "replica": 0.7537149043451551,
+   "difference": 0.0003875272431861365
+  },
+  "indic.kn": {
+   "run": 0.7889257001798149,
+   "replica": 0.7930739522570752,
+   "difference": 0.004148252077260328
+  },
+  "indic.ml": {
+   "run": 0.7326341093409032,
+   "replica": 0.7319058907812641,
+   "difference": -0.0007282185596391155
+  },
+  "indic.mr": {
+   "run": 0.762387426524438,
+   "replica": 0.7625529417216004,
+   "difference": 0.00016551519716234697
+  },
+  "indic.or": {
+   "run": 0.7986602255053032,
+   "replica": 0.7976633135865023,
+   "difference": -0.0009969119188009135
+  },
+  "indic.pa": {
+   "run": 0.8532380921253677,
+   "replica": 0.8516508126401788,
+   "difference": -0.001587279485188886
+  },
+  "indic.ta": {
+   "run": 0.6714103372721026,
+   "replica": 0.6719632215282723,
+   "difference": 0.0005528842561696168
+  },
+  "indic.te": {
+   "run": 0.8573621456758264,
+   "replica": 0.8588719353380468,
+   "difference": 0.0015097896622204843
+  },
+  "indic.ur": {
+   "run": 1.1536131017007991,
+   "replica": 1.158037489943952,
+   "difference": 0.0044243882431529435
+  },
+  "math": {
+   "run": 1.3193082276340673,
+   "replica": 1.3216100271930145,
+   "difference": 0.0023017995589471596
+  },
+  "indic_mean": {
+   "run": 0.823079560490421,
+   "replica": 0.8233951727019365,
+   "difference": 0.00031561221151554797
+  },
+  "pooled": {
+   "run": 0.9272774469939533,
+   "replica": 0.9274781801477471,
+   "difference": 0.000200733153793764
+  }
+ }
+}

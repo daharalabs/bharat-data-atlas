@@ -1,7 +1,8 @@
 # B0: the English-first baseline of E6
 
 [Pools and held-out slices](#pools-and-held-out-slices) · [Mac smoke run](#mac-smoke-run-task-11) ·
-[Batch request](BATCH_REQUEST.md) (Kaggle, prepared and not run) · [Budget log](../BUDGET.md)
+[B0 on Kaggle T4](#b0-on-kaggle-t4-measured) ·
+[Batch request](BATCH_REQUEST.md) (Kaggle, the three batches as approved) · [Budget log](../BUDGET.md)
 
 ## Pools and held-out slices
 
@@ -143,6 +144,57 @@ The 0.001 limit: over their first 10 steps, runs from a fresh start differed by 
 
 That the check can fail was tried once, by hand, on the first attempt's step-500 checkpoint with Muon's momentum buffers set to zero: an identical loss at step 501, then a difference of 2.6e-2 at step 502 and up to 0.30 by step 508.
 
-Reproducibility: on MPS, two runs of the same command (seed and shards the same, identical batches at all 610 steps) do not give identical results. Measured on two pairs, once each, at 10M tokens. Per-step loss, the first attempt's two uninterrupted runs (both at `ab142e3`): 0.019 nat apart on average in steps 1–300 and 0.035 in steps 301–610, up to 0.66 at one step, 0.033 in the mean of the last 100 steps and 0.015 at the last step. The second of those runs was not scored, so bpb comes from another pair, the first attempt's control and the scripted run's (commits `ab142e3` and `379ebce` differ in `src/` only in `analyze.py` and `smoke.py`): they end 0.019 bpb apart pooled, 0.021 in `indic_mean`, a median 0.014 a slice and at most 0.23 (`indic.kn`), with 14 of 18 slices further apart than δ's floor of 0.005, while the untrained models score the same (measured). So re-running the smoke should not reproduce its digits. Checks 1–3 passed in both runs, but the fall of `indic.kn` in check 3 was 0.299 bpb in one and 0.070 in the other, so that margin is not large against the noise. T4/CUDA has not been tested. δ, the spread of B0's three seeds, includes whatever run-to-run noise the platform has along with the seed's; giving an arm and B0 the same seed does not cancel it, and compared runs must be on one platform.
+Reproducibility: on MPS, two runs of the same command (seed and shards the same, identical batches at all 610 steps) do not give identical results. Measured on two pairs, once each, at 10M tokens. Per-step loss, the first attempt's two uninterrupted runs (both at `ab142e3`): 0.019 nat apart on average in steps 1–300 and 0.035 in steps 301–610, up to 0.66 at one step, 0.033 in the mean of the last 100 steps and 0.015 at the last step. The second of those runs was not scored, so bpb comes from another pair, the first attempt's control and the scripted run's (commits `ab142e3` and `379ebce` differ in `src/` only in `analyze.py` and `smoke.py`): they end 0.019 bpb apart pooled, 0.021 in `indic_mean`, a median 0.014 a slice and at most 0.23 (`indic.kn`), with 14 of 18 slices further apart than δ's floor of 0.005, while the untrained models score the same (measured). So re-running the smoke should not reproduce its digits. Checks 1–3 passed in both runs, but the fall of `indic.kn` in check 3 was 0.299 bpb in one and 0.070 in the other, so that margin is not large against the noise. T4/CUDA was not tested in this smoke run (for T4 see [B0 on Kaggle T4](#b0-on-kaggle-t4-measured)). δ, the spread of B0's three seeds, includes whatever run-to-run noise the platform has along with the seed's; giving an arm and B0 the same seed does not cancel it, and compared runs must be on one platform.
 
 This is a check within MPS noise. Bit-for-bit resume is shown on the CPU only (`test_resume_is_bit_for_bit`); neither has been shown on a T4.
+
+## B0 on Kaggle T4 (measured)
+
+**Setup.** All numbers in this section are **measured**: proxy LM, 58,466,816 parameters (58.5M), vocabulary 65,536; 100M tokens a run (99,991,552 = 6,103 steps of 16 x 1024); seeds 1234, 1235, 1236; WSD warmup 305 steps, decay from step 5,188; mix sha256 988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; Kaggle T4 × 2, one run on each GPU; fp16, with Muon's Newton–Schulz in fp32; torch 2.11.0+cu130; 2026-12-24. Code `8acd378` for seeds 1234 and 1235, `fe48b55` for 1236 and its repeat (training was checked bit for bit identical between the two on CPU). The 18 slices above, 9,000 documents. Files: bpb by seed and δ in [results/delta.json](results/delta.json), the repeat in [results/repeat_diff.json](results/repeat_diff.json), the run manifests in [../M4/runs](../M4/runs) (the Kaggle username in their paths replaced by `KAGGLE_USERNAME`). All four runs finished with no resume.
+
+Bits per byte, lower is better. **SD** is the sample SD over the three seeds, **δ** = max(0.005, 2 × SD), fixed now, before any arm is read. **Repeat** is seed 1236 trained a second time minus its first run.
+
+| Slice | Mean bpb, 3 seeds | SD | δ | δ at the floor | Repeat (replica − run) |
+|---|---:|---:|---:|---|---:|
+| `indic.hi` | 0.7536 | 0.0013 | 0.0050 | yes | +0.0004 |
+| `indic.bn` | 0.7651 | 0.0023 | 0.0050 | yes | -0.0009 |
+| `indic.mr` | 0.7620 | 0.0020 | 0.0050 | yes | +0.0002 |
+| `indic.te` | 0.8608 | 0.0029 | 0.0059 | no | +0.0015 |
+| `indic.ta` | 0.6725 | 0.0014 | 0.0050 | yes | +0.0006 |
+| `indic.gu` | 0.8660 | 0.0034 | 0.0067 | no | -0.0038 |
+| `indic.ur` | 1.1618 | 0.0210 | 0.0420 | no | +0.0044 |
+| `indic.kn` | 0.7909 | 0.0032 | 0.0065 | no | +0.0041 |
+| `indic.or` | 0.7930 | 0.0064 | 0.0128 | no | -0.0010 |
+| `indic.ml` | 0.7320 | 0.0007 | 0.0050 | yes | -0.0007 |
+| `indic.pa` | 0.8501 | 0.0029 | 0.0059 | no | -0.0016 |
+| `indic.as` | 0.8711 | 0.0019 | 0.0050 | yes | +0.0006 |
+| `en_global` | 1.5113 | 0.0006 | 0.0050 | yes | +0.0007 |
+| `en_indian` | 1.4464 | 0.0009 | 0.0050 | yes | -0.0001 |
+| `india_knowledge` | 1.5562 | 0.0043 | 0.0086 | no | -0.0017 |
+| `code` | 0.9824 | 0.0012 | 0.0050 | yes | -0.0023 |
+| `math` | 1.3201 | 0.0009 | 0.0050 | yes | +0.0023 |
+| `agentic_json` \* | 1.4220 | 0.0023 | 0.0050 | yes | +0.0100 |
+| **`indic_mean`** | 0.8232 | 0.0026 | 0.0052 | no | +0.0003 |
+| **`pooled`** | 0.9275 | 0.0018 | 0.0050 | yes | +0.0002 |
+
+\* `agentic_json`: documents not independent, so a confidence interval over documents is optimistic.
+
+δ is at the floor on 11 of the 18 slices and on `pooled`. It is above it on `india_knowledge`, `indic.gu`, `indic.kn`, `indic.or`, `indic.pa`, `indic.te`, `indic.ur` and `indic_mean`; the widest is `indic.ur` (0.0420), then `indic.or` (0.0128).
+
+### Same-seed repeat
+
+One pair, seed 1236 (both runs in session B, one a GPU). The replica ended +0.0002 bpb from the run pooled and +0.0003 in `indic_mean`. One slice of 18 differs by more than 0.005: `agentic_json`, +0.0100. The next largest are `indic.ur` +0.0044, `indic.kn` +0.0041 and `indic.gu` −0.0038.
+
+The Mac pair of the [smoke run](#mac-smoke-run-task-11) ended 0.019 bpb apart pooled and up to 0.23 on one slice, with 14 of 18 slices further apart than 0.005. So T4 at 100M repeated far more closely than MPS at 10M did. The two differ in device, precision, torch and run length, so this does not say which of these made the difference.
+
+What it says about δ:
+
+- Pooled, `indic_mean` and the two widest slices (`indic.ur`, `indic.or`): the repeat difference is well under the seed SD, so the spread there is mostly between seeds, not run to run.
+- Not on every slice: on 7 of 18 the repeat difference is as large as the seed SD or larger (`agentic_json`, `code`, `math`, `en_global`, `indic.kn`, `indic.gu`, `indic.ml`).
+- On `agentic_json` this one repeat (0.0100) is twice δ (0.0050). A difference of δ on that slice can come from running the same seed again, so read its verdicts with care.
+
+One pair is one sample of the run-to-run noise, not its spread.
+
+### Hours
+
+Kaggle's quota: session A (seeds 1234, 1235) 2.36 h, session B (seed 1236 and its repeat) 2.24 h, **4.60 of the 6.0 h** approved for batch 2; the probe (batch 1) took 0.29 h before it ([budget log](../BUDGET.md)).
