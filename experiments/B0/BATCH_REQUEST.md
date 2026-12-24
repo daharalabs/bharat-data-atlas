@@ -12,7 +12,7 @@ The owner approves **ceilings**: the most a batch can use. Each batch needs its 
 |---|---|---|---|---|---|
 | 0 | upload the private dataset `bda-b0-shards`, 0.24 GB `measured` | no GPU hours | – | dataset id | its own yes |
 | 1 | E0 probe, both T4s | **1.0 h** (`-t 3600`) | ≤ 0.75 h `estimate` | `kaggle_t4.json` | batch 0; its own yes |
-| 2 | B0 × 3 seeds, 100M tokens each, 2 sessions | **6.0 h** (2 × `-t 10800`) | 2.05–3.90 h `estimate` | 3 run folders, about 2.1 GB each `estimate` | batch 1's numbers; its own yes |
+| 2 | B0 × 3 seeds, 100M tokens each, 2 sessions; seed 1236 also repeated on session B's second GPU | **6.0 h** (2 × `-t 10800`) | 2.05–3.90 h `estimate` | 4 run folders (3 seeds and the repeat), about 2.1 GB each `estimate` | batch 1's numbers; its own yes |
 
 Inside those ceilings the driver stops itself earlier (`MAX_HOURS`: 0.75 h for the probe, 2.5 h a session), counted from its own start, after the setup.
 
@@ -108,10 +108,11 @@ Starts only after batch 1's numbers are in, and needs its own yes (ceiling **6.0
 | Session | GPU 0 | GPU 1 | Hours at 15k tok/s | Hours at 30k tok/s | Driver stops at (`MAX_HOURS`) | Ceiling (`-t`) |
 |---|---|---|---:|---:|---:|---:|
 | A (`SESSION = "A"`) | seed 1234 | seed 1235 | 1.95 `estimate` | 1.03 `estimate` | 2.5 | 3.0 |
-| B (`SESSION = "B"`) | seed 1236 | idle | 1.95 `estimate` | 1.03 `estimate` | 2.5 | 3.0 |
+| B (`SESSION = "B"`) | seed 1236 | seed 1236 again (`B0:1236:rep`) | 1.95 `estimate` | 1.03 `estimate` | 2.5 | 3.0 |
 | **Total** | | | **3.90** `estimate` | **2.05** `estimate` | **5.0** | **6.0** |
 
 - **Basis:** hours per run = 100,000,000 / tok/s / 3600 + 0.1 (start, checks, checkpoints, scoring). Setup before the driver starts (clone, install, about 5 min a session `estimate`) is not in it.
+- At batch 1's 12,985 tok/s `measured` a session is 2.24 h `estimate`, inside `MAX_HOURS`. The two runs of a session are side by side, so the repeat adds no session-hours.
 - Each run keeps checkpoints at steps 4,272 (70M tokens) and 5,188 (decay start) and two rolling ones, then scores its slices.
 - `TOK_S` is `tok_s_for_batch_2` of batch 1. A job that does not fit `MAX_HOURS` is not started, and what still runs at `MAX_HOURS` is stopped with its checkpoints kept. Raising the cap needs a new yes.
 - After the session, read `session_report.json`: the kernel can end normally with a failed run in it (so that Kaggle keeps its output).
@@ -120,7 +121,7 @@ Starts only after batch 1's numbers are in, and needs its own yes (ceiling **6.0
 
 **Noise.** On the Mac (MPS, 10M tokens, one pair), two runs of one seed ended 0.019 bpb apart pooled and up to 0.23 on one slice (`indic.kn`), with 14 of 18 slices further apart than δ's 0.005 floor (`measured`, `NOTES.md`). T4 at 100M is untested. δ from the three seeds includes this noise; if T4 is similar, δ may be well above the floor on some slices, and three seeds estimate it loosely.
 
-Option (owner's call, not part of this request): a same-seed repeat of seed 1236 on the otherwise idle second GPU of session B would measure T4 run-to-run noise at no extra session-hours; it needs a driver change and a new pin, and its folder would stay out of the δ set.
+**The repeat (the owner chose this option).** Session B trains seed 1236 twice at once, one run a GPU: `runs/B0/s1236` and the replica `runs/B0/s1236-rep`, whose manifest says `"replica": "rep"`. Their difference is one measurement of T4 run-to-run noise at this size. The repeat's folder stays out of the δ set: δ is one run per seed, 1234, 1235 and 1236, and `analyze` leaves a replica out wherever it finds one.
 
 Checklist:
 
@@ -156,7 +157,7 @@ kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-A
 Only after that download has succeeded:
 
 ```bash
-# 3. session B (seed 1236)
+# 3. session B (seed 1236 and its repeat)
 set -euo pipefail
 rm -rf data/kaggle/b0-B && mkdir -p data/kaggle/b0-B
 cp data/kaggle/b0-A/b0_session.py data/kaggle/b0-A/kernel-metadata.json data/kaggle/b0-B/
@@ -178,19 +179,26 @@ kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-B
 
 **After batch 2**, on the Mac:
 
-1. Keep the three run folders as a private dataset version, for E11 and E18 to branch from.
-2. Gather the three run folders under `data/runs/B0`, where steps 3 and 4 read them:
+1. Keep the three run folders of the seeds as a private dataset version, for E11 and E18 to branch from.
+2. Gather those three under `data/runs/B0`, where steps 3 and 4 read them. The repeat (`s1236-rep`) stays in `data/kaggle/out-b0-B`, where step 5 reads it:
 
    ```bash
    set -euo pipefail
    mkdir -p data/runs/B0
-   cp -R data/kaggle/out-b0-A/runs/B0/. data/runs/B0/
-   cp -R data/kaggle/out-b0-B/runs/B0/. data/runs/B0/
+   cp -R data/kaggle/out-b0-A/runs/B0/s1234 data/kaggle/out-b0-A/runs/B0/s1235 data/kaggle/out-b0-B/runs/B0/s1236 data/runs/B0/
    ls data/runs/B0                                                                     # expect s1234 s1235 s1236
    ```
 
 3. Copy each `run_manifest.json` to `experiments/M4/runs/b0-s<seed>.json` and run `python -m bda.proxy.check_study experiments` (CI runs it too).
 4. `python -m bda.proxy.analyze --runs-dir data/runs/B0 --baseline B0 --fix-delta --out experiments/B0/results/delta.json`
+5. The run-to-run noise, seed 1236 against its repeat (replica minus run, bpb per slice and pooled):
+
+   ```bash
+   python -m bda.proxy.analyze --repeat-diff --runs-dir data/kaggle/out-b0-B/runs --arm B0 --seed 1236 \
+       --out experiments/B0/results/repeat_diff.json
+   ```
+
+   It refuses two runs that differ in device, precision, torch, code or shard sets, and says if either was resumed. One pair is one sample of the noise, not its spread.
 
 ## Measured on the Mac (Task 11), and what batch 1 still has to measure
 
