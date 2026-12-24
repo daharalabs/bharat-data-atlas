@@ -1,0 +1,134 @@
+{
+ "tag": "measured",
+ "setup": "measured: proxy LM, 58,466,816 parameters, vocabulary 65,536; B0 mix sha256 988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7; train shard set sha256 aa44390f2025c2ea69906f778569b07367214df963e4bcc4945cf4509e2d28fc; eval shard set sha256 82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; seed 1234; 9,994,240 tokens (610 steps of 16 x 1024), warmup 30, decay from step 518; Apple M6, 32 GB, on mains power (read when this was written); bf16 (Newton-Schulz bf16), torch 2.16.0; code 379ebce191; 2026-12-24 (UTC)",
+ "passed": true,
+ "checks": {
+  "first_loss": {
+   "passed": true,
+   "first_loss": 11.19129467010498,
+   "ln_vocab": 11.090354888959125,
+   "tolerance": 0.5
+  },
+  "loss_falls": {
+   "passed": true,
+   "mean_first": 8.803717074394227,
+   "mean_last": 5.962713804244995,
+   "drop": 2.8410032701492316,
+   "min_drop": 1.0,
+   "window_steps": 100
+  },
+  "slices_improve": {
+   "passed": true,
+   "slices": 18,
+   "not_lower": [],
+   "smallest_drop_bpb": 0.06955300733436398
+  },
+  "resume": {
+   "passed": true,
+   "uninterrupted_final_loss": 5.792400360107422,
+   "resumed_final_loss": 5.792013168334961,
+   "stop_after": 500,
+   "device": "mps",
+   "precision": "bf16",
+   "steps_compared": 10,
+   "max_abs_loss_diff": 0.00018310546875,
+   "final_abs_loss_diff": 0.0003871917724609375,
+   "max_abs_loss_diff_all_steps": 0.0005273818969726562,
+   "tolerance": 0.001,
+   "same_batches": true,
+   "same_lr": true
+  }
+ },
+ "mean_loss_by_100_steps": [
+  8.803717074394227,
+  7.220194878578186,
+  6.671599636077881,
+  6.428300366401673,
+  6.153070783615112,
+  5.983406200408935,
+  5.772908735275268
+ ],
+ "tok_per_s_by_100_steps": [
+  8348.397553888743,
+  8558.720723553184,
+  8521.714813622453,
+  8516.809837618868,
+  8223.067315869852,
+  8274.717563207552,
+  8377.71421031707
+ ],
+ "bpb": {
+  "agentic_json": {
+   "step0": 4.454445192932594,
+   "final": 2.9546097668298925
+  },
+  "code": {
+   "step0": 4.893465562931483,
+   "final": 2.4543152813305658
+  },
+  "en_global": {
+   "step0": 4.017110318486403,
+   "final": 2.0415882463886117
+  },
+  "en_indian": {
+   "step0": 3.9444118356402957,
+   "final": 2.031792336785516
+  },
+  "india_knowledge": {
+   "step0": 4.470103476109503,
+   "final": 2.3165555408909344
+  },
+  "indic.as": {
+   "step0": 1.9601689361992873,
+   "final": 1.4073732754102333
+  },
+  "indic.bn": {
+   "step0": 1.701207051846128,
+   "final": 1.159266660921518
+  },
+  "indic.gu": {
+   "step0": 2.031889451623413,
+   "final": 1.422565571469786
+  },
+  "indic.hi": {
+   "step0": 1.8838375980391018,
+   "final": 1.1338776934855153
+  },
+  "indic.kn": {
+   "step0": 1.7939620376113026,
+   "final": 1.7244090302769386
+  },
+  "indic.ml": {
+   "step0": 1.6601117420740528,
+   "final": 1.209525565898429
+  },
+  "indic.mr": {
+   "step0": 1.734072242984025,
+   "final": 1.206513856240477
+  },
+  "indic.or": {
+   "step0": 1.8741556757986648,
+   "final": 1.250480777980175
+  },
+  "indic.pa": {
+   "step0": 1.9458652352133172,
+   "final": 1.5378150740242145
+  },
+  "indic.ta": {
+   "step0": 1.5206380576552414,
+   "final": 1.0399622976421399
+  },
+  "indic.te": {
+   "step0": 1.8819084524965177,
+   "final": 1.363645672244557
+  },
+  "indic.ur": {
+   "step0": 2.652493879254119,
+   "final": 1.7450656963272746
+  },
+  "math": {
+   "step0": 4.8490707182081865,
+   "final": 2.2836327499001543
+  }
+ }
+}

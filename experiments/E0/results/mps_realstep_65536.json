@@ -1,0 +1,17 @@
+{
+ "tag": "measured",
+ "setup": "measured: proxy LM, 58,466,816 parameters, vocabulary 65,536; B0 mix sha256 988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7; train shard set sha256 aa44390f2025c2ea69906f778569b07367214df963e4bcc4945cf4509e2d28fc; eval shard set sha256 82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; seed 1234; 9,994,240 tokens (610 steps of 16 x 1024), warmup 30, decay from step 518; Apple M6, 32 GB, on mains power (read when this was written); bf16 (Newton-Schulz bf16), torch 2.16.0; code 379ebce191; 2026-12-24 (UTC)",
+ "what": "train.py's own steps (Muon and AdamW, bf16, segment masks, loader and prefetch), after warmup; peak_mem_gb is the largest MPS driver allocation sampled, in GiB",
+ "realstep_tok_s": 8407.136418737988,
+ "step_tok_s": 8422.609999264043,
+ "median_wall_tok_s": 8519.376066884088,
+ "optimizer_share": 0.03442456611920544,
+ "peak_mem_gb": 10.03973388671875,
+ "first_step": 21,
+ "last_step": 610,
+ "device": "mps",
+ "vocab": 65536,
+ "torch": "2.16.0",
+ "rows": 16,
+ "seq_len": 1024
+}

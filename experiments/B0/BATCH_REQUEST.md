@@ -2,7 +2,7 @@
 
 Nothing below has run. No dataset has been uploaded and no kernel pushed. **Each batch needs the owner's written yes**, and is logged in [../BUDGET.md](../BUDGET.md) before it is launched. Cost in money: $0 (Kaggle's free T4 × 2).
 
-Every number is tagged `measured`, `published` or `estimate`. All hour figures are `estimate`: the Mac real-step run (Task 11) has not run, and no T4 has been timed.
+Every number is tagged `measured`, `published` or `estimate`. All hour figures are `estimate`: no T4 has been timed. The Mac has (Task 11, last table), and a Mac (MPS) rate is not a T4 rate.
 
 ## The batches
 
@@ -112,6 +112,10 @@ Starts only after batch 1's numbers are in, and needs its own yes (ceiling **6.0
 
 **Disk per session.** A finished run folder is about 2.1 GB `estimate` (four checkpoints of 0.47 GB, one of them measured on the Mac at 467,821,003 bytes, and `model.pt`), about 2.6 GB at the peak of a save. With `/kaggle/working` at about 20 GB `estimate` (Kaggle's limit, not checked against its documents here), about **9 run folders fit** (2 being written and 7 finished). A session trains at most 2 (5.2 GB at the peak). A session that goes on from earlier ones also copies their run folders into its output, finished ones too: all three runs are about 6.3 GB `estimate`.
 
+**Noise.** On the Mac (MPS, 10M tokens, one pair), two runs of one seed ended 0.019 bpb apart pooled and up to 0.23 on one slice (`indic.kn`), with 14 of 18 slices further apart than δ's 0.005 floor (`measured`, `NOTES.md`). T4 at 100M is untested. δ from the three seeds includes this noise; if T4 is similar, δ may be well above the floor on some slices, and three seeds estimate it loosely.
+
+Option (owner's call, not part of this request): a same-seed repeat of seed 1236 on the otherwise idle second GPU of session B would measure T4 run-to-run noise at no extra session-hours; it needs a driver change and a new pin, and its folder would stay out of the δ set.
+
 Checklist:
 
 - [ ] `kaggle_t4.json` has `ok: true`; its `notes` are read and its `tok_s_for_batch_2` noted.
@@ -165,22 +169,24 @@ kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-B
 2. Copy each `run_manifest.json` to `experiments/M4/runs/b0-s<seed>.json` and run `python -m bda.proxy.check_study experiments` (CI runs it too).
 3. `python -m bda.proxy.analyze --runs-dir data/runs/B0 --baseline B0 --fix-delta --out experiments/B0/results/delta.json`
 
-## To be refreshed from Task 11's measured throughput
+## Measured on the Mac (Task 11), and what batch 1 still has to measure
 
-| Quantity | Value | Will come from |
+**Setup of the Mac rows.** `measured`: proxy LM, 58,466,816 parameters, vocabulary 65,536; B0 mix sha256 988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7; train shard set sha256 aa44390f2025c2ea69906f778569b07367214df963e4bcc4945cf4509e2d28fc; eval shard set sha256 82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95; tokenizer sha256 bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3; seed 1234; 9,994,240 tokens (610 steps of 16 x 1024), warmup 30, decay from step 518; Apple M6, 32 GB, on mains power (read when this was written); bf16 (Newton-Schulz bf16), torch 2.16.0; code 379ebce191; 2026-12-24 (UTC); steps 21–610; MPS, not CUDA; the machine was in normal desktop use. From `bash experiments/B0/smoke_mac.sh` (the smoke run passed, `results/smoke_mac.json`).
+
+| Quantity | Value | Tag, source |
 |---|---|---|
-| Mac MPS real-step tok/s at 64K (loader, masks, Muon) | not measured yet | `experiments/E0/results/mps_realstep_65536.json` |
-| Mac peak memory in that run | not measured yet | the same |
-| Final loss, uninterrupted against resumed (MPS) | not measured yet | `resume_check.json` |
-| T4 tok/s a GPU | not measured yet | batch 1, `kaggle_t4.json` |
-| Hours per 100M run on a T4 | not measured yet | batch 1 |
+| Mac MPS real-step tok/s at 64K (loader, masks, Muon) | 8,407 | `measured`, `experiments/E0/results/mps_realstep_65536.json` |
+| Mac MPS peak driver memory in that run | 10.0 GiB | `measured`, the same |
+| Mac MPS final loss, uninterrupted against resumed from step 500 | 5.79240 against 5.79201 | `measured`, `results/resume_check.json` |
+| T4 tok/s a GPU | 15,000 assumed (30,000 as the other case) | `estimate`; batch 1 measures it (`kaggle_t4.json`) |
+| Hours per 100M run on a T4 | 1.95 (at 15,000); 1.03 (at 30,000) | `estimate`; batch 1 |
 
-For scale only: the Mac bench, an upper bound without loader, masks or Muon, is 8,841 tok/s at 64K `measured` (`experiments/E0/NOTES.md`). A T4 at that rate would need 3.24 h a run `estimate`, over the 2.5 h cap, and nothing would start.
+For scale only: a T4 at the Mac's real-step rate would need 3.40 h a run `estimate`, over the 2.5 h cap, and nothing would start.
 
 ## General checklist, before any kernel push
 
-- [ ] Task 11 (Mac smoke and resume check) has passed.
-- [ ] The branch is pushed, so that the pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` exists on GitHub. `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` is empty; after any change there, move `COMMIT` in both kernel scripts.
+- [x] Task 11 (Mac smoke and resume check) has passed: `results/smoke_mac.json`.
+- [ ] The branch is pushed, so that the pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` exists on GitHub. `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` shows only `src/bda/proxy/analyze.py` and `smoke.py` (the Mac smoke run's, which no kernel runs); after any change there to code a kernel runs, move `COMMIT` in both kernel scripts.
 - [ ] Before batch 2: B0 is posted as frozen on issue #7. Text:
 
   > B0 is frozen before any run: `experiments/B0/mix.yaml` (sha256 `988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7`): English web 55 / code 15 / math-STEM 15 / Indic 15. The Indic share is exact in every batch and split over 12 languages by E4's alpha 0.3 shares; math-STEM is half FineMath, half peS2o. The noise band δ is defined per eval slice as max(0.005 bits per byte, 2 × the sample SD over B0's 3 seeds), and is fixed from B0 before any arm is read. E6's arm pools come in the next plan.

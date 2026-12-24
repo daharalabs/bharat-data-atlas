@@ -1,0 +1,14 @@
+{
+ "uninterrupted_final_loss": 5.792400360107422,
+ "resumed_final_loss": 5.792013168334961,
+ "stop_after": 500,
+ "device": "mps",
+ "precision": "bf16",
+ "steps_compared": 10,
+ "max_abs_loss_diff": 0.00018310546875,
+ "final_abs_loss_diff": 0.0003871917724609375,
+ "max_abs_loss_diff_all_steps": 0.0005273818969726562,
+ "tolerance": 0.001,
+ "same_batches": true,
+ "same_lr": true
+}
