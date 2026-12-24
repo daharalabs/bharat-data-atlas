@@ -1194,13 +1194,13 @@
   name: Wikisource (Indic)
   url: https://huggingface.co/datasets/wikimedia/wikisource
   hf_id: wikimedia/wikisource
-  licence: CC-BY-SA-3.0
+  licence: CC-BY-SA-4.0
   gated: 'no'
   origin: human
   stages: [PT]
   status: amber
   reason: Indian literature and history, often public-domain text under share-alike. The HF dump looks broken for bn and
-    hi, so use fresh dumps.
+    hi, so use fresh dumps. dumps.wikimedia.org/legal.html says CC BY-SA 4.0 (and GFDL) for the dumps' text.
   course_ref: null
   languages: [gu, ta, bn, te, ml, sa, hi, mr, as, pa, kn, or]
   sample: null

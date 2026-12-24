@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (atlas, tokenizer), M3–M7 planned (see the board).
+Status: M0–M2 done (E4b decided), M3: E5 done, M4: pipeline ready on the Mac; first Kaggle batch awaiting approval.
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -71,6 +71,13 @@ comes from xLAM. [E4 notes](experiments/E4/NOTES.md) · [decision](experiments/E
 
 *Fertility is still falling at the largest size tried; no size is marked, because none passes the rule.*
 
+**E4b gave the Arabic and Gurmukhi scripts 1.5× merge budgets at 262,144 (setting S1).** Under its own frozen rule
+([#26](https://github.com/daharalabs/bharat-data-atlas/issues/26)) S1 is adopted: Urdu parity falls from 1.300 to 1.256
+and Punjabi from 1.331 to 1.270. It is adopted under #26 only and still does not meet E4's rule: both parities stay
+above 1.25, code newly fails at 2.07% above o200k (limit 2%) and math is 2.66% above. So the size is still a judgement.
+The proxy models use S1 cut to 65,536 tokens. [E4b notes](experiments/E4b/NOTES.md) ·
+[decision](experiments/E4b/results/decision.json)
+
 ### 4. The source audits find what exact deduplication misses
 
 **138 of 141 (source, language) pairs are audited, from 30 of 32 sampleable sources (2.55B characters, at most 20M characters
@@ -88,11 +95,47 @@ documents (1.47%) share a 13-gram with MILU-1.5, not yet checked by hand. [E1 no
 
 *The audited samples so far, by origin and licence status; a bar is the capped sample, not the size of the source.*
 
-### 5. Proxy training on the Mac has a measured ceiling
+### 5. Reused unchanged, English cleaning rules keep little of many Indic languages' web text
 
-The proxy model's training step benchmarks at 8,841 tok/s with a 64K vocabulary and 6,145 tok/s with 131K on Apple MPS
-(M6, on battery). These are **bench-only upper bounds**: random tokens, no data loader and no Muon.
-[E0 notes](experiments/E0/NOTES.md)
+We ran the Gopher and C4 heuristics and the FineWeb-Edu classifier, unchanged and with script-aware rules, on web
+slices of 2,000 documents each and on matched government text. "Unchanged" on Indic text is a counterfactual, the English
+recipe reused as it is: FineWeb routes non-English text out before these filters. The web text had also already passed
+FineWeb's or FineWeb-2's own filters.
+
+- **Gopher quality** keeps 2.4–8.6% of Indic web documents against 85.7% of English; for 81.8–97.4% of each language's
+  documents the first failing rule is the English stop-word list. Script-aware rules keep 78.3–100.0% (English 98.5%).
+- **C4 with DEFAULT arguments** removes every line not ending in `. ? ! " '` (so lines ending `।`, `۔` or `؟`). Hindi,
+  Bengali, Urdu, Odia, Punjabi and Assamese then keep 3.6–28.4% (English 87.9%), and 73.7–95.0% with the script's own
+  sentence ends. FineWeb's own pipeline sets `filter_no_terminal_punct=False`.
+- **FineWeb-Edu** (`int_score >= 3`) keeps 0.0–0.2% of Indic web documents and 5.2% of English ones. Its bias is not
+  decidable under the frozen rule, because the English share is under the 15% the rule needs. Per-language thresholds
+  could be calibrated for Urdu only.
+- **Indian-English web pages** (`.in` hosts, which is not proof of Indian authorship) are not disadvantaged among pages
+  that had passed FineWeb's filters. Raw Lok Sabha text is: Gopher quality keeps 9.7% of it (raw text against
+  filtered web text, so confounded).
+
+The script-aware rates on web text are partly circular, because those documents had passed language-tuned filters. On
+raw government text (Pralekha) script-aware Gopher quality keeps 44.2% of Malayalam documents against 89.6% of their
+English versions. [E5 notes](experiments/E5/NOTES.md) · [retention table](experiments/E5/results/retention.csv)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/e5_filter_bias_dark.svg">
+  <img alt="Dot chart of documents kept per language. Unchanged, Gopher quality keeps under 9% of Indic web documents against 86% of English; script-aware rules raise this to 78–100%; unchanged, FineWeb-Edu keeps 0.2% or less of Indic web documents." src="figures/e5_filter_bias_light.svg">
+</picture>
+
+*Share of documents each filter keeps, unchanged and script-aware; rows marked † are raw text.*
+
+### 6. The proxy pipeline runs on the Mac
+
+It has its own shard format, a mixture sampler, a training loop (Muon and AdamW), bits-per-byte scoring on held-out
+slices and a paired-bootstrap analysis. A 10M-token smoke run of B0, the English-first baseline (M6, MPS), passed its
+four checks: the first loss was close to chance, the loss fell, all 18 eval slices ended with fewer bits per byte than
+an untrained model, and a run resumed from step 500 stayed within 0.001 of its control for the next 10 steps.
+
+Real training steps run at 8,407 tok/s with a 64K vocabulary (mains power). The earlier bench (random tokens, no loader
+or Muon, on battery) gave 8,841 tok/s at 64K and 6,145 at 131K. MPS runs do not repeat exactly: two runs of one seed
+ended 0.019 bits per byte apart pooled, and up to 0.23 on one slice (one pair). No Kaggle T4 has been timed.
+[B0 notes](experiments/B0/NOTES.md) · [E0 notes](experiments/E0/NOTES.md)
 
 ## The four questions
 
@@ -101,10 +144,10 @@ languages, and India-first.
 
 | Question | Where it is answered | Status |
 |---|---|---|
-| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value; [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas measured (138 of 141 pairs); the rest planned |
-| 2. Cleaning | [E1](experiments/E1/NOTES.md) duplicates and PII; [E5](https://github.com/daharalabs/bharat-data-atlas/issues/6) filter bias; [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8) cleaning choices | Audits measured; the rest planned |
+| 1. Data for pretraining, post-training and RL | [E1](experiments/E1/NOTES.md) source atlas; [E6](https://github.com/daharalabs/bharat-data-atlas/issues/7) source value ([B0 baseline](experiments/B0/NOTES.md)); [E9](https://github.com/daharalabs/bharat-data-atlas/issues/10) preferences; [E11](https://github.com/daharalabs/bharat-data-atlas/issues/20) synthetic data | Atlas measured (138 of 141 pairs); B0 pools built, no full run yet; the rest planned |
+| 2. Cleaning | [E1](experiments/E1/NOTES.md) duplicates and PII; [E5](experiments/E5/NOTES.md) filter bias; [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8) cleaning choices | Audits and filter bias measured; the rest planned |
 | 3. Testing | [E1](experiments/E1/NOTES.md) benchmark overlap; [E8](https://github.com/daharalabs/bharat-data-atlas/issues/9) India Perspective Index; E12 capability scorecard ([spec](docs/specs/2026-12-22-bharat-data-atlas-design.md)) | Overlap measured; the rest planned |
-| 4. Fertility per language and domain, and vocabulary size | [E2](experiments/E2/NOTES.md), [E3](experiments/E3/NOTES.md), [E4](experiments/E4/NOTES.md) (targets per language and domain) | Fertility measured; vocabulary size open (finding 3) |
+| 4. Fertility per language and domain, and vocabulary size | [E2](experiments/E2/NOTES.md), [E3](experiments/E3/NOTES.md), [E4](experiments/E4/NOTES.md), [E4b](experiments/E4b/NOTES.md) (targets per language and domain) | Fertility measured; vocabulary size still a judgement (finding 3) |
 
 ## How it works
 
@@ -127,9 +170,21 @@ The proxy ablations and the recipe are still to come. The method rules:
 
 ## What's next
 
-Tier 1 of the [design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md), in brief. All of these are planned.
+**The first Kaggle sessions are prepared and not run.** Each of the three batches needs its own approval
+([batch request](experiments/B0/BATCH_REQUEST.md), [budget log](experiments/BUDGET.md),
+[M4 setup](https://github.com/daharalabs/bharat-data-atlas/issues/36)):
 
-- **Filter bias:** does English-tuned cleaning erase India? ([E5](https://github.com/daharalabs/bharat-data-atlas/issues/6))
+| Batch | What | Ceiling |
+|---|---|---|
+| 0 | upload the private dataset of shards | no GPU hours |
+| 1 | E0 probe on a T4 × 2 | 1.0 session-hours |
+| 2 | B0 × 3 seeds, sized from batch 1 | 6.0 session-hours |
+
+The rest of Tier 1 of the [design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md), in brief. All of these are
+planned.
+
+- **Filter bias, the rest:** IndicLID routing, Tanglish and Banglish, and the E15 classifier
+  ([E5](https://github.com/daharalabs/bharat-data-atlas/issues/6) stays open).
 - **Proxy ablations:** which sources and cleaning choices earn their place?
   ([E6](https://github.com/daharalabs/bharat-data-atlas/issues/7),
   [E7](https://github.com/daharalabs/bharat-data-atlas/issues/8))
@@ -166,6 +221,10 @@ There is no lockfile, so a new install may resolve newer packages. The versions 
 | `bash experiments/E2/run.sh` | fertility and parity on FLORES-200 | network (FLORES, tokenizers) |
 | `bash experiments/E3/run.sh` | fertility by domain | network; xLAM terms accepted, `HF_TOKEN` set |
 | `bash experiments/E4/run.sh` | tokenizer training and vocabulary sweep | E2 and E3 run first; network; xLAM terms and `HF_TOKEN`; about 25 GB of memory and of free disk |
+| `bash experiments/E4b/run.sh` | per-script merge budgets and the 64K proxy tokenizer | E4 run first; FLORES; about 15 GB of free disk |
+| `bash experiments/E5/run.sh` | filter bias | `filters` extra; E1 and E4b run first; network |
+| `bash experiments/B0/run_pools.sh` | B0's train pools and eval slices | E3, E4, E4b and E5 run first; network |
+| `bash experiments/B0/smoke_mac.sh` | 10M-token smoke run | `run_pools.sh` first; Apple MPS on mains power; about 40 min |
 
 E4 also reads about 19 GB of code files. The header of `experiments/E4/run.sh` explains how to read them on Modal
 (install `modal` separately) or locally with `--read-code-here`. The scripts write into `experiments/`, so a run
@@ -176,9 +235,9 @@ replaces the committed results with yours.
 ```text
 atlas/          sources.yaml (the registry) and one card per source
 docs/           design spec, research notes, plan
-experiments/    E0 to E4: run scripts, results, NOTES.md
+experiments/    E0 to E5 and B0: run scripts, results, NOTES.md; the cloud budget log
 figures/        SVG figures, light and dark
-src/bda/        atlas, audit, fetch, tokenizer, proxy and figure code
+src/bda/        atlas, audit, fetch, tokenizer, filters, proxy and figure code
 tests/          pytest suite
 ```
 
@@ -188,7 +247,7 @@ tests/          pytest suite
 - **Our own data artefacts:** CC BY-SA 4.0.
 - **Third-party data:** each source keeps its own licence. See [DATA_LICENSES.md](DATA_LICENSES.md) and the cards in
   [atlas/cards/](atlas/cards/).
-- **E4 tokenizers:** research use only (see finding 3).
+- **E4 and E4b tokenizers**, including the 64K proxy tokenizer: research use only (see finding 3).
 
 ## Origins and credits
 

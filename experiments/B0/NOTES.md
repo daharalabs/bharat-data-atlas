@@ -1,5 +1,8 @@
 # B0: the English-first baseline of E6
 
+[Pools and held-out slices](#pools-and-held-out-slices) · [Mac smoke run](#mac-smoke-run-task-11) ·
+[Batch request](BATCH_REQUEST.md) (Kaggle, prepared and not run) · [Budget log](../BUDGET.md)
+
 ## Pools and held-out slices
 
 **Setup.** All numbers are **measured**: counts from `results/pools.json`, times and memory from `run_pools.sh`'s own `/usr/bin/time`, unless a line says otherwise. Data: the shards `experiments/B0/run_pools.sh` builds under `data/B0/shards` (never committed). Tokenizer: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3` (research use only). Seed 1234. Hardware: Apple M6, 32 GB. Date: 2026-12-23 (UTC). A build with the downloads cached took 459 s and gave the same shard set sha256s as the build that downloaded them; peak memory footprint 7.6 GB.
