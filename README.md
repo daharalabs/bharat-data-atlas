@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (E4b decided), M3: E5 done, M4: pipeline ready on the Mac; first Kaggle batch awaiting approval.
+Status: M0–M2 done (E4b decided), M3: E5 first pass done, M4: pipeline ready on the Mac; first Kaggle batch awaiting approval.
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -104,15 +104,19 @@ FineWeb's or FineWeb-2's own filters.
 
 - **Gopher quality** keeps 2.4–8.6% of Indic web documents against 85.7% of English; for 81.8–97.4% of each language's
   documents the first failing rule is the English stop-word list. Script-aware rules keep 78.3–100.0% (English 98.5%).
+  English's rise from 85.7% to 98.5% comes from our re-implementation's tokenizer, not from script-awareness: it also
+  keeps 98.5% with the English rules. Malayalam, at 78.3%, stays materially biased even with script-aware rules.
 - **C4 with DEFAULT arguments** removes every line not ending in `. ? ! " '` (so lines ending `।`, `۔` or `؟`). Hindi,
   Bengali, Urdu, Odia, Punjabi and Assamese then keep 3.6–28.4% (English 87.9%), and 73.7–95.0% with the script's own
-  sentence ends. FineWeb's own pipeline sets `filter_no_terminal_punct=False`.
+  sentence ends. FineWeb's own pipeline sets `filter_no_terminal_punct=False`; with that argument Gujarati, Malayalam
+  and Urdu still keep 15 points or more less than English (73.8%, 70.2% and 83.7% against 99.8%).
 - **FineWeb-Edu** (`int_score >= 3`) keeps 0.0–0.2% of Indic web documents and 5.2% of English ones. Its bias is not
   decidable under the frozen rule, because the English share is under the 15% the rule needs. Per-language thresholds
   could be calibrated for Urdu only.
 - **Indian-English web pages** (`.in` hosts, which is not proof of Indian authorship) are not disadvantaged among pages
-  that had passed FineWeb's filters. Raw Lok Sabha text is: Gopher quality keeps 9.7% of it (raw text against
-  filtered web text, so confounded).
+  that had passed FineWeb's filters. Raw Lok Sabha text is: datatrove's Gopher quality keeps 9.7% of it, mostly because
+  markdown and punctuation count as tokens under its alpha-word rule. The same rules with whitespace words keep 69.2%,
+  still under English web's 98.5% (raw text against filtered web text, so confounded).
 
 The script-aware rates on web text are partly circular, because those documents had passed language-tuned filters. On
 raw government text (Pralekha) script-aware Gopher quality keeps 44.2% of Malayalam documents against 89.6% of their
@@ -132,9 +136,9 @@ slices and a paired-bootstrap analysis. A 10M-token smoke run of B0, the English
 four checks: the first loss was close to chance, the loss fell, all 18 eval slices ended with fewer bits per byte than
 an untrained model, and a run resumed from step 500 stayed within 0.001 of its control for the next 10 steps.
 
-Real training steps run at 8,407 tok/s with a 64K vocabulary (mains power). The earlier bench (random tokens, no loader
+Real training steps on the Mac (M6, MPS) run at 8,407 tok/s with a 64K vocabulary (mains power). The earlier bench (random tokens, no loader
 or Muon, on battery) gave 8,841 tok/s at 64K and 6,145 at 131K. MPS runs do not repeat exactly: two runs of one seed
-ended 0.019 bits per byte apart pooled, and up to 0.23 on one slice (one pair). No Kaggle T4 has been timed.
+at 10M tokens ended 0.019 bits per byte apart pooled, and up to 0.23 on one slice (one pair). No Kaggle T4 has been timed.
 [B0 notes](experiments/B0/NOTES.md) · [E0 notes](experiments/E0/NOTES.md)
 
 ## The four questions
