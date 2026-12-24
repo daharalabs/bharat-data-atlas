@@ -1,6 +1,6 @@
 .venv/
 data/
-runs/
+/runs/
 *.pt
 __pycache__/
 .DS_Store

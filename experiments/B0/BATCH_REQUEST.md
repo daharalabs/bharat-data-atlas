@@ -89,11 +89,17 @@ rm -rf data/kaggle/e0-probe && mkdir -p data/kaggle/e0-probe                    
 cp experiments/E0/kaggle/probe.py experiments/E0/kaggle/kernel-metadata.json data/kaggle/e0-probe/
 sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/e0-probe/kernel-metadata.json
 kaggle kernels push -p data/kaggle/e0-probe -t 3600                                    # AFTER the yes
-kaggle kernels status <your username>/bda-e0-probe
+kaggle kernels status <your username>/bda-e0-probe                                    # repeat until it has finished
+```
+
+Run only after `kaggle kernels status` reports complete:
+
+```bash
+set -euo pipefail
 kaggle kernels output <your username>/bda-e0-probe -p data/kaggle/out-probe
 ```
 
-Then copy `kaggle_t4.json` into `experiments/E0/calibration.json["kaggle_t4"]` (Task 11 creates that file).
+Then copy `kaggle_t4.json` into `experiments/E0/calibration.json["kaggle_t4"]` (the file exists with `"kaggle_t4": null`, to be filled by batch 1).
 
 ## Batch 2: B0 × 3 seeds
 
@@ -125,7 +131,7 @@ Checklist:
 
 A kernel push takes no argument or environment variable, so the session is set in a **copy** of the script, one clean folder per session. The only file edited is `b0_session.py` in that folder; `experiments/` stays untouched.
 
-Run the three blocks in order, each on its own.
+Run the four blocks in order, each on its own.
 
 ```bash
 # 1. session A (seeds 1234, 1235)
@@ -157,7 +163,14 @@ cp data/kaggle/b0-A/b0_session.py data/kaggle/b0-A/kernel-metadata.json data/kag
 sed -i '' 's/^SESSION = "A"$/SESSION = "B"/' data/kaggle/b0-B/b0_session.py
 grep -E '^(SESSION|TOK_S)' data/kaggle/b0-B/b0_session.py                              # SESSION = "B"
 kaggle kernels push -p data/kaggle/b0-B -t 10800
-kaggle kernels status <your username>/bda-b0-session
+kaggle kernels status <your username>/bda-b0-session                                   # repeat until it has finished
+```
+
+Run only after `kaggle kernels status` reports complete:
+
+```bash
+# 4. download B's output
+set -euo pipefail
 kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-B
 ```
 
@@ -166,8 +179,18 @@ kaggle kernels output <your username>/bda-b0-session -p data/kaggle/out-b0-B
 **After batch 2**, on the Mac:
 
 1. Keep the three run folders as a private dataset version, for E11 and E18 to branch from.
-2. Copy each `run_manifest.json` to `experiments/M4/runs/b0-s<seed>.json` and run `python -m bda.proxy.check_study experiments` (CI runs it too).
-3. `python -m bda.proxy.analyze --runs-dir data/runs/B0 --baseline B0 --fix-delta --out experiments/B0/results/delta.json`
+2. Gather the three run folders under `data/runs/B0`, where steps 3 and 4 read them:
+
+   ```bash
+   set -euo pipefail
+   mkdir -p data/runs/B0
+   cp -R data/kaggle/out-b0-A/runs/B0/. data/runs/B0/
+   cp -R data/kaggle/out-b0-B/runs/B0/. data/runs/B0/
+   ls data/runs/B0                                                                     # expect s1234 s1235 s1236
+   ```
+
+3. Copy each `run_manifest.json` to `experiments/M4/runs/b0-s<seed>.json` and run `python -m bda.proxy.check_study experiments` (CI runs it too).
+4. `python -m bda.proxy.analyze --runs-dir data/runs/B0 --baseline B0 --fix-delta --out experiments/B0/results/delta.json`
 
 ## Measured on the Mac (Task 11), and what batch 1 still has to measure
 
@@ -186,7 +209,7 @@ For scale only: a T4 at the Mac's real-step rate would need 3.40 h a run `estima
 ## General checklist, before any kernel push
 
 - [x] Task 11 (Mac smoke and resume check) has passed: `results/smoke_mac.json`.
-- [ ] The branch is pushed, so that the pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` exists on GitHub. `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` shows only `src/bda/proxy/analyze.py` and `smoke.py` (the Mac smoke run's, which no kernel runs); after any change there to code a kernel runs, move `COMMIT` in both kernel scripts.
+- [x] The pinned commit `8acd37880af4d47fb6de7b705cb34b03401041a2` is on `main` on GitHub (`git merge-base --is-ancestor`, against `origin/main`). `git diff 8acd37880af4d47fb6de7b705cb34b03401041a2 -- src experiments/B0/mix.yaml experiments/B0/results/pools.json` shows only `src/bda/proxy/analyze.py` and `smoke.py` (the Mac smoke run's, which no kernel runs); after any change there to code a kernel runs, move `COMMIT` in both kernel scripts.
 - [ ] Before batch 2: B0 is posted as frozen on issue #7. Text:
 
   > B0 is frozen before any run: `experiments/B0/mix.yaml` (sha256 `988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7`): English web 55 / code 15 / math-STEM 15 / Indic 15. The Indic share is exact in every batch and split over 12 languages by E4's alpha 0.3 shares; math-STEM is half FineMath, half peS2o. The noise band δ is defined per eval slice as max(0.005 bits per byte, 2 × the sample SD over B0's 3 seeds), and is fixed from B0 before any arm is read. E6's arm pools come in the next plan.
