@@ -1,9 +1,218 @@
 {
- "mac_mps_64k": {
-  "bench_tok_s": 8841,
-  "realstep_tok_s": 8407,
-  "peak_mem_gb": 10.04,
-  "torch": "2.16.0"
- },
- "kaggle_t4": null
+  "mac_mps_64k": {
+    "bench_tok_s": 8841,
+    "realstep_tok_s": 8407,
+    "peak_mem_gb": 10.04,
+    "torch": "2.16.0"
+  },
+  "kaggle_t4": {
+    "setup": {
+      "what": "E0 probe: real train.py steps of B0, Newton-Schulz, eval, segment mask, bench",
+      "device": "cuda",
+      "torch": "2.11.0+cu130",
+      "commit": "8acd37880af4d47fb6de7b705cb34b03401041a2",
+      "date": "2026-12-24",
+      "tag": "measured",
+      "train_shards": 16,
+      "eval_shards": 18,
+      "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3"
+    },
+    "gpus": [
+      {
+        "device_name": "Tesla T4",
+        "torch": "2.11.0+cu130",
+        "errors": {},
+        "ok": true,
+        "complete": true,
+        "train": {
+          "steps": 300,
+          "step_tokens": 16384,
+          "precision": "fp16",
+          "ns_dtype": "fp32",
+          "tok_s": 13883.175593785732,
+          "step_s_median": 1.1764202117919922,
+          "optimizer_share": 0.19647912964626113,
+          "peak_mem_gb": 7.319863319396973,
+          "loss_first": 11.163228511810303,
+          "loss_last": 6.883336687088013,
+          "loss_fell": true,
+          "skipped_steps": 0,
+          "skipped_at": [],
+          "scale_trace": [
+            [
+              1,
+              65536.0
+            ]
+          ],
+          "finite_weights": true,
+          "check_seconds": 187.1
+        },
+        "resume": {
+          "stopped_at": 150,
+          "resumed_to": 300,
+          "loss_before": 8.270174026489258,
+          "loss_after": 8.029492378234863,
+          "resume_mismatches": [],
+          "check_seconds": 182.5
+        },
+        "newton_schulz": {
+          "matrices": 33,
+          "min_cosine": 0.9937083721160889,
+          "worst_matrix": "blocks.7.attn.o.weight",
+          "max_relative_difference": 0.11263822764158249,
+          "seconds_bf16": 0.3228661670001429,
+          "seconds_fp32": 0.2007049589996086,
+          "check_seconds": 2.6
+        },
+        "eval": {
+          "slices": 18,
+          "docs": 9000,
+          "tokens": 7476310,
+          "seconds": 320.6199223995209,
+          "scored_tok_s": 23318.295207756473,
+          "check_seconds": 322.0
+        },
+        "segment_mask": {
+          "seg_lens": [
+            300,
+            400,
+            324
+          ],
+          "logit_scale_max_abs": 5.3180718421936035,
+          "fp32_max_abs_logit_diff": 4.8279762268066406e-05,
+          "fp16_max_abs_logit_diff": 0.011796116828918457,
+          "fp16_noise_floor_vs_fp32": 0.011986017227172852,
+          "fp16_tolerance": 0.047944068908691406,
+          "fp16_finite": true,
+          "fp16_loss_diff": 1.430511474609375e-05,
+          "sdpa": {
+            "selected": "EFFICIENT_ATTENTION",
+            "accepts_boolean_mask": {
+              "FLASH_ATTENTION": false,
+              "CUDNN_ATTENTION": false,
+              "EFFICIENT_ATTENTION": true,
+              "MATH": true
+            },
+            "device": "cuda",
+            "dtype": "torch.float16"
+          },
+          "pass": true,
+          "check_seconds": 1.0
+        },
+        "bench": {
+          "tok_per_s": 6163.816106642822,
+          "peak_mem_bytes": 10248429568,
+          "params": {
+            "total": 58466816,
+            "embedding": 33554432,
+            "non_embedding": 24912384
+          },
+          "device": "cuda",
+          "vocab": 65536,
+          "torch": "2.11.0+cu130",
+          "check_seconds": 173.6
+        }
+      },
+      {
+        "device_name": "Tesla T4",
+        "torch": "2.11.0+cu130",
+        "errors": {},
+        "ok": true,
+        "complete": true,
+        "train": {
+          "steps": 300,
+          "step_tokens": 16384,
+          "precision": "fp16",
+          "ns_dtype": "fp32",
+          "tok_s": 12984.795011616445,
+          "step_s_median": 1.2564297914505005,
+          "optimizer_share": 0.1968580945026809,
+          "peak_mem_gb": 7.319863319396973,
+          "loss_first": 11.163226795196532,
+          "loss_last": 6.887294673919678,
+          "loss_fell": true,
+          "skipped_steps": 0,
+          "skipped_at": [],
+          "scale_trace": [
+            [
+              1,
+              65536.0
+            ]
+          ],
+          "finite_weights": true,
+          "check_seconds": 198.9
+        },
+        "resume": {
+          "stopped_at": 150,
+          "resumed_to": 300,
+          "loss_before": 8.270145416259766,
+          "loss_after": 8.029403686523438,
+          "resume_mismatches": [],
+          "check_seconds": 194.4
+        },
+        "newton_schulz": {
+          "matrices": 33,
+          "min_cosine": 0.9935331344604492,
+          "worst_matrix": "blocks.7.attn.o.weight",
+          "max_relative_difference": 0.11427754908800125,
+          "seconds_bf16": 0.31964060900031654,
+          "seconds_fp32": 0.20456158199999663,
+          "check_seconds": 2.7
+        },
+        "eval": {
+          "slices": 18,
+          "docs": 9000,
+          "tokens": 7476310,
+          "seconds": 349.45216369628906,
+          "scored_tok_s": 21394.373183786338,
+          "check_seconds": 350.9
+        },
+        "segment_mask": {
+          "seg_lens": [
+            300,
+            400,
+            324
+          ],
+          "logit_scale_max_abs": 5.3180718421936035,
+          "fp32_max_abs_logit_diff": 4.8279762268066406e-05,
+          "fp16_max_abs_logit_diff": 0.011796116828918457,
+          "fp16_noise_floor_vs_fp32": 0.011986017227172852,
+          "fp16_tolerance": 0.047944068908691406,
+          "fp16_finite": true,
+          "fp16_loss_diff": 1.430511474609375e-05,
+          "sdpa": {
+            "selected": "EFFICIENT_ATTENTION",
+            "accepts_boolean_mask": {
+              "FLASH_ATTENTION": false,
+              "CUDNN_ATTENTION": false,
+              "EFFICIENT_ATTENTION": true,
+              "MATH": true
+            },
+            "device": "cuda",
+            "dtype": "torch.float16"
+          },
+          "pass": true,
+          "check_seconds": 1.0
+        },
+        "bench": {
+          "tok_per_s": 5878.5819925767555,
+          "peak_mem_bytes": 10248429568,
+          "params": {
+            "total": 58466816,
+            "embedding": 33554432,
+            "non_embedding": 24912384
+          },
+          "device": "cuda",
+          "vocab": 65536,
+          "torch": "2.11.0+cu130",
+          "check_seconds": 182.0
+        }
+      }
+    ],
+    "tok_s_for_batch_2": 12984.795011616445,
+    "notes": [
+      "under 15000 tok/s: apply the spec's cut order before any study"
+    ],
+    "ok": true
+  }
 }
