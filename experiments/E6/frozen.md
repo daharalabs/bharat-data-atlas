@@ -6,7 +6,7 @@ E6 rules, frozen before batch E6-1 (the text for issue #7; `python -m bda.proxy.
   - `india_knowledge`: sansad-debates, lok-sabha-qa, supreme-court-judgments.
   - `en_indian`: indian-english-slice.
   - Not run: Project Madurai and NPTEL (not cleared). An arm whose source cannot fill its lane is `supply_limited` and not run.
-- **Runs:** 100M tokens each, seeds 1234 and 1235 for every arm. Seed 1236 for the top 5 runs only while cut 4 stays held (re-checked after every batch). An arm's label uses every seed it shares with B0 (the `seeds` column says which).
+- **Runs:** 100M tokens each, seeds 1234 and 1235 for every arm. Seed 1236 for the top 5 runs only while cut 4 stays held (re-checked after every batch). An arm's label uses every seed it shares with B0 (the `seeds` column says how many).
 - **Baseline and δ:** B0's three seeds. δ = max(0.005 bpb, 2 × B0's seed SD) per row, from `experiments/B0/results/delta.json` (sha256 `af9a2813ac3eb884bcae6ea93445603818408b2b0f1106ca44362f0c9f7f88de`).
 - **Verdict of a row:** `better` if the 95% CI of the paired bootstrap over documents (B = 10,000, bootstrap seed 0) is below 0 and −delta_mean > δ; `worse` if it is above 0 and delta_mean > δ; else `no difference`.
 - **The rule:** an arm earns its place if its target row is `better` and no other row of the veto is `worse`. The veto is every per-slice row except `agentic_json`, and `indic_mean`. `agentic_json` and `pooled` do not veto: `agentic_json`'s documents share tool schemas, so its interval is too narrow, and `pooled` includes it. Both are reported beside every arm. A source that hurts only these two passes.
