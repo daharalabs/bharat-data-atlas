@@ -1,0 +1,31 @@
+# The Kaggle studies still to run (spec "Run budget"; B0 is done), priced by `python -m bda.proxy.budget`.
+# runs x tokens (tokens per run). E6: the owner's 14 arms of 25 Dec 2026 (the spec priced 16), x 2 seeds, with 0.04 h a
+# run for its two 100-document curve scorings. generation_h [low, high]: the spec's 10-23 h for A5, A8 and A9
+# (estimate), split by generator size; no T4 vLLM probe has run, and E0's probe will replace these.
+# cut: the step of the spec's cut order that removes the study, or shrinks its runs to cut_tokens.
+# approved_cuts: the steps the owner has approved (25 Dec 2026); every walk applies them, whatever the hours say.
+# generated: true, on a study, once its pool exists: its generation_h is then in --used and is not priced again
+# (or pass --generated NAME).
+approved_cuts: [1, 2]
+studies:
+  - {name: E6 sources, tier: 1, runs: 28, tokens: 100_000_000, per_run_extra_h: 0.04}
+  - {name: E6 third seeds, tier: 1, runs: 5, tokens: 100_000_000, per_run_extra_h: 0.04, cut: 4}
+  - {name: E7, tier: 1, runs: 12, tokens: 100_000_000}
+  - {name: E13, tier: 1, runs: 10, tokens: 100_000_000}
+  - {name: E14, tier: 1, runs: 8, tokens: 100_000_000}
+  - {name: E16, tier: 1, runs: 4, tokens: 100_000_000}
+  - {name: E17, tier: 1, runs: 8, tokens: 100_000_000}
+  - {name: E18, tier: 1, runs: 12, tokens: 15_000_000}
+  - {name: E21 25M, tier: 1, runs: 12, tokens: 25_000_000}
+  - {name: E21 300M, tier: 1, runs: 6, tokens: 300_000_000, cut: 3, cut_tokens: 200_000_000}
+  - {name: E11 core, tier: 1, runs: 16, tokens: 30_000_000}
+  - {name: E11 anneal-vs-full, tier: 1, runs: 2, tokens: 100_000_000}
+  - {name: E10 a/b, tier: 2, runs: 4, tokens: 100_000_000, cut: 5}
+  - {name: E17b, tier: 2, runs: 4, tokens: 100_000_000, cut: 5}
+  - {name: E22, tier: 2, runs: 2, tokens: 100_000_000}
+  - {name: E11 A4/A5-12B/A6/A8, tier: 2, runs: 8, tokens: 30_000_000, generation_h: [5, 12]}
+  - {name: E11 A5-31B, tier: 2, runs: 2, tokens: 30_000_000, generation_h: [4, 9], cut: 2}
+  - {name: E11-D, tier: 2, runs: 8, tokens: 30_000_000}
+  - {name: E10c/d, tier: 3, runs: 4, tokens: 100_000_000, cut: 1}
+  - {name: E23, tier: 3, runs: 2, tokens: 100_000_000, cut: 1}
+  - {name: E11 A9, tier: 3, runs: 4, tokens: 30_000_000, generation_h: [1, 2], cut: 1}
