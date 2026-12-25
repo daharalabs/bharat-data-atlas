@@ -118,6 +118,13 @@ def test_weights_must_sum_to_one(mix):
         mix(packs={"indic": {"fineweb-2.hi": -1, "fineweb-2.bn": 2}})
 
 
+@pytest.mark.parametrize("bad", [0, -1, 1.5, True, "2", None])
+def test_max_epochs_is_a_count_of_1_or_more(mix, bad):
+    assert mix().max_epochs == 1 and mix(max_epochs=16).max_epochs == 16
+    with pytest.raises(ValueError, match="max_epochs"):
+        mix(max_epochs=bad)
+
+
 def test_missing_pack_refused(make_sampler, mix, shards):
     with pytest.raises(ValueError, match="pes2o"):  # named by the mix, not in the shards
         make_sampler(pool=[s for s in shards if s.pack_id != "pes2o"],

@@ -15,8 +15,6 @@ from bda.proxy.kaggle import Job
 from bda.proxy.shards import discover_shards, shard_set_sha256, write_shard
 from bda.tokenizer.train_bpe import save, train_raw
 
-pytestmark = pytest.mark.filterwarnings("ignore:pack .* so documents repeat:RuntimeWarning")
-
 REPO = Path(__file__).resolve().parents[2]
 TINY = {"n_layer": 2, "d_model": 64, "n_head": 4, "ffn_hidden": 128}
 # pools large enough that the longest run here (4 steps of 16,384) keeps the supply margin: training refuses a wrap

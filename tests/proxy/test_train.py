@@ -728,3 +728,20 @@ def test_a_branch_counts_what_its_parent_drew(env, supply, tmp_path):
     [row] = manifest_of(tmp_path / "short")["supply_warnings"]
     assert row["pack"] == "code-a" and 0 < row["drawn_before"] < code
     assert row["drawn_before"] + row["draw"] == pytest.approx(row["fill"] * code)
+
+
+def test_max_epochs_lets_a_run_repeat_and_is_recorded(env, supply, tmp_path):
+    shards, code = supply
+    (tmp_path / "R.yaml").write_text(MIX_B + "max_epochs: 2\n")
+
+    def repeating(out, fill):
+        steps = steps_to_fill(code, fill)
+        return train.main(argv(env, out, mix="B", shards=shards, steps=steps,
+                               extra=["--mix", str(tmp_path / "R.yaml")]))
+
+    with pytest.raises(SystemExit, match="would wrap: code-a"):
+        repeating(tmp_path / "over", 2.3)
+    assert repeating(tmp_path / "out", 1.5)["pack_epochs"]["code-a"] == 1
+    assert manifest_of(tmp_path / "out")["max_epochs"] == 2
+    train.main(argv(env, tmp_path / "once", mix="B", shards=shards, steps=steps_to_fill(code, 0.5)))
+    assert manifest_of(tmp_path / "once")["max_epochs"] == 1

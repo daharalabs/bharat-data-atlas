@@ -9,6 +9,7 @@ The mix file (``load_mix``)::
     exact_lane: indic                   # optional: this lane holds its share in EVERY batch
     packs:                              # optional: pack weights inside a lane (relative); else by token count
       math_stem: {finemath: 0.5, pes2o: 0.5}
+    max_epochs: 1                       # optional: how often a run may go through a pack (``bda.proxy.capacity``)
 
 How a batch is made (rows x seq_len target tokens, e.g. 16 x 1,024 = 16,384):
 
@@ -59,7 +60,7 @@ import yaml
 
 from bda.proxy.shards import ShardInfo, open_shard, shard_set_sha256
 
-_MIX_KEYS = {"name", "lanes", "exact_lane", "packs"}
+_MIX_KEYS = {"name", "lanes", "exact_lane", "packs", "max_epochs"}
 _STATE_OF_THE_RUN = ("seed", "rows", "seq_len", "mix_sha256", "shard_set_sha256")
 
 Cursors = dict[str, tuple[int, int]]  # pack -> (epoch, position)
@@ -74,6 +75,7 @@ class MixWeights:
     packs: dict[str, dict[str, float]]  # lane -> {pack: relative weight}; a lane not here goes by token count
     sha256: str
     path: str
+    max_epochs: int = 1  # above 1 the run means to repeat data; the sampler itself does not read it
 
 
 def _is_weight(value) -> bool:
@@ -102,8 +104,11 @@ def load_mix(path: Path) -> MixWeights:
                 or (weights and math.fsum(weights.values()) <= 0)):
             raise ValueError(f"{path}: packs.{lane} must be a lane of this mix, with weights >= 0 and not all 0")
         packs[lane] = {str(pack): float(weight) for pack, weight in weights.items()}
+    max_epochs = data.get("max_epochs", 1)
+    if type(max_epochs) is not int or max_epochs < 1:  # not isinstance: True is an int
+        raise ValueError(f"{path}: max_epochs {max_epochs!r} is not a whole number of 1 or more")
     return MixWeights(data.get("name", path.stem), {lane: float(w) for lane, w in lanes.items()}, exact_lane, packs,
-                      hashlib.sha256(raw).hexdigest(), str(path))
+                      hashlib.sha256(raw).hexdigest(), str(path), max_epochs)
 
 
 # ------------------------------------------------------------------------------------------------------ one pack

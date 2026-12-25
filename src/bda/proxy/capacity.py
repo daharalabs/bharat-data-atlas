@@ -4,13 +4,17 @@
         --tokens 99991552 [--parent-mix <yaml> --parent-steps <n>] [--margin 1.1] [--out <json>]
 
 A pack that has handed out every document starts again (``bda.proxy.mixture``), so a run must not draw more from a pack
-than its pool holds. The draw is the expected one, lane share x tokens x the pack's share in its lane, as the sampler
-aims at it; the sampler takes whole pieces and documents, which is what the margin is for.
+than its pool holds, ``max_epochs`` times over (a key of the mix file, 1 unless the run means to repeat data). The draw
+is the expected one, E = lane share x tokens x the pack's share in its lane. The sampler holds to it: by deficit
+scheduling a pack starts another document only while it has handed out less than E + 1 tokens, because a lane draws one
+only while it is below its target. So a pack with a token to spare (E <= ``max_epochs`` x pool - 1) never goes past
+``max_epochs``, however long its documents are (each of 2 tokens or more, as ``write_shard`` leaves them).
 
 Two thresholds, in each row of a report:
 
-* ``wraps``: more is drawn than the pool holds. Training refuses such a run (``check_run``, ``refuse_wrapping``).
-* ``short``: the pool holds less than ``SUPPLY_MARGIN`` x the tokens drawn from it (**the supply rule**,
+* ``wraps``: more is drawn than ``max_epochs`` x the pool. Training refuses such a run (``check_run``,
+  ``refuse_wrapping``).
+* ``short``: ``max_epochs`` x the pool is less than ``SUPPLY_MARGIN`` x the tokens drawn from it (**the supply rule**,
   ``required_pool_tokens``). Pool building and planning require it (``refuse_short``, this command); training only warns
   and records it, so a run whose pool was not built to the margin but does not wrap can be run again.
 
@@ -23,6 +27,7 @@ import json
 import math
 import shlex
 import sys
+from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -65,18 +70,26 @@ def pack_draws(mix: MixWeights, pool_tokens: dict[str, int], lane_of: dict[str, 
 
 
 def _train_packs(pools_path: Path) -> tuple[dict[str, int], dict[str, str]]:
-    """``(tokens, lane)`` of every train pack of a ``pools.json``; an eval shard may have a train pack's name."""
-    rows = [s for s in json.loads(Path(pools_path).read_text(encoding="utf-8"))["shards"] if s["split"] == "train"]
-    return {s["name"]: s["tokens"] for s in rows}, {s["name"]: s["lane"] for s in rows}
+    """``(tokens, lane)`` of every train pack of a ``pools.json``, the rows of one name added up; an eval shard may have
+    a train pack's name."""
+    pool, lane_of = Counter(), {}
+    for row in json.loads(Path(pools_path).read_text(encoding="utf-8"))["shards"]:
+        if row["split"] != "train":
+            continue
+        pool[row["name"]] += row["tokens"]
+        if lane_of.setdefault(row["name"], row["lane"]) != row["lane"]:
+            raise ValueError(f"{pools_path}: pack {row['name']} has shards in two lanes")
+    return dict(pool), lane_of
 
 
-def _rows(pool: dict[str, int], before: dict[str, float], draws: dict[str, float], margin: float) -> list[dict]:
+def _rows(pool: dict[str, int], before: dict[str, float], draws: dict[str, float], margin: float,
+          max_epochs: int) -> list[dict]:
     rows = []
     for pack, size in pool.items():
         drawn = before[pack] + draws[pack]
-        required = required_pool_tokens(drawn, margin)
+        required = required_pool_tokens(drawn / max_epochs, margin)
         rows.append({"pack": pack, "pool_tokens": size, "drawn_before": before[pack], "draw": draws[pack],
-                     "fill": drawn / size, "required_tokens": required, "wraps": drawn > size,
+                     "fill": drawn / size, "required_tokens": required, "wraps": drawn > max_epochs * size,
                      "short": size < required})
     return sorted(rows, key=lambda row: (-row["fill"], row["pack"]))
 
@@ -86,14 +99,15 @@ def capacity_report(mix_path: Path, pools_path: Path, *, tokens: int, parent: tu
     """One row per train pack of ``pools_path`` for a run of ``tokens`` of the mix, the fullest first. ``parent`` is
     ``(mix, steps)`` of the run it is branched from, whose draws the pack has served already (``drawn_before``).
     ``fill`` is all that is drawn over the pool; ``wraps``, ``short`` and ``required_tokens`` (at ``margin``) are those
-    of the module."""
+    of the module, with the ``max_epochs`` of ``mix_path``."""
     from bda.proxy.train import STEP_TOKENS
 
     pool, lane_of = _train_packs(pools_path)
     before = dict.fromkeys(pool, 0.0)
     if parent is not None:
         before = pack_draws(load_mix(parent[0]), pool, lane_of, parent[1] * STEP_TOKENS)
-    return _rows(pool, before, pack_draws(load_mix(mix_path), pool, lane_of, tokens), margin)
+    mix = load_mix(mix_path)
+    return _rows(pool, before, pack_draws(mix, pool, lane_of, tokens), margin, mix.max_epochs)
 
 
 def _listed(report: list[dict], key: str) -> str:
@@ -124,13 +138,14 @@ def served_tokens(stream: PackStream) -> int:
 
 def check_run(sampler: MixtureSampler, tokens: int) -> list[dict]:
     """The guard of a run of ``tokens`` from where the packs of ``sampler`` stand: at their start, or at the cursors its
-    parent left. Raises ``ValueError`` if a pack it draws from would wrap; returns the rows of those that are only short,
-    for the run to record. The draws are expected ones: a run that all but fills a pack can still wrap it at the end,
-    which the sampler warns of. Reads the sampler, changes nothing."""
+    parent left. Raises ``ValueError`` if a pack it draws from would wrap (go past the mix's ``max_epochs``); returns the
+    rows of those that are only short, for the run to record. A run that passes keeps within ``max_epochs`` on every
+    pack with a token to spare; a pack filled to within that last token may start one document more (the bound of the
+    module). Reads the sampler, changes nothing."""
     pool = {name: stream.token_count for name, stream in sampler.packs.items()}
     lane_of = {name: stream.shards[0].lane for name, stream in sampler.packs.items()}
     before = {name: served_tokens(stream) for name, stream in sampler.packs.items()}
-    report = _rows(pool, before, pack_draws(sampler.mix, pool, lane_of, tokens), SUPPLY_MARGIN)
+    report = _rows(pool, before, pack_draws(sampler.mix, pool, lane_of, tokens), SUPPLY_MARGIN, sampler.mix.max_epochs)
     drawn = [row for row in report if row["draw"] > 0]
     refuse_wrapping(drawn)
     return [{key: value for key, value in row.items() if key not in ("wraps", "short")} for row in drawn if row["short"]]
@@ -140,14 +155,14 @@ def _file(path: Path) -> dict:
     return {"path": str(path), "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest()}
 
 
-def _lanes(report: list[dict], lane_of: dict[str, str], margin: float) -> dict[str, dict]:
+def _lanes(report: list[dict], lane_of: dict[str, str], margin: float, max_epochs: int) -> dict[str, dict]:
     """The rows of ``report`` added up by lane, the pool and the size the supply rule asks of it."""
     out = {}
     for lane in sorted(set(lane_of.values())):
         rows = [row for row in report if lane_of[row["pack"]] == lane]
         before, draw = (math.fsum(row[key] for row in rows) for key in ("drawn_before", "draw"))
         out[lane] = {"pool_tokens": sum(row["pool_tokens"] for row in rows), "drawn_before": before, "draw": draw,
-                     "required_tokens": required_pool_tokens(before + draw, margin)}
+                     "required_tokens": required_pool_tokens((before + draw) / max_epochs, margin)}
     return out
 
 
@@ -183,7 +198,8 @@ def main(argv: list[str] | None = None) -> int:
                                                         "step_tokens": STEP_TOKENS},
                  "margin": a.margin, "date": datetime.now(UTC).date().isoformat()}
         record = {"tag": "estimate", "command": f"python -m bda.proxy.capacity {shlex.join(argv)}", "setup": setup,
-                  "lanes": _lanes(report, _train_packs(a.pools)[1], a.margin), "packs": report}
+                  "lanes": _lanes(report, _train_packs(a.pools)[1], a.margin, load_mix(a.mix).max_epochs),
+                  "packs": report}
         out = Path(a.out)
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")

@@ -1,5 +1,7 @@
 """Pool capacity: the expected draw of each pack, the supply rule, and the refusal of a run that would wrap one."""
 import json
+import math
+import warnings
 from pathlib import Path
 
 import pytest
@@ -196,3 +198,69 @@ def test_committed_e18_sizing_is_what_the_command_writes(tmp_path):
     for record in (committed, fresh):
         del record["command"], record["setup"]["date"]
     assert committed == fresh
+
+
+# ------------------------------------------------------------------------------------- max_epochs, and no other repeat
+def lane_shards(tmp_path, tokenizer):
+    """Two piece lanes and the exact lane ``indic``, packs of different sizes."""
+    shards = []
+    for name, lane, docs in [("a", "code", 23), ("b", "code", 9), ("e", "english", 41), ("c", "indic", 7),
+                             ("d", "indic", 11)]:
+        texts = [(f"{name}-{i}", "the quick brown fox " * (i % 5 + 1)) for i in range(docs)]
+        shards.append(write_shard(texts, tokenizer, tmp_path / name, pack_id=name, lane=lane, split="train",
+                                  source_id=name, lang=None))
+    return shards
+
+
+LANES = ("name: t\nlanes: {code: 0.35, english: 0.5, indic: 0.15}\nexact_lane: indic\n"
+         "packs:\n  code: {a: 3, b: 1}\n  indic: {c: 1, d: 1}\n")
+
+
+@pytest.mark.parametrize(("epochs", "rows", "seq_len"), [(1, 1, 1), (1, 2, 8), (3, 1, 1), (3, 2, 8)])
+def test_a_run_the_guard_passes_repeats_no_more_than_max_epochs(tmp_path, tiny_tokenizer, epochs, rows, seq_len):
+    """Filled to within a token (and the rounding to whole steps) of ``max_epochs`` x the pool: no further epoch."""
+    shards = lane_shards(tmp_path, tiny_tokenizer)
+    eos = Tokenizer.from_file(str(tiny_tokenizer)).token_to_id("<|endoftext|>")
+    path = tmp_path / "mix.yaml"
+    path.write_text(LANES + f"max_epochs: {epochs}\n", encoding="utf-8")
+    mix = load_mix(path)
+    pool, lane_of = {s.pack_id: s.token_count for s in shards}, {s.pack_id: s.lane for s in shards}
+    per_token = capacity.pack_draws(mix, pool, lane_of, 1)
+    n = rows * seq_len
+    steps = min(math.floor((epochs * pool[k] - 1) / per_token[k] / n) for k in pool)
+    for seed in (1, 2, 3):
+        sampler = MixtureSampler(shards, mix, seed=seed, rows=rows, seq_len=seq_len, bos_id=eos, eos_id=eos)
+        assert capacity.check_run(sampler, steps * n) is not None
+        with pytest.raises(ValueError, match="would wrap"):
+            capacity.check_run(sampler, (steps + 1) * n + math.ceil(1 / min(per_token.values())))
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore" if epochs > 1 else "error", RuntimeWarning)  # the sampler's, at a wrap
+            for _ in range(steps):
+                batch = sampler.next_batch()
+        assert max(batch.pack_epochs.values()) == epochs - 1
+
+
+def test_max_epochs_allows_that_many_and_still_refuses_a_pool_sized_wrong(tmp_path):
+    mix_path, pools_path = arm_files(tmp_path, 5_000_000)  # e6.x draws 9,999,155: 2 epochs of its pool
+    mix_path.write_text(mix_path.read_text(encoding="utf-8") + "max_epochs: 2\n", encoding="utf-8")
+    report = capacity.capacity_report(mix_path, pools_path, tokens=B0_TOKENS)
+    row = {row["pack"]: row for row in report}["e6.x"]
+    assert not row["wraps"] and row["short"] and row["fill"] == pytest.approx(1.9998, abs=1e-4)
+    assert row["required_tokens"] == 5_499_536  # half of what one epoch would need
+    capacity.refuse_wrapping(report)
+    wrong_mix, wrong_pools = arm_files(tmp_path, 4_000_000)
+    wrong_mix.write_text(wrong_mix.read_text(encoding="utf-8") + "max_epochs: 2\n", encoding="utf-8")
+    with pytest.raises(ValueError, match=r"would wrap: e6\.x: pool 4,000,000"):
+        capacity.refuse_wrapping(capacity.capacity_report(wrong_mix, wrong_pools, tokens=B0_TOKENS))
+
+
+def test_rows_of_one_pack_add_up(tmp_path):
+    pools = tmp_path / "pools.json"
+    rows = [{"split": "train", "name": "x", "lane": "english", "tokens": 100},
+            {"split": "train", "name": "x", "lane": "english", "tokens": 40},
+            {"split": "eval", "name": "x", "lane": "english", "tokens": 7}]
+    pools.write_text(json.dumps({"shards": rows}), encoding="utf-8")
+    assert capacity._train_packs(pools) == ({"x": 140}, {"x": "english"})
+    pools.write_text(json.dumps({"shards": [*rows, rows[0] | {"lane": "code"}]}), encoding="utf-8")
+    with pytest.raises(ValueError, match="pack x has shards in two lanes"):
+        capacity._train_packs(pools)
