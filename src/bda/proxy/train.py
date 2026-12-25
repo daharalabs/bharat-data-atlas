@@ -8,6 +8,11 @@
 **Steps.** One step is ``rows x seq_len`` tokens (16 x 1,024), ``--tokens`` rounded down to whole steps. The seed sets
 the model's initialisation (drawn on the CPU, so it is the same on every device) and the data order.
 
+**Pools** (``bda.proxy.capacity``). Before anything is written: a run that would draw more from a pack than
+``max_epochs`` times what it holds, its parent's draws included, is refused (``max_epochs`` is a key of the mix, 1 unless
+the run means to repeat data, and is recorded in the manifest). A pack under 1.1 x what is drawn from it, per epoch, is
+warned about and recorded (``supply_warnings``).
+
 **Optimizer and schedule.** Muon on every 2D matrix, the tied embedding included, and AdamW on the 0D and 1D
 parameters (D6's grouping and rates). The Muon is torch's with its Newton-Schulz iteration in bf16 where the device
 has bf16 of its own and in fp32 elsewhere (``bda.proxy.muon``). WSD: 5% linear warmup, stable to 85%, linear decay to 0.
@@ -51,6 +56,7 @@ from pathlib import Path
 import torch
 from tokenizers import Tokenizer
 
+from bda.proxy.capacity import SUPPLY_MARGIN, check_run
 from bda.proxy.mixture import MixtureSampler, load_mix
 from bda.proxy.model import ModelConfig, ProxyLM, autocast_ctx
 from bda.proxy.muon import Muon
@@ -509,10 +515,16 @@ def main(argv=None) -> dict | None:
         if scaler is not None:
             scaler.load_state_dict(ckpt["scaler"])
         _set_rng_state(a.device, ckpt["rng"])
-        if not a.resume:
-            cursors = ckpt["sampler_state"]["pack_cursors"]
+        cursors = ckpt["sampler_state"]["start_cursors" if a.resume else "pack_cursors"]  # where this run's draws began
     sampler = MixtureSampler(shards, mix, seed=a.seed, rows=a.rows, seq_len=a.seq_len, bos_id=eos, eos_id=eos,
                              start_cursors=cursors)
+    try:  # the whole run, before a resume replays it and before anything is written
+        supply_warnings = check_run(sampler, (total - run_start) * step_tokens)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
+    if supply_warnings:
+        warnings.warn(f"pools under the supply margin of {SUPPLY_MARGIN} x what this run draws (none is refused): "
+                      f"{', '.join(row['pack'] for row in supply_warnings)}", RuntimeWarning, stacklevel=2)
     if a.resume:
         sampler.load_state_dict(ckpt["sampler_state"])  # replays the steps of this run
     skipped = ckpt["scaler_skipped_steps"] if a.resume else 0
@@ -632,6 +644,8 @@ def main(argv=None) -> dict | None:
         "branch_pending_tokens_dropped": branch and branch["pending_tokens_dropped"],
         "branch_parent_git": branch and branch.get("parent_git"),  # a branch resumed from older code has none
         "branch_parent_mix_sha256": branch and branch.get("parent_mix_sha256"),
+        "max_epochs": mix.max_epochs,
+        "supply_warnings": supply_warnings,  # packs under the margin; one past max_epochs is refused
         "pack_epochs": batch.pack_epochs, "first_step_loss": rows[0]["loss"], "final": rows[-1],
         "tokens_per_s_mean": step_tokens * len(steady) / sum(steady) if steady else None,
         "disk": disk, "model_sha256": _sha256(out / "model.pt"), "wall_s": time.time() - t_run,

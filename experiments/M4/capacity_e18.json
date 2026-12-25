@@ -1,0 +1,213 @@
+{
+ "tag": "estimate",
+ "command": "python -m bda.proxy.capacity --mix tests/proxy/fixtures/e18_b.yaml --pools experiments/B0/results/pools.json --tokens 14991360 --parent-mix experiments/B0/mix.yaml --parent-steps 5188 --margin 1.1 --out experiments/M4/capacity_e18.json",
+ "setup": {
+  "what": "expected tokens each train pack serves, against its pool; no run",
+  "data": {
+   "path": "experiments/B0/results/pools.json",
+   "sha256": "8a271a1c4e0fefb89de9039e393da63136086d9f09988784ca5b8b29477db502"
+  },
+  "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3",
+  "mix": {
+   "path": "tests/proxy/fixtures/e18_b.yaml",
+   "sha256": "111b55dac0a215e9bf8e7e91f6f49a7c9b328666726f04031932c5144366fbf9"
+  },
+  "tokens": 14991360,
+  "parent": {
+   "path": "experiments/B0/mix.yaml",
+   "sha256": "988226e72a429b08cb34c024ebd7f4b7f17cda120bcb74ac9a1d100bf2f640e7",
+   "steps": 5188,
+   "step_tokens": 16384
+  },
+  "margin": 1.1,
+  "date": "2026-12-25"
+ },
+ "lanes": {
+  "code": {
+   "pool_tokens": 16532704,
+   "drawn_before": 12750028.799999999,
+   "draw": 2998272.0,
+   "required_tokens": 17323131
+  },
+  "english": {
+   "pool_tokens": 60501912,
+   "drawn_before": 46750105.6,
+   "draw": 5246976.0,
+   "required_tokens": 57196790
+  },
+  "indic": {
+   "pool_tokens": 16517342,
+   "drawn_before": 12750028.799999999,
+   "draw": 0.0,
+   "required_tokens": 14025032
+  },
+  "math_stem": {
+   "pool_tokens": 16516265,
+   "drawn_before": 12750028.799999999,
+   "draw": 6746112.0,
+   "required_tokens": 21445755
+  }
+ },
+ "packs": [
+  {
+   "pack": "finemath",
+   "pool_tokens": 8250133,
+   "drawn_before": 6375014.399999999,
+   "draw": 3373056.0,
+   "fill": 1.181565242645179,
+   "required_tokens": 10722878,
+   "wraps": true,
+   "short": true
+  },
+  {
+   "pack": "pes2o",
+   "pool_tokens": 8266132,
+   "drawn_before": 6375014.399999999,
+   "draw": 3373056.0,
+   "fill": 1.1792783371956796,
+   "required_tokens": 10722878,
+   "wraps": true,
+   "short": true
+  },
+  {
+   "pack": "code",
+   "pool_tokens": 16532704,
+   "drawn_before": 12750028.799999999,
+   "draw": 2998272.0,
+   "fill": 0.9525544520726917,
+   "required_tokens": 17323131,
+   "wraps": false,
+   "short": true
+  },
+  {
+   "pack": "fineweb-edu",
+   "pool_tokens": 60501912,
+   "drawn_before": 46750105.6,
+   "draw": 5246976.0,
+   "fill": 0.859428733425813,
+   "required_tokens": 57196790,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.bn",
+   "pool_tokens": 2121287,
+   "drawn_before": 1639091.821622623,
+   "draw": 0.0,
+   "fill": 0.7726874400411745,
+   "required_tokens": 1803002,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.te",
+   "pool_tokens": 1188071,
+   "drawn_before": 917968.7297815862,
+   "draw": 0.0,
+   "fill": 0.772654773815358,
+   "required_tokens": 1009766,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.gu",
+   "pool_tokens": 1205074,
+   "drawn_before": 931079.6586809055,
+   "draw": 0.0,
+   "fill": 0.7726327666856189,
+   "required_tokens": 1024188,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.hi",
+   "pool_tokens": 2537169,
+   "drawn_before": 1960283.427751756,
+   "draw": 0.0,
+   "fill": 0.7726262727282873,
+   "required_tokens": 2156312,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.ml",
+   "pool_tokens": 1249603,
+   "drawn_before": 965456.3289267935,
+   "draw": 0.0,
+   "fill": 0.7726104442185187,
+   "required_tokens": 1062002,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.mr",
+   "pool_tokens": 1400568,
+   "drawn_before": 1081983.0287495782,
+   "draw": 0.0,
+   "fill": 0.7725315934317921,
+   "required_tokens": 1190182,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.as",
+   "pool_tokens": 612899,
+   "drawn_before": 473317.4670819452,
+   "draw": 0.0,
+   "fill": 0.7722601392430812,
+   "required_tokens": 520650,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.ur",
+   "pool_tokens": 1663733,
+   "drawn_before": 1284824.0597105124,
+   "draw": 0.0,
+   "fill": 0.7722537568891837,
+   "required_tokens": 1413307,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.pa",
+   "pool_tokens": 1013128,
+   "drawn_before": 782269.0969576354,
+   "draw": 0.0,
+   "fill": 0.7721325409599136,
+   "required_tokens": 860497,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.or",
+   "pool_tokens": 885514,
+   "drawn_before": 683727.9930757034,
+   "draw": 0.0,
+   "fill": 0.7721255599298299,
+   "required_tokens": 752101,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.ta",
+   "pool_tokens": 1506123,
+   "drawn_before": 1158713.8922915466,
+   "draw": 0.0,
+   "fill": 0.7693355006805862,
+   "required_tokens": 1274586,
+   "wraps": false,
+   "short": false
+  },
+  {
+   "pack": "fineweb-2.kn",
+   "pool_tokens": 1134173,
+   "drawn_before": 871313.2953694138,
+   "draw": 0.0,
+   "fill": 0.7682366758593387,
+   "required_tokens": 958445,
+   "wraps": false,
+   "short": false
+  }
+ ]
+}

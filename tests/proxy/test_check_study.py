@@ -186,6 +186,26 @@ def test_check_study_flags_rebuilt_arm_pool():
     assert "shard 'e6.x.hi'" in error and "e6.x seed 1234" in error and "e6.x seed 1235" in error
 
 
+def test_check_study_refuses_repeated_data_a_study_did_not_declare():
+    runs = [manifest(max_epochs=4), manifest(seed=1235, max_epochs=1), manifest(seed=1236)]  # none said: 1
+    [error] = check_study.check_study(runs)
+    assert error.startswith("B0 seed 1234: max_epochs is 4") and "allow_repeat" in error
+    assert check_study.check_study(runs, allow_repeat=True) == []
+
+
+@pytest.mark.parametrize(("declared", "errors"), [(None, 1), ('{"allow_repeat": true}', 0),
+                                                  ('{"allow_repeat": false}', 1), ('{"allow_repeat": "true"}', 1),
+                                                  ('{"allow_repeat": tr', 2), ("[true]", 2)],
+                         ids=["no study.json", "declared", "declined", "a string", "cut off", "not an object"])
+def test_cli_reads_allow_repeat_from_the_study_json(tmp_path, capsys, declared, errors):
+    write(tmp_path, "E17", "r", manifest(max_epochs=8))
+    write(tmp_path, "M4", "b0", manifest())
+    if declared is not None:
+        (tmp_path / "E17" / "study.json").write_text(declared)
+    assert check_study.main([str(tmp_path)]) == bool(errors)
+    assert f"2 studies, {errors} errors" in capsys.readouterr().out
+
+
 def test_committed_studies_pass(capsys):
     assert check_study.main([str(Path(__file__).resolve().parents[2] / "experiments")]) == 0
     assert " 0 run summaries" not in capsys.readouterr().out

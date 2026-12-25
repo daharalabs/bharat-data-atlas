@@ -15,12 +15,11 @@ from bda.proxy.kaggle import Job
 from bda.proxy.shards import discover_shards, shard_set_sha256, write_shard
 from bda.tokenizer.train_bpe import save, train_raw
 
-pytestmark = pytest.mark.filterwarnings("ignore:pack .* so documents repeat:RuntimeWarning")
-
 REPO = Path(__file__).resolve().parents[2]
 TINY = {"n_layer": 2, "d_model": 64, "n_head": 4, "ffn_hidden": 128}
-TRAIN_PACKS = {"en-a": ("english", None, 120), "code-a": ("code", None, 120), "fineweb-2.hi": ("indic", None, 80),
-               "fineweb-2.bn": ("indic", None, 80)}
+# pools large enough that the longest run here (4 steps of 16,384) keeps the supply margin: training refuses a wrap
+TRAIN_PACKS = {"en-a": ("english", None, 600), "code-a": ("code", None, 600), "fineweb-2.hi": ("indic", None, 400),
+               "fineweb-2.bn": ("indic", None, 400)}
 EVAL_PACKS = {"india_knowledge": ("english", "india_knowledge", 3), "indic.hi": ("indic", "indic.hi", 3)}
 MIX = "name: B0\nlanes: {english: 0.5, code: 0.35, indic: 0.15}\nexact_lane: indic\n"
 _WORDS = ["the", "quick", "brown", "fox", "def", "return", "x", "3.14", "{", "}", "আমি", "বাংলায়", "नमस्ते", "दुनिया"]

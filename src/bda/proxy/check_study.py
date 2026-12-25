@@ -13,6 +13,8 @@ A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``
 * **A train shard name** that two runs both read has the same hash in both.
 * **The branched runs** of a study, of every arm, share the step they branched at, the last step and the step where the
   decay starts.
+* **Repeated data** (``max_epochs`` above 1, from the run's mix; a summary that does not say has 1) is for a study that
+  declares it: ``<root>/<study>/study.json`` with ``"allow_repeat": true``.
 * **A replica** (a summary with ``replica``: one seed trained once more) is not a seed of its arm: it is held to the
   study-wide rules, and to what the runs of one arm share only against its twin, the run of the same arm and seed.
 
@@ -89,10 +91,15 @@ def branch_schedule_errors(manifests: list[dict]) -> list[str]:
     return errors
 
 
-def check_study(manifests: list[dict]) -> list[str]:
-    """The errors of one study's run summaries; an empty list if the runs can be compared."""
+def check_study(manifests: list[dict], *, allow_repeat: bool = False) -> list[str]:
+    """The errors of one study's run summaries; an empty list if the runs can be compared. ``allow_repeat``: the study
+    declares that its runs may repeat data."""
     errors = [f"{_run(manifest)}: its summary has no {NAMES.get(key, key)}"
               for manifest in manifests for key in (*STUDY_KEYS, *ARM_KEYS, SHARDS) if manifest.get(key) is None]
+    if not allow_repeat:
+        errors += [f"{_run(manifest)}: max_epochs is {manifest['max_epochs']}, so it repeats data, which only a study "
+                   f'with "allow_repeat": true in its study.json may'
+                   for manifest in manifests if (manifest.get("max_epochs") or 1) > 1]
     errors += _mixed(manifests, STUDY_KEYS, "study")
     arms: dict = {}
     twins: dict = {}
@@ -106,6 +113,16 @@ def check_study(manifests: list[dict]) -> list[str]:
         if manifest.get("replica") and (twin := twins.get((manifest.get("arm"), manifest.get("seed")))):
             errors += _mixed([twin, manifest], ARM_KEYS, f"replica of {_run(twin)}")
     return errors + _shards_that_differ(manifests) + branch_schedule_errors(manifests)
+
+
+def _allows_repeat(study_json: Path) -> bool:
+    """Whether the study's ``study.json`` says ``"allow_repeat": true``; a study without the file does not."""
+    if not study_json.is_file():
+        return False
+    declared = json.loads(study_json.read_text(encoding="utf-8"))
+    if not isinstance(declared, dict):
+        raise TypeError("not a JSON object")
+    return declared.get("allow_repeat") is True
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -129,7 +146,12 @@ def main(argv: list[str] | None = None) -> int:
                 manifests.append(manifest)
             except (ValueError, TypeError) as error:
                 found.append(f"{path.name}: not a run summary ({error})")
-        for error in found + check_study(manifests):
+        allow_repeat = False
+        try:
+            allow_repeat = _allows_repeat(root / study / "study.json")
+        except (ValueError, TypeError) as error:
+            found.append(f"study.json: cannot be read ({error})")
+        for error in found + check_study(manifests, allow_repeat=allow_repeat):
             print(f"{study}: {error}")
             errors += 1
     total = sum(len(paths) for paths in studies.values())

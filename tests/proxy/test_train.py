@@ -658,3 +658,90 @@ def test_mps_bf16_run_and_resume(env, tmp_path):
     m = train.main([*args, "--resume"])
     assert (m["platform"], m["precision"], m["ns_dtype"], m["steps"]) == ("mac-mps", "bf16", "bf16", 4)
     assert abs(m["first_step_loss"] - math.log(300)) < 0.3
+
+
+# ------------------------------------------------------------------------------------------------ pool supply guard
+# code is the fullest pack under mix B (share 0.65): the tests size a run by how full it gets
+@pytest.fixture(scope="module")
+def supply(env, tmp_path_factory):
+    shards = make_shards(tmp_path_factory.mktemp("supply"), env / "tokenizer.json",
+                         packs=PACKS | {"en-a": ("english", 400), "code-a": ("code", 60),
+                                        "fineweb-2.hi": ("indic", 200), "fineweb-2.bn": ("indic", 200)})
+    sha256 = hashlib.sha256((env / "tokenizer.json").read_bytes()).hexdigest()
+    pool = {s.pack_id: s.token_count for s in discover_shards(shards, "train", sha256)}
+    return shards, pool["code-a"]
+
+
+def steps_to_fill(pool_tokens, fill):
+    """The steps of mix B that draw ``fill`` of the code pool, or just under it."""
+    return math.floor(fill * pool_tokens / (0.65 * STEP))
+
+
+def manifest_of(out):
+    return json.loads((out / "run_manifest.json").read_text())
+
+
+def test_a_run_that_would_wrap_is_refused_before_training(env, supply, tmp_path):
+    shards, code = supply
+    out = tmp_path / "out"
+    with pytest.raises(SystemExit, match=r"would wrap: code-a: pool [\d,]+, needs [\d,]+"):
+        train.main(argv(env, out, mix="B", shards=shards, steps=steps_to_fill(code, 1.2)))
+    assert not out.exists()  # nothing written, nothing trained
+
+
+def test_a_pool_under_the_supply_margin_warns_and_is_recorded(env, supply, tmp_path):
+    shards, code = supply  # as B0's code pool under E18 (b): fill 0.95, no wrap
+    with pytest.warns(RuntimeWarning, match="under the supply margin of 1.1.*code-a"):
+        train.main(argv(env, tmp_path / "out", mix="B", shards=shards, steps=steps_to_fill(code, 0.953)))
+    [row] = manifest_of(tmp_path / "out")["supply_warnings"]
+    assert row["pack"] == "code-a" and row["pool_tokens"] == code and row["drawn_before"] == 0
+    assert 1 / 1.1 < row["fill"] <= 1 and row["required_tokens"] > code
+    assert set(row) == {"pack", "pool_tokens", "drawn_before", "draw", "fill", "required_tokens"}
+
+
+def test_a_run_with_margin_to_spare_records_no_warning(env, supply, tmp_path):
+    shards, code = supply
+    train.main(argv(env, tmp_path / "out", mix="B", shards=shards, steps=steps_to_fill(code, 0.5)))
+    assert manifest_of(tmp_path / "out")["supply_warnings"] == []
+
+
+def test_a_branch_counts_what_its_parent_drew(env, supply, tmp_path):
+    shards, code = supply
+    steps = steps_to_fill(code, 0.6)
+    parent = tmp_path / "parent"
+    train.main(argv(env, parent, mix="B", shards=shards, steps=steps, extra=["--stop-after", str(steps - 1)]))
+
+    def branch(out, new_steps, *extra):
+        return train.main(argv(env, out, mix="B", shards=shards, steps=new_steps,
+                               extra=["--branch-from", str(parent / f"ckpt_{steps - 1}.pt"), "--decay-start",
+                                      str(steps - 1), *extra]))
+
+    # the new steps alone would fit (0.6 of the pool), but not on top of the parent's draws
+    with pytest.raises(SystemExit, match="would wrap: code-a"):
+        branch(tmp_path / "long", steps)
+    assert not (tmp_path / "long").exists()
+    more = steps_to_fill(code, 0.35)  # about 0.93 of the pool in all
+    with pytest.warns(RuntimeWarning, match="under the supply margin"):
+        branch(tmp_path / "short", more, "--stop-after", str(steps))
+    with pytest.warns(RuntimeWarning, match="under the supply margin"):
+        branch(tmp_path / "short", more, "--resume")  # the same rows after a resume
+    [row] = manifest_of(tmp_path / "short")["supply_warnings"]
+    assert row["pack"] == "code-a" and 0 < row["drawn_before"] < code
+    assert row["drawn_before"] + row["draw"] == pytest.approx(row["fill"] * code)
+
+
+def test_max_epochs_lets_a_run_repeat_and_is_recorded(env, supply, tmp_path):
+    shards, code = supply
+    (tmp_path / "R.yaml").write_text(MIX_B + "max_epochs: 2\n")
+
+    def repeating(out, fill):
+        steps = steps_to_fill(code, fill)
+        return train.main(argv(env, out, mix="B", shards=shards, steps=steps,
+                               extra=["--mix", str(tmp_path / "R.yaml")]))
+
+    with pytest.raises(SystemExit, match="would wrap: code-a"):
+        repeating(tmp_path / "over", 2.3)
+    assert repeating(tmp_path / "out", 1.5)["pack_epochs"]["code-a"] == 1
+    assert manifest_of(tmp_path / "out")["max_epochs"] == 2
+    train.main(argv(env, tmp_path / "once", mix="B", shards=shards, steps=steps_to_fill(code, 0.5)))
+    assert manifest_of(tmp_path / "once")["max_epochs"] == 1
