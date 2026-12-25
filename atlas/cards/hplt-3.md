@@ -8,7 +8,7 @@
 | Stages | PT |
 | Status | amber |
 | Course reference | none |
-| Languages | hi, bn, mr, ml, pa, or |
+| Languages | hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as |
 | Hugging Face id | none |
 | URL | https://hplt-project.org/datasets/v3.0 |
 

@@ -9,12 +9,12 @@
 | Status | green |
 | Course reference | none |
 | Languages | en |
-| Hugging Face id | none |
+| Hugging Face id | overthelex/indian-court-decisions |
 | URL | https://github.com/vanga/indian-supreme-court-judgments |
 
 ## Why
 
-Primary, dated and citable Indian reasoning. PDF extraction and personal data are the risks.
+Primary, dated and citable Indian reasoning. PDF extraction and personal data are the risks. Sampled from the overthelex/indian-court-decisions mirror (card CC-BY-4.0, from AWS Open Data).
 
 ## Audit
 

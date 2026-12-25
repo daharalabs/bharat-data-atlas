@@ -10,7 +10,7 @@ import pyarrow.parquet as pq
 import pytest
 
 from bda.atlas.cards import render_card
-from bda.atlas.registry import Source
+from bda.atlas.registry import Source, hub_sample
 from bda.audit import contam, run
 from bda.audit.contam import NgramIndex
 from bda.audit.run import AUDIT_VERSION, PLAN_LANGS, _index_complete, _same_settings, audit_sample, collate, plan_pairs
@@ -260,3 +260,49 @@ def test_a_pair_whose_re_audit_failed_stays_marked_on_its_card(tmp_path):
     work_result(args.work, "alpha.bn", 9)
     card = render_card(TWO, collate([TWO], args)["alpha"])
     assert "Older definitions (hi):" in card
+
+
+def test_plan_pairs_goes_language_by_language_over_templated_files():
+    templated = replace(SOURCE, languages=("hi", "bn", "ne"), sample={"data_files": "data/{lang}/x.jsonl.gz"})
+    assert plan_pairs(templated) == ["hi", "bn"]
+
+
+@pytest.mark.parametrize("fetch", ["hplt", "pmindia"])
+def test_sources_with_their_own_fetcher_are_not_planned(fetch):
+    own = replace(SOURCE, hf_id=None, sample={"fetch": fetch, "data_files": "https://x/{lang}", "lang_codes": {}})
+    assert not hub_sample(own)
+    assert hub_sample(SOURCE) and hub_sample(replace(SOURCE, sample={**SOURCE.sample, "fetch": "hf_files"}))
+    assert not hub_sample(replace(SOURCE, sample=None))
+
+
+@pytest.mark.parametrize(("block", "passed"), [({}, 1_000), ({"shuffle_buffer": 5_000}, 5_000)])
+def test_run_one_takes_the_sample_blocks_shuffle_buffer(tmp_path, monkeypatch, block, passed):
+    """``sansad-debates`` has a buffer of its own in the audit; a block's ``shuffle_buffer`` goes before it."""
+    src = replace(SOURCE, id="sansad-debates", sample={**SOURCE.sample, **block})
+    seen = []
+
+    def stop(source, out_dir, **kwargs):
+        seen.append(kwargs["shuffle_buffer"])
+        raise OSError("stop here")
+
+    monkeypatch.setattr(run, "sample_source", stop)
+    args = argparse.Namespace(work=tmp_path, max_chars=500, index=tmp_path / "index")
+    with pytest.raises(OSError, match="stop here"):
+        run.run_one(src, None, args)
+    assert seen == [passed]
+
+
+def test_run_one_redraws_a_sample_taken_with_another_shuffle_buffer(tmp_path, monkeypatch):
+    src = replace(SOURCE, sample={**SOURCE.sample, "shuffle_buffer": 5_000})
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    (samples / "alpha.parquet").write_bytes(b"old")
+    (samples / "alpha.manifest.json").write_text(json.dumps({"max_chars": 500, "shuffle_buffer": 100}))
+
+    def stop(source, out_dir, **kwargs):
+        raise OSError("drawn again")
+
+    monkeypatch.setattr(run, "sample_source", stop)
+    args = argparse.Namespace(work=tmp_path, max_chars=500, index=tmp_path / "index")
+    with pytest.raises(OSError, match="drawn again"):
+        run.run_one(src, None, args)

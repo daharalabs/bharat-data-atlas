@@ -16,6 +16,7 @@ import datasets
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+import zstandard
 
 from bda.atlas.registry import Source
 from bda.fetch import sample as sampler
@@ -210,7 +211,7 @@ def test_lang_field_filters_rows(tmp_path, no_hub):
 
 def test_no_matching_rows_is_an_error(tmp_path, no_hub):
     src = local(tmp_path, ["a"], language=["hi"])
-    with pytest.raises(RuntimeError, match="org/alpha"):
+    with pytest.raises(RuntimeError, match=r"org/alpha.*no documents sampled"):  # the audit looks for the phrase
         sample_source(src, tmp_path / "out", lang="ta")
     assert list((tmp_path / "out").iterdir()) == []
 
@@ -447,3 +448,60 @@ def test_text_files_with_bytes_that_are_not_utf8_are_still_read(tmp_path, monkey
 
 def test_manifest_names_the_reader_of_parquet_rows(tmp_path, no_hub):
     assert manifest_of(sample_source(local(tmp_path), tmp_path / "out"))["reader"] == "parquet-rows/1"
+
+
+def test_sample_reads_zst_jsonl(tmp_path, no_hub):
+    """MADLAD-like JSON lines compressed with zstd sample like their plain twin."""
+    lines = "".join(json.dumps({"text": text}) + "\n" for text in TEXTS)
+    plain, packed = tmp_path / "part.jsonl", tmp_path / "zst" / "part.jsonl.zst"
+    plain.write_text(lines, encoding="utf-8")
+    packed.parent.mkdir()
+    packed.write_bytes(zstandard.ZstdCompressor().compress(lines.encode()))
+    drawn = {}
+    for path in (plain, packed):
+        src = make({"config": None, "split": "train", "text_field": "text", "data_files": str(path)})
+        drawn[path.suffix] = read_sample(sample_source(src, tmp_path / f"out{path.suffix}"))["text"].to_pylist()
+    assert drawn[".zst"] == drawn[".jsonl"]
+    assert sorted(drawn[".zst"]) == TEXTS
+
+
+def test_templated_data_files_are_filled_with_the_language(tmp_path, no_hub):
+    for code in ("hi", "bn"):
+        folder = tmp_path / "data" / code
+        folder.mkdir(parents=True)
+        (folder / f"{code}_clean.jsonl").write_text(json.dumps({"text": f"{code} one"}) + "\n", encoding="utf-8")
+    template = str(tmp_path / "data" / "{lang}" / "{lang}_clean.jsonl")
+    src = make({"config": None, "split": "train", "text_field": "text", "data_files": template})
+    path = sample_source(src, tmp_path / "out", lang="bn")
+    table = read_sample(path)
+    assert (table["text"].to_pylist(), table["lang"].to_pylist()) == (["bn one"], ["bn"])
+    assert manifest_of(path)["files"] == ["bn_clean.jsonl"]
+    with pytest.raises(ValueError, match="needs a lang"):
+        sample_source(src, tmp_path / "out")
+    with pytest.raises(ValueError, match=r"alpha.*'ta'"):  # not one of the source's languages
+        sample_source(src, tmp_path / "out", lang="ta")
+
+
+def test_templated_data_files_use_lang_codes(tmp_path, no_hub):
+    (tmp_path / "hin_Deva.jsonl").write_text(json.dumps({"text": "x"}) + "\n", encoding="utf-8")
+    sample = {"config": None, "split": "train", "text_field": "text", "data_files": str(tmp_path / "{lang}.jsonl"),
+              "lang_codes": {"hi": "hin_Deva"}}
+    path = sample_source(make(sample), tmp_path / "out", lang="hi")
+    assert manifest_of(path)["files"] == ["hin_Deva.jsonl"]
+
+
+@pytest.mark.parametrize("fetch", ["hplt", "pmindia"])
+def test_sources_with_their_own_fetcher_are_not_sampled(tmp_path, fetch):
+    src = make({"fetch": fetch, "data_files": "https://example.org/{lang}", "lang_codes": {"hi": "hi"}}, hf_id=None)
+    with pytest.raises(ValueError, match="bda.fetch.extra"):
+        sample_source(src, tmp_path, lang="hi")
+
+
+def test_the_sample_block_sets_the_shuffle_buffer(tmp_path, no_hub):
+    src = local(tmp_path)
+    src = replace(src, sample={**src.sample, "shuffle_buffer": 150})
+    assert manifest_of(sample_source(src, tmp_path / "default"))["shuffle_buffer"] == 150
+    assert manifest_of(sample_source(src, tmp_path / "more", shuffle_buffer=151))["shuffle_buffer"] == 151
+    with pytest.raises(ValueError, match=r"alpha.*shuffle_buffer of at least 150"):
+        sample_source(src, tmp_path / "less", shuffle_buffer=149)
+    assert not (tmp_path / "less").exists()

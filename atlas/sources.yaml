@@ -189,7 +189,8 @@
     bug.
   course_ref: transcript L446, 526; widgets 11, 15
   languages: [hi, bn, ta, te, mr, ur, gu, kn, ml, pa, or, as]
-  sample: null
+  # only the first file of the clean split of each language (fetched one language at a time)
+  sample: {config: null, split: train, text_field: text, data_files: 'data/{lang}/{lang}_clean_0000.jsonl.gz', revision: 9d886a76bd8fa69b294f2dd3843dacb8388ee5a5}
 - id: culturax
   name: CulturaX
   url: https://huggingface.co/datasets/uonlp/CulturaX
@@ -828,8 +829,9 @@
   reason: 'Large human web corpus with more Indic text to draw on. CC0 covers only the packaging: HPLT does not own the
     text, so page copyright stays with authors.'
   course_ref: null
-  languages: [hi, bn, mr, ml, pa, or]
-  sample: null
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  # data_files is the map listing each language's files (bda.fetch.extra.hplt_sample)
+  sample: {fetch: hplt, data_files: 'https://data.hplt-project.org/three/sorted/{lang}.map', text_field: text, lang_codes: {hi: hin_Deva, bn: ben_Beng, mr: mar_Deva, te: tel_Telu, ta: tam_Taml, gu: guj_Gujr, ur: urd_Arab, kn: kan_Knda, or: ory_Orya, ml: mal_Mlym, pa: pan_Guru, as: asm_Beng}}
 - id: glotcc-v1
   name: GlotCC V1
   url: https://huggingface.co/datasets/cis-lmu/GlotCC-V1
@@ -952,7 +954,8 @@
     the re-transcription and political balance.
   course_ref: null
   languages: [en, hi]
-  sample: {config: all, split: train, text_field: full_markdown, lang_field: language, lang_values: {en: English, hi: Hindi}, revision: 47ace2ceb7debcf7374f6b4ab2fefe208107ae5f}
+  # the language column holds en, hi or en+hi (measured), so a language code is its own value
+  sample: {config: all, split: train, text_field: full_markdown, lang_field: language, revision: 47ace2ceb7debcf7374f6b4ab2fefe208107ae5f, data_files: 'parquet/*/*.parquet', fetch: hf_files, files: 8}
 - id: lok-sabha-qa
   name: Lok Sabha questions and answers
   url: https://huggingface.co/datasets/opensansad/lok-sabha-qa
@@ -982,16 +985,18 @@
 - id: supreme-court-judgments
   name: Supreme Court judgments (AWS open data)
   url: https://github.com/vanga/indian-supreme-court-judgments
-  hf_id: null
+  hf_id: overthelex/indian-court-decisions
   licence: CC-BY-4.0
   gated: 'no'
   origin: human
   stages: [PT, RL]
   status: green
-  reason: Primary, dated and citable Indian reasoning. PDF extraction and personal data are the risks.
+  reason: Primary, dated and citable Indian reasoning. PDF extraction and personal data are the risks. Sampled from
+    the overthelex/indian-court-decisions mirror (card CC-BY-4.0, from AWS Open Data).
   course_ref: null
   languages: [en]
-  sample: null
+  # rows are sorted by year (1950 first): a sample shuffles all 40,044 rows
+  sample: {config: supreme_court, split: train, text_field: full_text, revision: 30e604222ae94c9881dd42626b2cd07294cf1e56, shuffle_buffer: 40044}
 - id: high-court-judgments
   name: High Court judgments (AWS open data)
   url: https://github.com/vanga/indian-high-court-judgments
@@ -1108,8 +1113,9 @@
   status: green
   reason: Parallel text in 13 languages. It is small and gives the government's view.
   course_ref: null
-  languages: []
-  sample: null
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  # tab-separated, no header: English, then the language (bda.fetch.extra.pmindia_documents)
+  sample: {fetch: pmindia, data_files: 'https://data.statmt.org/pmindia/v1/parallel/pmindia.v1.{lang}-en.tsv', lang_codes: {hi: hi, bn: bn, mr: mr, te: te, ta: ta, gu: gu, ur: ur, kn: kn, or: or, ml: ml, pa: pa, as: as}}
 - id: egazette-india-code
   name: eGazette and India Code
   url: https://egazette.gov.in
@@ -1203,7 +1209,8 @@
     hi, so use fresh dumps. dumps.wikimedia.org/legal.html says CC BY-SA 4.0 (and GFDL) for the dumps' text.
   course_ref: null
   languages: [gu, ta, bn, te, ml, sa, hi, mr, as, pa, kn, or]
-  sample: null
+  # no hi or bn: those dumps hold almost no text (measured: 0.8 MB and 5 rows)
+  sample: {config: 20231201.ta, split: train, text_field: text, lang_configs: {ta: 20231201.ta, te: 20231201.te, kn: 20231201.kn, ml: 20231201.ml, mr: 20231201.mr, or: 20231201.or, as: 20231201.as, pa: 20231201.pa, gu: 20231201.gu}, revision: f31a033f5f3d2107b3e864e578710df104a00baa}
 - id: project-madurai
   name: Project Madurai
   url: https://projectmadurai.org

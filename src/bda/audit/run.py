@@ -22,7 +22,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
 
-from bda.atlas.registry import Source, load_registry, validate
+from bda.atlas.registry import Source, hub_sample, load_registry, templated, validate
 from bda.audit import AUDIT_VERSION
 from bda.audit.contam import NgramIndex, missing_sets
 from bda.audit.dup import exact_dup_rate, near_dup_flags
@@ -52,7 +52,7 @@ PRIORITY = ("fineweb-2", "sangraha-verified", "indiccorp-v2", "wikipedia", "sans
 def plan_pairs(src: Source) -> list[str | None]:
     """The languages to sample one by one, or ``[None]`` for one sample of the source's split."""
     mappings = [src.sample[k] for k in ("lang_configs", "lang_splits", "lang_values") if k in src.sample]
-    if not mappings and not src.sample.get("lang_field"):
+    if not mappings and not src.sample.get("lang_field") and not templated(src.sample.get("data_files")):
         return [None]
     return [lang for lang in PLAN_LANGS if lang in src.languages and all(lang in m for m in mappings)]
 
@@ -132,6 +132,12 @@ def _same_settings(path: Path, src: Source, max_chars: int) -> bool:
     return record.get("max_chars") == max_chars and (pinned is None or record.get("revision") == pinned)
 
 
+def _same_buffer(manifest: Path, src: Source) -> bool:
+    """Whether a sample was shuffled with at least the buffer its sample block asks for."""
+    needed = src.sample.get("shuffle_buffer")
+    return needed is None or json.loads(manifest.read_text(encoding="utf-8")).get("shuffle_buffer", 0) >= needed
+
+
 def _is_current(done: Path, src: Source, max_chars: int, *, index_complete: bool) -> bool:
     """Whether a finished result can stand: same sample settings and definitions of the measures, and not audited
     against a benchmark index that lacked a set the index now has."""
@@ -150,10 +156,11 @@ def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
     stem = _stem(src.id, lang)
     samples = args.work / "samples"
     parquet, manifest = samples / f"{stem}.parquet", samples / f"{stem}.manifest.json"
-    buffer = SHUFFLE_BUFFERS.get(src.id)
+    buffer = src.sample.get("shuffle_buffer") or SHUFFLE_BUFFERS.get(src.id)
     started = time.monotonic()
     try:
-        if not (parquet.exists() and manifest.exists() and _same_settings(manifest, src, args.max_chars)):
+        if not (parquet.exists() and manifest.exists() and _same_settings(manifest, src, args.max_chars)
+                and _same_buffer(manifest, src)):
             sample_source(src, samples, lang=lang, max_chars=args.max_chars, shuffle_buffer=buffer)
         sampled = time.monotonic()
         audit = audit_sample(parquet, src, NgramIndex.load(args.index))
@@ -235,7 +242,7 @@ def collate(sources: Sequence[Source], args: argparse.Namespace) -> dict:
     previous_path = args.results / "audits.json"
     previous = json.loads(previous_path.read_text(encoding="utf-8")) if previous_path.exists() else {}
     registry = {s.id: s for s in sources}
-    planned = {s.id: s for s in sources if s.sample is not None and s.status in ("green", "amber")}
+    planned = {s.id: s for s in sources if hub_sample(s) and s.status in ("green", "amber")}
     audits = {}
     for source_id in dict.fromkeys([*planned, *previous]):
         src, old = planned.get(source_id), previous.get(source_id)
@@ -349,7 +356,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not args.collate:
         if not args.index.exists():
             raise FileNotFoundError(f"{args.index}: build it first with python -m bda.audit.contam")
-        picked = [s for s in sources if s.sample and s.status in ("green", "amber")
+        picked = [s for s in sources if hub_sample(s) and s.status in ("green", "amber")
                   and (not args.only or s.id in args.only)]
         picked.sort(key=lambda s: PRIORITY.index(s.id) if s.id in PRIORITY else len(PRIORITY))
         pairs = [(src, lang) for src in picked for lang in plan_pairs(src)]

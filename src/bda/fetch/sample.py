@@ -12,8 +12,13 @@ the starts of a few files. The groups are read on Python threads that ``datasets
 The manifest's ``reader`` names what decoded the rows (``parquet-rows/1``, ``text-lines/1`` or ``datasets-<version>``);
 the number goes up when a change could make the same settings draw different documents.
 
+A ``data_files`` path may hold ``{lang}``, filled with the language (or its ``lang_codes`` value); such a source is
+sampled one language at a time. A block with ``fetch: hplt`` or ``pmindia`` is read by ``bda.fetch.extra``.
+
 ``lang_values`` maps our language code to the value the dataset's ``lang_field`` uses (``hi`` to ``Hindi``), and
-``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it.
+``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it. A sample
+block's ``shuffle_buffer`` is the source's own: the default for it, and a smaller one is refused (a file sorted by year
+must be shuffled whole).
 
 ``datasets`` finds the files and shuffles the stream, but parquet rows are read here, with
 ``ParquetFile.iter_batches(use_threads=False, pre_buffer=False)``. The ``datasets`` parquet reader reads on pyarrow's
@@ -26,7 +31,8 @@ import json
 import os
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from itertools import batched
 from pathlib import Path
@@ -40,14 +46,14 @@ from datasets.packaged_modules.parquet.parquet import ParquetConfig
 from datasets.packaged_modules.text.text import TextConfig
 from huggingface_hub import HfApi
 
-from bda.atlas.registry import COMMIT, Source
+from bda.atlas.registry import COMMIT, LANG_TEMPLATE, URL_FETCHERS, Source, templated
 
 # Documents held to shuffle the stream. This many are fetched before the first one comes out.
 SHUFFLE_BUFFER = 10_000
 SCHEMA = pa.schema([(name, pa.string()) for name in ("doc_id", "text", "source_id", "lang")])
 _BATCH_ROWS = 1_000  # rows read or written at a time
 _READ_BUFFER = 1 << 20  # bytes; without it a whole column chunk is fetched before its first row
-_JSON_FILE = re.compile(r"\.jsonl?(\.gz)?$")  # data_files of this kind are read by the json builder, others as parquet
+_JSON_FILE = re.compile(r"\.jsonl?(\.(gz|zst))?$")  # data_files of this kind are read by the json builder, others as parquet
 
 
 def _in_repo(entry: str) -> bool:
@@ -55,12 +61,12 @@ def _in_repo(entry: str) -> bool:
     return "://" not in entry and not Path(entry).is_absolute()
 
 
-def _parquet_rows(paths: list[str], columns: tuple[str, ...]) -> Iterator[dict]:
+def _parquet_rows(paths: list[str], columns: tuple[str, ...], batch_rows: int = _BATCH_ROWS) -> Iterator[dict]:
     """Yield the rows of the parquet files, without pyarrow's background threads."""
     for path in paths:
         with fsspec.open(path, "rb") as file:
             parquet = pq.ParquetFile(file, pre_buffer=False, buffer_size=_READ_BUFFER)
-            for batch in parquet.iter_batches(_BATCH_ROWS, columns=list(columns), use_threads=False):
+            for batch in parquet.iter_batches(batch_rows, columns=list(columns), use_threads=False):
                 yield from batch.to_pylist()
 
 
@@ -105,10 +111,28 @@ def _open_stream(
     return builder.as_streaming_dataset(split=split), revision, files, f"datasets-{datasets.__version__}"
 
 
+def _for_lang(src: Source, lang: str | None) -> Source:
+    """``src`` with the ``{lang}`` template of its ``data_files`` filled in; ``src`` itself if it has none."""
+    if not templated(src.sample.get("data_files")):
+        return src
+    if lang is None:
+        raise ValueError(f"{src.id}: needs a lang: its data_files are one per language")
+    codes = src.sample.get("lang_codes")
+    if lang not in (codes if codes is not None else src.languages):
+        raise ValueError(f"{src.id}: no data file for lang {lang!r}")
+    code = codes[lang] if codes else lang
+    data_files = src.sample["data_files"]
+    if isinstance(data_files, str):
+        filled = data_files.replace(LANG_TEMPLATE, code)
+    else:
+        filled = [entry.replace(LANG_TEMPLATE, code) for entry in data_files]
+    return replace(src, sample={**src.sample, "data_files": filled})
+
+
 def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]:
     """Return the config, the split and the field to filter on, so that only rows known to be in ``lang`` are read."""
     config, split = src.sample["config"], src.sample["split"]
-    if lang is None:
+    if lang is None or templated(src.sample.get("data_files")):  # a templated path holds one language only
         return config, split, None
     chosen = {}
     for key, mapping in (("config", "lang_configs"), ("split", "lang_splits")):
@@ -125,21 +149,33 @@ def _select(src: Source, lang: str | None) -> tuple[str | None, str, str | None]
     return config, split, src.sample["lang_field"]
 
 
-def _documents(
-    rows: Iterable[dict], src: Source, lang: str | None, max_chars: int, max_docs: int | None
+def document(source_id: str, text: str, lang: str | None) -> dict:
+    """One row of a sample: ``doc_id`` is the start of the sha256 of the source id, a NUL and the text."""
+    doc_id = hashlib.sha256(f"{source_id}\x00{text}".encode()).hexdigest()[:16]
+    return {"doc_id": doc_id, "text": text, "source_id": source_id, "lang": lang}
+
+
+def documents(
+    rows: Iterable[dict],
+    source_id: str,
+    text_field: str,
+    lang: str | None,
+    max_chars: int,
+    max_docs: int | None = None,
+    lang_of: Callable[[dict], str | None] | None = None,
 ) -> Iterator[dict]:
-    """Yield NFC documents, skipping empty ones, until the next one would pass ``max_chars`` or ``max_docs`` is met."""
+    """Yield NFC documents, skipping empty ones, until the next one would pass ``max_chars`` or ``max_docs`` is met.
+    ``lang_of`` reads each row's language; without it they are all ``lang``."""
     chars = count = 0
     for row in rows:
-        raw = row[src.sample["text_field"]]
+        raw = row[text_field]
         text = "" if raw is None else unicodedata.normalize("NFC", raw)
         if not text.strip():
             continue
         chars += len(text)
         if chars > max_chars:
             return
-        doc_id = hashlib.sha256(f"{src.id}\x00{text}".encode()).hexdigest()[:16]
-        yield {"doc_id": doc_id, "text": text, "source_id": src.id, "lang": lang}
+        yield document(source_id, text, lang if lang_of is None else lang_of(row))
         count += 1
         if count == max_docs:
             return
@@ -154,6 +190,42 @@ def _write(path: Path, documents: Iterable[dict]) -> tuple[int, int]:
             rows += len(batch)
             chars += sum(len(document["text"]) for document in batch)
     return rows, chars
+
+
+def write_sample(
+    out_dir: Path, stem: str, rows: Iterable[dict], record: Callable[[], dict], *, what: str
+) -> Path:
+    """Write ``rows`` (``document`` dicts, read lazily) to ``<out_dir>/<stem>.parquet`` with its manifest, atomically
+    as the module says; return the parquet path. ``record`` is called once the rows are read, for the manifest's fields;
+    rows, characters, the parquet's sha256 and the time are added. ``what`` names the draw in an error.
+    """
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    parquet, manifest = out_dir / f"{stem}.parquet", out_dir / f"{stem}.manifest.json"
+    parquet_tmp, manifest_tmp = out_dir / f"{parquet.name}.tmp", out_dir / f"{manifest.name}.tmp"
+    try:
+        try:
+            count, chars = _write(parquet_tmp, rows)
+        except Exception as error:
+            raise RuntimeError(f"{what} failed: {error!r}") from error
+        if not count:
+            raise RuntimeError(f"{what}: no documents sampled")  # bda.audit.run reads this
+        with parquet_tmp.open("rb") as file:
+            digest = hashlib.file_digest(file, "sha256").hexdigest()
+        data = record() | {
+            "rows": count,
+            "chars": chars,
+            "sha256": digest,
+            "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
+        }
+        manifest_tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        parquet.unlink(missing_ok=True)
+        os.replace(manifest_tmp, manifest)
+        os.replace(parquet_tmp, parquet)
+    finally:
+        parquet_tmp.unlink(missing_ok=True)
+        manifest_tmp.unlink(missing_ok=True)
+    return parquet
 
 
 def sample_source(
@@ -182,62 +254,49 @@ def sample_source(
     ``datasets``, whose reader uses pyarrow's background threads: after an early stop on a Hub file, Python then hung at
     exit.
     """
+    if src.sample is not None and src.sample.get("fetch") in URL_FETCHERS:
+        raise ValueError(f"{src.id}: fetched by bda.fetch.extra ({src.sample['fetch']}), not sample_source")
     if src.sample is None or not src.hf_id:
         raise ValueError(f"{src.id}: needs a sample mapping and an hf_id")
     pinned = src.sample.get("revision")
     if pinned is not None and not COMMIT.fullmatch(pinned):
         raise ValueError(f"{src.id}: revision must be a 40-hex commit sha, not {pinned!r}")
+    block_buffer = src.sample.get("shuffle_buffer")
+    if block_buffer is not None and shuffle_buffer is not None and shuffle_buffer < block_buffer:
+        raise ValueError(f"{src.id}: needs a shuffle_buffer of at least {block_buffer}, not {shuffle_buffer}")
     config, split, lang_field = _select(src, lang)
-    buffer_size = SHUFFLE_BUFFER if shuffle_buffer is None else shuffle_buffer
-
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    filled = _for_lang(src, lang)
+    buffer_size = shuffle_buffer if shuffle_buffer is not None else block_buffer or SHUFFLE_BUFFER
     stem = src.id if lang is None else f"{src.id}.{lang}"
-    parquet, manifest = out_dir / f"{stem}.parquet", out_dir / f"{stem}.manifest.json"
-    parquet_tmp, manifest_tmp = out_dir / f"{parquet.name}.tmp", out_dir / f"{manifest.name}.tmp"
-    try:
-        try:
-            columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
-            stream, revision, files, reader = _open_stream(src, config, split, columns)
-            if lang_field:
-                value = src.sample.get("lang_values", {}).get(lang, lang)
-                stream = stream.filter(lambda row: row[lang_field] == value)
-            stream = stream.shuffle(seed=seed, buffer_size=buffer_size)
-            rows, chars = _write(parquet_tmp, _documents(stream, src, lang, max_chars, max_docs))
-        except Exception as error:
-            raise RuntimeError(f"{src.id}: sampling {src.hf_id} failed: {error!r}") from error
-        if not rows:
-            raise RuntimeError(
-                f"{src.id}: no documents sampled from {src.hf_id} (config {config!r}, split {split!r}, lang {lang!r})"
-            )
-        with parquet_tmp.open("rb") as file:
-            digest = hashlib.file_digest(file, "sha256").hexdigest()
-        record = {
+    opened: dict = {}
+
+    def rows() -> Iterator[dict]:
+        columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
+        stream, opened["revision"], opened["files"], opened["reader"] = _open_stream(filled, config, split, columns)
+        if lang_field:
+            value = src.sample.get("lang_values", {}).get(lang, lang)
+            stream = stream.filter(lambda row: row[lang_field] == value)
+        stream = stream.shuffle(seed=seed, buffer_size=buffer_size)
+        yield from documents(stream, src.id, src.sample["text_field"], lang, max_chars, max_docs)
+
+    def record() -> dict:
+        return {
             "source_id": src.id,
             "hf_id": src.hf_id,
-            "revision": revision,
-            "files": files,
-            "reader": reader,
+            "revision": opened["revision"],
+            "files": opened["files"],
+            "reader": opened["reader"],
             "config": config,
             "split": split,
             "lang": lang,
             "max_chars": max_chars,
             "max_docs": max_docs,
             "shuffle_buffer": buffer_size,
-            "rows": rows,
-            "chars": chars,
-            "sha256": digest,
             "seed": seed,
-            "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
         }
-        manifest_tmp.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        parquet.unlink(missing_ok=True)
-        os.replace(manifest_tmp, manifest)
-        os.replace(parquet_tmp, parquet)
-    finally:
-        parquet_tmp.unlink(missing_ok=True)
-        manifest_tmp.unlink(missing_ok=True)
-    return parquet
+
+    what = f"{src.id}: sampling {src.hf_id} (config {config!r}, split {split!r}, lang {lang!r})"
+    return write_sample(out_dir, stem, rows(), record, what=what)
 
 
 def read_sample(path: Path) -> pa.Table:

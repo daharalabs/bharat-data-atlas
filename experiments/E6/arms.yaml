@@ -1,0 +1,209 @@
+# E6 arm table: one arm per source, B0 with 10% of its tokens swapped to it (lane e6.<source>). Frozen and posted on
+# issue #7 before batch E6-1. status and licence are the atlas's (atlas/sources.yaml). split: alpha0.3 = E4's alpha 0.3
+# language shares over the arm's languages; natural = the source's own mix; single = one language; pairs = aligned
+# pairs, alpha 0.3 over the covered pairs. fetch: sample (bda.fetch.sample), else bda.fetch.extra.
+#
+# Short languages (ruling R-M4-5, frozen before any data is drawn): when a language in an arm cannot supply its
+# alpha-0.3 share at the 1.1 rule (a pool of at least 1.1 x what a run draws from it), its share is redistributed to
+# the arm's other languages in proportion to their shares. Three cases are known now; need = its share of the arm's
+# 10,999,071 tokens, supply in proxy tokens, both `estimate` (file sizes and characters per token, 2026-12-25):
+#   e6.pmindia          ur  about 0.67M of 1.11M (both sides of its pairs)
+#   e6.wikisource-indic gu  about 0.25M of 1.3M
+#   e6.wikisource-indic pa  about 0.8M of 1.1M
+
+- id: E6-sangraha-verified
+  source: sangraha-verified
+  lane: e6.sangraha-verified
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    Pilot arm. Verified Indic text of Sangraha.
+- id: E6-sangraha-synthetic
+  source: sangraha-synthetic
+  lane: e6.sangraha-synthetic
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    Translated English Wikimedia, about 65% of Sangraha's tokens.
+- id: E6-indiccorp-v2
+  source: indiccorp-v2
+  lane: e6.indiccorp-v2
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: green
+  licence: CC0-1.0
+  included: true
+  reason: >-
+    Human web and news text. Screen exact duplicates (three identical-size Hindi files).
+- id: E6-madlad-400
+  source: madlad-400
+  lane: e6.madlad-400
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: green
+  licence: ODC-By-1.0
+  included: true
+  reason: >-
+    Clean split only, the first file of each language.
+- id: E6-hplt-3
+  source: hplt-3
+  lane: e6.hplt-3
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: hplt
+  status: amber
+  licence: CC0-1.0
+  included: true
+  reason: >-
+    CC0 covers the packaging only; page copyright stays with authors. Text goes only into a private Kaggle dataset.
+- id: E6-nemotron-indic-specialized
+  source: nemotron-indic-specialized
+  lane: e6.nemotron-indic-specialized
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: amber
+  licence: LicenseRef-mixed-cc-by-sa-gfdl
+  included: true
+  reason: >-
+    Synthetic text, mostly CC-BY-4.0 with share-alike parts. Text goes only into a private Kaggle dataset.
+- id: E6-wikipedia
+  source: wikipedia
+  lane: e6.wikipedia
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: sample
+  status: amber
+  licence: CC-BY-SA-4.0
+  included: true
+  reason: >-
+    Indic Wikipedias only. Screen near duplicates. Share-alike: text goes only into a private Kaggle dataset.
+- id: E6-sansad-debates
+  source: sansad-debates
+  lane: e6.sansad-debates
+  split: natural
+  languages: [en, hi]
+  target_slice: india_knowledge
+  fetch: hf_files
+  status: green
+  licence: CC0-1.0
+  included: true
+  reason: >-
+    8 of 104 files, spread over the sorted list, in the source's own language mix: each row's language is its
+    pack. Rows labelled en+hi count as hi (ruling R-M4-4): they hold Hindi, and the Indic lane is the point.
+- id: E6-lok-sabha-qa
+  source: lok-sabha-qa
+  lane: e6.lok-sabha-qa
+  split: natural
+  languages: [en]
+  target_slice: india_knowledge
+  fetch: sample
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    The Hub copy's text is English only (it links to Hindi PDFs but holds no Hindi text column).
+- id: E6-supreme-court-judgments
+  source: supreme-court-judgments
+  lane: e6.supreme-court-judgments
+  split: single
+  languages: [en]
+  target_slice: india_knowledge
+  fetch: sample
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    The CC-BY-4.0 mirror overthelex/indian-court-decisions, config supreme_court, split train. Its rows are sorted
+    by year, so the registry's sample block shuffles the whole split (shuffle_buffer 40,044).
+- id: E6-pralekha
+  source: pralekha
+  lane: e6.pralekha
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa]
+  target_slice: indic_mean
+  fetch: sample
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    Alignable config, Indic side only; it has no Assamese.
+- id: E6-pmindia
+  source: pmindia
+  lane: e6.pmindia
+  split: pairs
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: indic_mean
+  fetch: pmindia
+  status: green
+  licence: CC-BY-4.0
+  included: true
+  reason: >-
+    Aligned English and Indic pairs, alpha 0.3 over the covered pairs; included if its pool reaches the supply rule.
+- id: E6-wikisource-indic
+  source: wikisource-indic
+  lane: e6.wikisource-indic
+  split: alpha0.3
+  languages: [ta, te, kn, ml, mr, or, as, pa, gu]
+  target_slice: indic_mean
+  fetch: sample
+  status: amber
+  licence: CC-BY-SA-4.0
+  included: true
+  reason: >-
+    hi and bn are broken on the Hub. Share-alike: text goes only into a private Kaggle dataset.
+- id: E6-indian-english-slice
+  source: indian-english-slice
+  lane: e6.indian-english-slice
+  split: single
+  languages: [en]
+  target_slice: en_indian
+  fetch: indian_english
+  status: hold
+  licence: ODC-By-1.0
+  included: true
+  reason: >-
+    Held in the atlas only because it had to be built; the arm builds it from FineWeb (ODC-By) pages on .in hosts.
+- id: E6-project-madurai
+  source: project-madurai
+  lane: e6.project-madurai
+  split: single
+  languages: [ta]
+  target_slice: indic.ta
+  fetch: null
+  status: amber
+  licence: LicenseRef-project-madurai
+  included: false
+  reason: >-
+    No Hub repo, and the project asks to be contacted before online distribution. Excluded unless the owner clears
+    it.
+- id: E6-nptel
+  source: nptel
+  lane: e6.nptel
+  split: null
+  languages: []
+  target_slice: math
+  fetch: null
+  status: hold
+  licence: CC-BY-4.0
+  included: false
+  reason: >-
+    The Hub repo is gated speech-translation data with audio, and the NPTEL site terms are unverified. Excluded
+    unless the owner clears it.
