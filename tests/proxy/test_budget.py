@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from bda.proxy import budget
-from bda.proxy.budget import Study, load_plan, program_hours, study_hours, walk_cut_order
+from bda.proxy.budget import Study, load_approved_cuts, load_plan, program_hours, study_hours, walk_cut_order
 from bda.proxy.kaggle import estimate_hours
 
 REPO = Path(__file__).resolve().parents[2]
@@ -116,3 +116,78 @@ def test_cli_prints_the_table_and_the_walk(capsys):
     budget.main(["--plan", str(PLAN), "--tok-s", "12985", "--weekly", "30", "--weeks", "6", "--reserve", "0.10",
                  "--used", "40", "--done", "E6 sources"])
     assert "usable 122.00 session-h" in capsys.readouterr().out
+
+
+A4_A8 = "E11 A4/A5-12B/A6/A8"
+BASE_ARGS = ["--plan", str(PLAN), "--tok-s", "12985", "--weekly", "30", "--weeks", "6", "--reserve", "0.10"]
+
+
+def test_plan_file_records_the_approved_cuts():
+    assert load_approved_cuts(PLAN) == (1, 2)
+
+
+def test_approved_cuts_are_applied_even_when_the_program_fits_without_them(studies):
+    walk = walk_cut_order(studies.values(), TOK_S, usable_h=1000.0, approved=(1, 2))
+    assert walk["applied"] == [1, 2]
+    assert walk["after"] == near(147.16, 154.16)
+    assert set(walk["held"]) == {3, 4, 5}
+    tighter = walk_cut_order(studies.values(), TOK_S, usable_h=153.0, approved=(1, 2))
+    assert tighter["applied"] == [1, 2, 3]  # the walk goes on from the approved cuts
+
+
+def test_rewalk_keeps_the_approved_cuts(capsys):
+    # pilot in week 1, then E6-2 (14.3 h): without the approval the walk would stop after cut 1 (147.35 <= 147.70)
+    budget.main([*BASE_ARGS, "--used", "14.3", "--done", "E6 sources=14"])
+    out = capsys.readouterr().out
+    assert "usable 147.70 session-h" in out
+    assert "| E6 sources | 1 | 14 × 100M | 16.65 |" in out
+    assert "applied: 1, 2" in out
+    assert "needed: 130.51–137.51" in out
+
+
+def test_generated_pool_is_not_charged_again(studies, capsys):
+    pending = walk_cut_order(studies.values(), TOK_S, usable_h=1000.0, done=(f"{A4_A8}=4",))
+    generated = walk_cut_order(studies.values(), TOK_S, usable_h=1000.0, done=(f"{A4_A8}=4",), generated=(A4_A8,))
+    hours = {name: next(r["hours"] for r in walk["rows"] if r["name"] == A4_A8)
+             for name, walk in (("pending", pending), ("generated", generated))}
+    assert hours["pending"] == near(6.58, 13.58)  # 4 runs of 30M left, plus 5-12 h of generation
+    assert hours["generated"] == near(1.58, 1.58)
+    budget.main([*BASE_ARGS, "--done", f"{A4_A8}=4", "--generated", A4_A8])
+    assert f"| {A4_A8} | 2 | 4 × 30M | 1.58 |" in capsys.readouterr().out
+
+
+def test_generated_in_the_plan_file(tmp_path):
+    plan = tmp_path / "plan.yaml"
+    plan.write_text("studies:\n  - {name: A, tier: 2, runs: 8, tokens: 30_000_000, generation_h: [5, 12], "
+                    "generated: true}\n", encoding="utf-8")
+    (study,) = load_plan(plan)
+    assert study_hours(study, TOK_S) == near(3.07, 3.07)
+    assert load_approved_cuts(plan) == ()
+
+
+@pytest.mark.parametrize("name", ["E7", "E11 A4"])  # no generation hours; not a study
+def test_walk_refuses_a_wrong_generated_name(studies, name):
+    with pytest.raises(ValueError, match=name):
+        walk_cut_order(studies.values(), TOK_S, usable_h=162.0, generated=(name,))
+
+
+def test_wrong_approved_cut_is_refused(tmp_path, studies):
+    plan = tmp_path / "plan.yaml"
+    plan.write_text("approved_cuts: [6]\nstudies: []\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="6"):
+        load_approved_cuts(plan)
+
+
+@pytest.mark.parametrize("done", [("E6 sources=2", "E6 sources=4"), ("E6 sources", "E6 sources"), ("E6 sources=0",)])
+def test_walk_refuses_a_repeated_or_empty_done_entry(studies, done):
+    with pytest.raises(ValueError, match="E6 sources"):
+        walk_cut_order(studies.values(), TOK_S, usable_h=162.0, done=done)
+
+
+def test_cut_shrinks_only_the_runs_left_of_a_partly_run_study(studies):
+    walk = walk_cut_order(studies.values(), TOK_S, usable_h=1000.0, done=("E21 300M=4",), approved=(3,))
+    row = next(row for row in walk["rows"] if row["name"] == "E21 300M")
+    assert (row["runs"], row["tokens"], row["cut_tokens"]) == (2, 300_000_000, 200_000_000)
+    assert row["hours"] == near(6.62, 6.62)
+    (step,) = walk["steps"]
+    assert step["saving"] == near(2.14, 2.14)  # 6.62 at 300M, 4.48 at 200M

@@ -6,7 +6,9 @@
 
 **Weekly budget.** About 30 free GPU-hours a week `estimate` (confirmed by the owner; read on kaggle.com before each push) × 6 Kaggle weeks (30 Dec–9 Feb 2027) × 0.9 (10% kept for reruns) = **162.0 usable session-hours** `estimate`. Week 1's unused quota (30 − 4.89 `measured` = 25.11 h) is not counted; it is buffer.
 
-**Setup.** What: Kaggle T4 × 2 session-hours per study still to run. Data: `experiments/budget_plan.yaml` (spec "Run budget" rows; B0 done; E6 at the owner's **14 arms**, not the spec's 16). Rate: 12,985 tok/s `measured` (`experiments/E0/calibration.json`: Tesla T4, fp16, Newton–Schulz fp32, torch 2.11.0+cu130, tokenizer sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`, 2026-12-24). Overheads and generation hours are `estimate`s, so **every figure below is an `estimate`**. Seeds: none (arithmetic). Date: 2026-12-25.
+## Setup
+
+What: Kaggle T4 × 2 session-hours per study still to run. Data: `experiments/budget_plan.yaml` (spec "Run budget" rows; B0 done; E6 at the owner's **14 arms**, not the spec's 16). Rate: 12,985 tok/s `measured` (`experiments/E0/calibration.json`: Tesla T4, fp16, Newton–Schulz fp32, torch 2.11.0+cu130, tokenizer sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`, 2026-12-24). Overheads and generation hours are `estimate`s, so **every figure below is an `estimate`**. Seeds: none (arithmetic). Date: 2026-12-25.
 
 `python -m bda.proxy.budget --plan experiments/budget_plan.yaml --tok-s 12985 --weekly 30 --weeks 6 --reserve 0.10`
 
@@ -38,8 +40,14 @@
 | Tier 3 |  |  | 9.60–10.60 |  |
 | all |  |  | 161.60–174.60 |  |
 
-**Walk.** The order stops at the first step whose **high** total fits in 162.0. After cut 1: 152.00–164.00, still over by 2.00 at the high end. After cut 2: **147.16–154.16**, slack 7.84–14.84. Held: (3) E21 300M → 200M, saves 6.42; (4) E6 third seeds, 7.14; (5) E10 a/b and E17b, 9.36.
+**Walk.** The order stops at the first step whose **high** total fits in 162.0. After cut 1: 152.00–164.00. At the low generation estimate cut 1 alone fits (152.00); cut 2 is needed only at the high end, by 2.00 h. After cut 2: **147.16–154.16**, slack 7.84–14.84. Held: (3) E21 300M → 200M, saves 6.42; (4) E6 third seeds, 7.14; (5) E10 a/b and E17b, 9.36.
 
-**Re-walk rule.** After every batch, run the command again with `--used <actual session-hours so far>` and `--done` (finished studies by name; a partly run study as `NAME=runs done`, e.g. `"E6 sources=14"`, so its spent runs are not priced twice). If the high total exceeds what is left, the next held cut is proposed to the owner before the next batch. Cuts 1 and 2 stay cut.
+**Re-walk rule.** After every batch, run the command again with:
 
-**The alternative the owner may choose instead.** If Kaggle work must end by 19 Jan, the spec's fallback (line 422) applies: Tier 1 only, E21 at 25M/100M (no 300M runs), and E6 third seeds go too. At these figures that still does not fit: it needs 97.34 h, and the 3 weeks hold 81.0 (`--weeks 3`), so more would have to go.
+- `--used`: actual session-hours spent **from 30 Dec**. Week 1's hours (the 4.89 h so far, and E6-1 if it runs by 29 Dec) are outside the 162.
+- `--done`: studies whose runs exist, whenever they ran; a partly run study as `NAME=runs done` (e.g. `"E6 sources=14"`), so its runs are not priced twice.
+- `--generated NAME` (or `generated: true` in the plan file): once a study's pool is generated, its generation hours are spent and are not charged again.
+
+The approved cuts (`approved_cuts: [1, 2]` in the plan file) are applied by every walk, whatever the hours say. If the high total still exceeds what is left, the walk names the next held cut; it is proposed to the owner before the next batch.
+
+**The alternative the owner may choose instead.** If Kaggle work must end by 19 Jan, the spec's fallback (line 422) applies: Tier 1 only, E21 at 25M/100M (no 300M runs), and E6 third seeds go too. At these figures that still does not fit: it needs 97.34 h (= 124.33 − 19.85 − 7.14), and the 3 weeks hold 81.0 (`--weeks 3`), so more would have to go.

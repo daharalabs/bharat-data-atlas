@@ -21,6 +21,8 @@
 - **E6 arm set:** as planned. Project Madurai and NPTEL are dropped unless cleared. HPLT, Nemotron, Wikipedia and Wikisource text goes only into private Kaggle datasets. Supreme Court text comes from the CC-BY-4.0 mirror.
 - **Every Kaggle batch** still needs its own written yes.
 
+**Correction, 25 Dec 2026:** figures recomputed with 14 E6 arms and unrounded sums — Tier 1 124.33, Tier 2 27.67–39.67, Tier 3 9.60–10.60, all 161.60–174.60, after cuts 1+2 147.16–154.16 against 162.0 (session-hours, `estimate`; `python -m bda.proxy.budget`); no speed-lever batches; post the Task 1 PR's issue texts, not the text in Task 1, Step 7.
+
 ## Global Constraints
 
 - **$0 real money.** **No Kaggle or Modal job without the owner's explicit written approval of that batch**, given with its estimated session-hours and a ceiling. Each batch is logged in `experiments/BUDGET.md` (week, batch, expected and ceiling session-hours, owner's yes) **before** its kernel is pushed, and its actual hours (Kaggle quota page) after. Read the weekly quota on kaggle.com before each push. No dataset is created or versioned without its own yes. This plan prepares every batch and runs none of them without that yes.
@@ -107,6 +109,7 @@ The generation hours are the spec's 10–23 h for A5, A8 and A9 [estimate], spli
 - [ ] **Step 5: Write the decision doc** `docs/decisions/2026-12-25-kaggle-cut-order.md` (≤ 1 page): the trigger (E0 rule, spec line 134: T4 < 15k tok/s; measured 12,985 on the slower GPU, 13,883 on the other; line 406's own trigger, < 20k, is also met), the weekly-budget assumption and its tag, the CLI's table pasted with its setup line, the walk, what is cut and what is held, and the re-walk rule: **after every batch, `--used` with the actual hours; if the high total exceeds what is left, the next held cut is proposed to the owner before the next batch.** State the alternative the owner may choose instead: if Kaggle work must end by 19 Jan, the spec's own fallback (line 422) applies — Tier 1 only, E21 at 25M/100M — and E6 third seeds go too.
 - [ ] **Step 6: Update `BUDGET.md`** with a "Plan to 9 Feb" section: the five E6 batches and the two optional lever batches of Task 9's request (names, expected and ceiling hours, week), all `estimate`, and the line "logged as a batch only after the owner's yes".
 - [ ] **Step 7: Write the issue texts** into the PR description (posted in Task 12): for #1 (E0), "T4 measured 12,985 tok/s (slower GPU) `measured`: under the 15k rule, so the cut order is applied: (1) all Tier 3 and (2) A5's 31B leg are cut; (3)–(5) are held and re-checked after every batch. Budget 30 h/week `estimate`, 162 usable session-h to 9 Feb; need 151.95–158.95 after the cuts `estimate`. Decision: docs/decisions/2026-12-25-kaggle-cut-order.md"; for #7 (E6), the same two lines plus "E6 keeps its third seeds for now (cut 4 is held)".
+  - Superseded figures: see "Correction, 25 Dec 2026" after the Owner decisions, and post the Task 1 PR's issue texts instead.
 - [ ] **Step 8: Commit and open a PR** "Budget: the T4 cut decision". `git commit -m "feat(proxy): budget calculator and the T4 cut decision"`
 
 ### Task 2: Branch provenance, a same-schedule check for branched studies, and `ns_dtype` as a study key

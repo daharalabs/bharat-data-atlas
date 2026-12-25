@@ -12,7 +12,7 @@ The requests are in [B0/BATCH_REQUEST.md](B0/BATCH_REQUEST.md).
 
 ## Plan to 9 Feb
 
-The E6 batches of the M4 plan; none is approved by being listed here, and each is logged as a batch in the table above only after the owner's yes. Session-hours are `estimate`s from 12,985 tok/s `measured` (E0, Tesla T4, fp16); weeks follow the spec's calendar. The budget for all studies to 9 Feb, and what was cut to fit it, is in [the cut decision](../docs/decisions/2026-12-25-kaggle-cut-order.md).
+The E6 batches of the M4 plan; none is approved by being listed here, and each is logged as a batch in the table above only after the owner's yes. Session-hours are `estimate`s from 12,985 tok/s `measured` (E0, Tesla T4, fp16); rows follow the M4 plan's batch ladder (not the spec's calendar). The budget for all studies to 9 Feb, and what was cut to fit it, is in [the cut decision](../docs/decisions/2026-12-25-kaggle-cut-order.md), with its [setup line](../docs/decisions/2026-12-25-kaggle-cut-order.md#setup).
 
 | Week | Batch | What | Session-hours, expected | Session-hours, ceiling to approve |
 |---|---|---|---:|---:|
