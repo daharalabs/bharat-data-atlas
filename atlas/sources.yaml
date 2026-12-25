@@ -853,9 +853,9 @@
   gated: 'no'
   origin: human
   stages: [PT, MID]
-  status: hold
-  reason: Keeps Indian English registers that quality filters drop. It has to be built from FineWeb (ODC-By) or DCLM (CC-BY),
-    inheriting their licence, and a .in filter is only a proxy.
+  status: green
+  reason: Keeps Indian English registers that quality filters drop; to be built in E6 from FineWeb (ODC-By) by our .in host
+    filter, inheriting its licence. A .in filter is only a proxy.
   course_ref: null
   languages: [en]
   sample: null

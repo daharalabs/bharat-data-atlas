@@ -6,7 +6,7 @@
 | Gated | no |
 | Origin | human |
 | Stages | PT, MID |
-| Status | hold |
+| Status | green |
 | Course reference | none |
 | Languages | en |
 | Hugging Face id | none |
@@ -14,7 +14,7 @@
 
 ## Why
 
-Keeps Indian English registers that quality filters drop. It has to be built from FineWeb (ODC-By) or DCLM (CC-BY), inheriting their licence, and a .in filter is only a proxy.
+Keeps Indian English registers that quality filters drop; to be built in E6 from FineWeb (ODC-By) by our .in host filter, inheriting its licence. A .in filter is only a proxy.
 
 ## Audit
 

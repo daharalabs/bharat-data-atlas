@@ -138,24 +138,51 @@ def shard_hashes(shards: list[ShardInfo], tokenizer_path: Path) -> set[str]:
     return set(map(text_hash, shard_texts(shards, tokenizer_path)))
 
 
+class ContainmentIndex:
+    """``documents`` by their distinct ``CONTAINED_WORDS``-word shingles, to ask of a text which of them it holds. A
+    document shorter than that is one shingle, of all its words.
+    """
+
+    def __init__(self, documents: Mapping[str, str]):
+        self._sizes: dict[str, int] = {}
+        self._holders: defaultdict[int, list[str]] = defaultdict(list)  # which documents have a shingle
+        for key, text in documents.items():
+            grams = {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}
+            self._sizes[key] = len(grams)
+            for gram in grams:
+                self._holders[gram].append(key)
+
+    def overlap(self, text: str) -> tuple[set[str], set[str]]:
+        """``(held, holding)``: the keys of the documents that have at least ``CONTAINED_SHARE`` of their shingles in
+        ``text``, and of those in which at least that share of ``text``'s own shingles lie.
+        """
+        grams = {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}
+        hits: Counter = Counter()
+        for gram in filter(self._holders.__contains__, grams):
+            hits.update(self._holders[gram])
+        return ({key for key, count in hits.items() if count >= CONTAINED_SHARE * self._sizes[key]},
+                {key for key, count in hits.items() if count >= CONTAINED_SHARE * len(grams)})
+
+    def held_by(self, text: str) -> set[str]:
+        """The keys of the documents that have at least ``CONTAINED_SHARE`` of their shingles in ``text``."""
+        return self.overlap(text)[0]
+
+
+def containing(documents: Mapping[str, str], texts: Iterable[tuple[str, str]]) -> Iterator[tuple[str, set[str]]]:
+    """For each ``(doc_id, text)`` of ``texts`` that holds some of ``documents`` (``ContainmentIndex.held_by``), in
+    order: its id and their keys.
+    """
+    index = ContainmentIndex(documents)
+    for doc_id, text in texts:
+        if held := index.held_by(text):
+            yield doc_id, held
+
+
 def contained_in(documents: Mapping[str, str], texts: Iterable[str]) -> set[str]:
     """The keys of ``documents`` that have at least ``CONTAINED_SHARE`` of their distinct ``CONTAINED_WORDS``-word
     shingles in one of ``texts``. A document shorter than that is one shingle, of all its words.
     """
-    sizes: dict[str, int] = {}
-    holders: defaultdict[int, list[str]] = defaultdict(list)  # which documents have a shingle
-    for key, text in documents.items():
-        grams = {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}
-        sizes[key] = len(grams)
-        for gram in grams:
-            holders[gram].append(key)
-    found: set[str] = set()
-    for text in texts:
-        hits: Counter = Counter()
-        for gram in filter(holders.__contains__, {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}):
-            hits.update(holders[gram])
-        found.update(key for key, count in hits.items() if count >= CONTAINED_SHARE * sizes[key])
-    return found
+    return set().union(*(held for _, held in containing(documents, enumerate(texts))))
 
 
 def _atlas_status(cfg: dict) -> dict[str, str]:

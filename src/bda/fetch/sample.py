@@ -163,9 +163,11 @@ def documents(
     max_chars: int,
     max_docs: int | None = None,
     lang_of: Callable[[dict], str | None] | None = None,
+    stats: dict | None = None,
 ) -> Iterator[dict]:
     """Yield NFC documents, skipping empty ones, until the next one would pass ``max_chars`` or ``max_docs`` is met.
-    ``lang_of`` reads each row's language; without it they are all ``lang``."""
+    ``lang_of`` reads each row's language; without it they are all ``lang``. ``stats["capped"]`` is set when
+    ``max_chars`` stopped it, so not set when the rows ran out."""
     chars = count = 0
     for row in rows:
         raw = row[text_field]
@@ -174,6 +176,8 @@ def documents(
             continue
         chars += len(text)
         if chars > max_chars:
+            if stats is not None:
+                stats["capped"] = True
             return
         yield document(source_id, text, lang if lang_of is None else lang_of(row))
         count += 1
@@ -269,6 +273,7 @@ def sample_source(
     buffer_size = shuffle_buffer if shuffle_buffer is not None else block_buffer or SHUFFLE_BUFFER
     stem = src.id if lang is None else f"{src.id}.{lang}"
     opened: dict = {}
+    stats: dict = {}
 
     def rows() -> Iterator[dict]:
         columns = (src.sample["text_field"], *([lang_field] if lang_field else []))
@@ -277,7 +282,7 @@ def sample_source(
             value = src.sample.get("lang_values", {}).get(lang, lang)
             stream = stream.filter(lambda row: row[lang_field] == value)
         stream = stream.shuffle(seed=seed, buffer_size=buffer_size)
-        yield from documents(stream, src.id, src.sample["text_field"], lang, max_chars, max_docs)
+        yield from documents(stream, src.id, src.sample["text_field"], lang, max_chars, max_docs, stats=stats)
 
     def record() -> dict:
         return {
@@ -293,6 +298,7 @@ def sample_source(
             "max_docs": max_docs,
             "shuffle_buffer": buffer_size,
             "seed": seed,
+            "capped": stats.get("capped", False),
         }
 
     what = f"{src.id}: sampling {src.hf_id} (config {config!r}, split {split!r}, lang {lang!r})"

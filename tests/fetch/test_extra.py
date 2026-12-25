@@ -1,5 +1,6 @@
 import hashlib
 import json
+import random
 import re
 import unicodedata
 from functools import partial
@@ -65,8 +66,7 @@ def test_arms_table_valid():
         assert arm["split"] in ("alpha0.3", "natural", "single", "pairs"), arm["id"]
         assert arm["fetch"] in ("sample", "hf_files", "hplt", "pmindia", "indian_english"), arm["id"]
         assert arm["languages"] and set(arm["languages"]) <= {*INDIC, "en"}, arm["id"]
-        # the Indian-English slice is `hold` only because it had to be built; the build is FineWeb (ODC-By) text
-        assert arm["status"] in ("green", "amber") or arm["source"] == "indian-english-slice", arm["id"]
+        assert arm["status"] in ("green", "amber"), arm["id"]
     assert sum(arm["included"] for arm in table) == 14
 
 
@@ -488,3 +488,69 @@ def test_sources_reachable():
         assert api.dataset_info(src.hf_id, revision=src.sample["revision"]).sha == src.sample["revision"], arm["id"]
     block = extra.FINEWEB
     assert api.dataset_info(block["hf_id"], revision=block["revision"]).sha == block["revision"]
+
+
+def test_hplt_a_cap_is_not_a_shortfall(tmp_path):
+    """A shard stops before the document that would pass its share: that is not a file that ran out."""
+    map_file = hplt_fixture(tmp_path, count=2)
+    size = len("shard 00 doc 0")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=2, max_chars=4 * size + 5, map_url=str(map_file))
+    manifest = manifest_of(path)
+    assert manifest["short_by_chars"] == 0
+    assert [shard["short_by_chars"] for shard in manifest["shards"]] == [0, 0]
+
+
+def test_hplt_records_a_shard_that_ran_out_even_if_later_ones_made_it_up(tmp_path):
+    names = [str(tmp_path / "00.jsonl.zst"), str(tmp_path / "01.jsonl.zst")]
+    order = list(names)
+    random.Random(1234).shuffle(order)  # hplt_sample's order with its default seed
+    for path, count in zip(order, (1, 20), strict=True):  # the file that runs out is read first
+        lines = "".join(json.dumps({"text": f"shard 00 doc {j % 10}"}) + "\n" for j in range(count))
+        Path(path).write_bytes(zstandard.ZstdCompressor().compress(lines.encode()))
+    map_file = tmp_path / "hin_Deva.map"
+    map_file.write_text("\n".join(names) + "\n", encoding="utf-8")
+    size = len("shard 00 doc 0")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=2, max_chars=12 * size, map_url=str(map_file))
+    manifest = manifest_of(path)
+    assert manifest["short_by_chars"] == 0  # the whole draw is filled
+    assert [shard["short_by_chars"] for shard in manifest["shards"]] == [5 * size, 0]
+
+
+def test_hf_file_subset_says_whether_the_cap_stopped_it(tmp_path):
+    src = subset_source(tmp_path)
+    capped = extra.hf_file_subset(src, tmp_path / "a", files=3, lang=None, max_chars=40)
+    whole = extra.hf_file_subset(src, tmp_path / "b", files=3, lang=None, max_chars=10**6)
+    assert manifest_of(capped)["capped"] is True and manifest_of(whole)["capped"] is False
+
+
+def test_pmindia_download_records_the_sha256_and_keeps_the_file(tmp_path, monkeypatch):
+    served = tmp_path / "pmindia.v1.hi-en.tsv"
+    served.write_bytes(b"a\tb\n")
+    path, record = extra.pmindia_download(str(served), tmp_path / "raw")
+    assert path == tmp_path / "raw" / served.name and path.read_bytes() == b"a\tb\n"
+    assert record == {"source_id": "pmindia", "url": served.name, "bytes": 4,
+                      "sha256": hashlib.sha256(b"a\tb\n").hexdigest()}
+    monkeypatch.setattr(extra, "fetch_bounded", lambda *a, **k: pytest.fail("downloaded again"))
+    assert extra.pmindia_download(str(served), tmp_path / "raw") == (path, record)
+
+
+def test_pmindia_download_is_bounded(tmp_path):
+    served = tmp_path / "big.tsv"
+    served.write_bytes(b"x" * 11)
+    with pytest.raises(ValueError, match="more than"):
+        extra.pmindia_download(str(served), tmp_path / "raw", max_bytes=10)
+    assert not (tmp_path / "raw" / "big.tsv").exists()
+
+
+def test_the_indian_english_slice_is_built_and_green():
+    """R-M4-8: to be built from FineWeb pages by our .in filter; "built ... <date>" once Step 5 has run."""
+    source = registry()["indian-english-slice"]
+    assert (source.status, source.licence) == ("green", "ODC-By-1.0")
+    reason = " ".join(source.reason.split())
+    assert "proxy" in reason and "to be built in E6 from FineWeb (ODC-By)" in reason
+
+
+def test_hplt_records_how_many_files_it_was_asked_for(tmp_path):
+    map_file = hplt_fixture(tmp_path, count=6)
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6, map_url=str(map_file))
+    assert manifest_of(path)["files_wanted"] == extra.HPLT_SHARDS == 8

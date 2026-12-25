@@ -440,3 +440,12 @@ def test_config_licences_and_revisions_match_the_registry():
     pes2o = registry["pes2o"].sample
     assert pes2o["config"] is None and pes2o["data_files"] == "data/v2/train-*.json.gz"
     assert pes2o["revision"] == "636a503e44a3ca1b58e01fb61eab0825cd574de0"
+
+
+def test_containing_names_the_document_that_holds_a_key():
+    held, other = words("t", 100), words("u", 100)
+    train = [("a", words("z", 30)), ("b", " ".join(held.split()[:65]) + " " + words("n", 9)),
+             ("c", held + " " + other), ("d", " ".join(held.split()[:30]))]
+    found = list(pools.containing({"one": held, "two": other}, train))
+    assert found == [("b", {"one"}), ("c", {"one", "two"})]
+    assert pools.contained_in({"one": held, "two": other}, [text for _, text in train]) == {"one", "two"}
