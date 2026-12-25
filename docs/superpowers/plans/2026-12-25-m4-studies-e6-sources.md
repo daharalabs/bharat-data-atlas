@@ -13,6 +13,14 @@
 
 **Spec:** `docs/specs/2026-12-22-bharat-data-atlas-design.md` (v2): E0 rule (line 134), E6 card (170–174), Proxy design (273–286), Run budget and cut order (357–422), Licence rules (482–488). Format and constraints follow `docs/superpowers/plans/2026-12-23-m3-m4setup-filters-vocab-proxy.md`. Measured inputs: `experiments/E0/calibration.json` (`kaggle_t4`), `experiments/B0/NOTES.md` ("B0 on Kaggle T4"), `experiments/B0/results/delta.json`, `experiments/BUDGET.md`.
 
+## Owner decisions (25 Dec 2026)
+
+- **Budget:** about 30 free Kaggle GPU-hours a week `estimate`, with Kaggle work running to about 9 Feb 2026-27 (6 weeks, 162 usable session-hours at a 0.9 factor).
+- **Cuts:** approved: (1) all of Tier 3; (2) A5's 31B leg. Cuts (3)–(5) are held and re-checked after every batch.
+- **Speed lever:** declined. **Task 6 is not executed**; T4 runs keep fp32 Newton–Schulz, as B0 did.
+- **E6 arm set:** as planned. Project Madurai and NPTEL are dropped unless cleared. HPLT, Nemotron, Wikipedia and Wikisource text goes only into private Kaggle datasets. Supreme Court text comes from the CC-BY-4.0 mirror.
+- **Every Kaggle batch** still needs its own written yes.
+
 ## Global Constraints
 
 - **$0 real money.** **No Kaggle or Modal job without the owner's explicit written approval of that batch**, given with its estimated session-hours and a ceiling. Each batch is logged in `experiments/BUDGET.md` (week, batch, expected and ceiling session-hours, owner's yes) **before** its kernel is pushed, and its actual hours (Kaggle quota page) after. Read the weekly quota on kaggle.com before each push. No dataset is created or versioned without its own yes. This plan prepares every batch and runs none of them without that yes.
