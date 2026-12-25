@@ -48,12 +48,14 @@ spaCy English pipeline with the rule-based ``sentencizer`` (``utils/word_tokeniz
 datatrove agree line by line, whatever the script. This needs the ``filters`` extra (spaCy).
 
 The script-aware variant is this project's. Its stop words are words with at least one letter, looked up after NFC,
-lower-casing and stripping punctuation from both ends of each token, so that "है।" is "है". That stripping is a
+lower-casing and stripping punctuation from both ends of each token, so that "है।" is "है"; zero-width characters
+beside that punctuation go with it, except a joiner that follows a virama. That stripping is a
 tokenizer difference from datatrove, not a script rule: E5 reports the ``ENGLISH`` profile as its own column to keep
 the two apart. It also takes letters and marks as alphabetic, and lines ending in the danda or the Arabic marks.
 Word length and all bounds are the same.
 """
 
+import unicodedata
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -102,7 +104,10 @@ C4_CONFIGS: dict[str, dict[str, bool]] = {"c4-default": {}, "fineweb": {"filter_
 _ALPHA = {"isalpha": lambda word: any(map(str.isalpha, word)), "letters_marks": regex.compile(r"[\p{L}\p{M}]").search}
 _NOT_PUNCTUATION = regex.compile(r"[^\p{P}\p{S}]")
 _CITATION = regex.compile(r"\[\d*\]|\[edit\]|\[citation needed\]")
-_EDGE_PUNCTUATION = regex.compile(r"^[\p{P}\p{S}]+|[\p{P}\p{S}]+$")
+ZWSP, ZWNJ, ZWJ = "\u200b", "\u200c", "\u200d"
+# a run at either end of a token of punctuation, symbols and zero-width characters
+_EDGE_RUN = regex.compile(rf"^[\p{{P}}\p{{S}}{ZWSP}{ZWNJ}{ZWJ}]+|[\p{{P}}\p{{S}}{ZWSP}{ZWNJ}{ZWJ}]+$")
+_PUNCTUATION = regex.compile(r"[\p{P}\p{S}]")
 _LETTER = regex.compile(r"\p{L}")
 
 
@@ -133,9 +138,23 @@ ENGLISH = LangProfile(
 )
 
 
+def _is_virama(char: str) -> bool:
+    return unicodedata.category(char) == "Mn" and unicodedata.combining(char) == 9
+
+
+def _strip_edge(match: regex.Match) -> str:
+    """What stays of a run at a token's end: all of it if it has no punctuation; else nothing, but for a ZWNJ or ZWJ
+    that directly follows a virama, which belongs to the letter (Malayalam old-style chillu, half forms)."""
+    run, start = match[0], match.start()
+    if not _PUNCTUATION.search(run):
+        return run
+    return run[0] if run[0] in (ZWNJ, ZWJ) and start and _is_virama(match.string[start - 1]) else ""
+
+
 def _stop_token(word: str) -> str:
-    """The word as a stop word is matched: NFC, lower case, no punctuation at its ends; "" if it has no letter."""
-    token = _EDGE_PUNCTUATION.sub("", normalise(word))
+    """The word as a stop word is matched: NFC, lower case, no punctuation at its ends and no zero-width character left
+    beside it; "" if it has no letter."""
+    token = _EDGE_RUN.sub(_strip_edge, normalise(word))
     return token if _LETTER.search(token) else ""
 
 

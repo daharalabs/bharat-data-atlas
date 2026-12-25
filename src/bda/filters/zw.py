@@ -19,9 +19,9 @@ from tokenizers import Tokenizer
 
 from bda.audit.text import words
 from bda.filters.e5 import LANG_SCRIPT, source_filtering
+from bda.filters.heuristics import ZWJ, ZWNJ, ZWSP
 from bda.tokenizer.e4b import load_proxy_tokenizer
 
-ZWSP, ZWNJ, ZWJ = "\u200b", "\u200c", "\u200d"
 _STRIP = str.maketrans("", "", ZWSP + ZWNJ + ZWJ)
 _BATCH = 256  # documents encoded at a time
 
