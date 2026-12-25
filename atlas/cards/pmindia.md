@@ -8,7 +8,7 @@
 | Stages | PT |
 | Status | green |
 | Course reference | none |
-| Languages | none listed |
+| Languages | hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as |
 | Hugging Face id | none |
 | URL | https://data.statmt.org/pmindia |
 

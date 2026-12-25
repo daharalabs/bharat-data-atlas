@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from bda.atlas.registry import COMMIT, Source, load_registry, main, validate
+from bda.atlas.registry import COMMIT, Source, hub_sample, load_registry, main, validate
 
 ROOT = Path(__file__).parents[2]
 REGISTRY = ROOT / "atlas" / "sources.yaml"
@@ -252,7 +252,7 @@ def test_validate_sample_revision_must_be_a_commit_sha():
 
 
 def test_every_committed_sample_block_pins_a_revision():
-    sampled = [s for s in load_registry(REGISTRY) if s.sample is not None]
+    sampled = [s for s in load_registry(REGISTRY) if hub_sample(s)]  # the URL fetchers record their file list instead
     assert sampled
     assert [s.id for s in sampled if not COMMIT.fullmatch(s.sample.get("revision") or "")] == []
 
@@ -267,3 +267,47 @@ def test_datasets_used_by_e3_and_e4_are_in_the_registry(source_id, experiment_fi
     assert (used["id"], used["hf_id"]) == (source.id, source.hf_id)
     assert source.sample is None
     assert source.status in ("amber", "hold")
+
+
+# ------------------------------------------------------------------------------- fetch kinds, file subsets, templates
+
+HPLT = {"fetch": "hplt", "data_files": "https://example.org/{lang}.map", "lang_codes": {"hi": "hin_Deva"}}
+SUBSET = {**SAMPLE, "fetch": "hf_files", "files": 8, "data_files": "parquet/*/*.parquet"}
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"sample": {**SAMPLE, "fetch": "sample"}},
+        {"sample": SUBSET},
+        {"hf_id": None, "sample": HPLT},
+        {"hf_id": None, "sample": {**HPLT, "fetch": "pmindia"}},
+        {"sample": {**SAMPLE, "config": None, "data_files": "data/{lang}/{lang}.jsonl.gz"}},
+    ],
+    ids=["sample", "hf_files", "hplt-without-hf_id", "pmindia-without-hf_id", "templated-path"],
+)
+def test_validate_allows_fetch_blocks(changes):
+    assert validate([make(**changes)]) == []
+
+
+@pytest.mark.parametrize(
+    ("changes", "about"),
+    [
+        ({"sample": {**SAMPLE, "fetch": "wget"}}, "fetch"),
+        ({"sample": {**SAMPLE, "files": 8}}, "files"),
+        ({"sample": {**SUBSET, "files": 0}}, "files"),
+        ({"sample": {**SUBSET, "files": True}}, "files"),
+        ({"sample": {k: v for k, v in SUBSET.items() if k != "files"}}, "files"),
+        ({"sample": {k: v for k, v in SUBSET.items() if k != "data_files"}}, "data_files"),
+        ({"sample": {**SAMPLE, "data_files": "data/{language}/x.jsonl"}}, "{lang}"),
+        ({"sample": {**SAMPLE, "lang_codes": {"hi": "hin"}}}, "lang_codes"),
+        ({"hf_id": None, "sample": {**HPLT, "lang_codes": ["hin"]}}, "lang_codes"),
+        ({"hf_id": None, "sample": {**HPLT, "data_files": "https://example.org/hin.map"}}, "{lang}"),
+        ({"hf_id": None, "sample": {k: v for k, v in HPLT.items() if k != "lang_codes"}}, "sample keys"),
+        ({"hf_id": None, "sample": {**HPLT, "revision": "a" * 40}}, "sample keys"),
+        ({"hf_id": None, "sample": SUBSET}, "hf_id"),
+        ({"hf_id": None, "status": "hold", "sample": HPLT}, "green or amber"),
+    ],
+)
+def test_validate_rejects_bad_fetch_blocks(changes, about):
+    assert_one_error(make(**changes), about)

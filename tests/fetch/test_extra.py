@@ -1,0 +1,348 @@
+import hashlib
+import json
+import unicodedata
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+import yaml
+import zstandard
+from huggingface_hub import HfApi
+
+from bda.atlas.registry import Source, load_registry
+from bda.fetch import extra
+from bda.fetch.sample import read_sample
+from bda.proxy.pools import spread
+
+ROOT = Path(__file__).parents[2]
+ARMS = ROOT / "experiments" / "E6" / "arms.yaml"
+REGISTRY = ROOT / "atlas" / "sources.yaml"
+B0_POOLS = ROOT / "experiments" / "B0" / "results" / "pools.json"
+E5_SLICES = ROOT / "experiments" / "E5" / "slices.yaml"
+
+INDIC = ["hi", "bn", "mr", "te", "ta", "gu", "ur", "kn", "or", "ml", "pa", "as"]
+ARM_KEYS = {"id", "source", "lane", "split", "languages", "target_slice", "fetch", "status", "licence", "included",
+            "reason"}
+
+
+def arms() -> list[dict]:
+    return yaml.safe_load(ARMS.read_text(encoding="utf-8"))
+
+
+def registry() -> dict[str, Source]:
+    return {source.id: source for source in load_registry(REGISTRY)}
+
+
+def manifest_of(parquet: Path) -> dict:
+    return json.loads(parquet.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------------------------------------- the arm table
+
+
+def test_arms_table_valid():
+    sources = registry()
+    slices = {row["name"] for row in json.loads(B0_POOLS.read_text())["shards"] if row["split"] == "eval"}
+    assert len(slices) == 18
+    table = arms()
+    assert len({arm["id"] for arm in table}) == len(table)
+    for arm in table:
+        assert set(arm) == ARM_KEYS, arm["id"]
+        src = sources[arm["source"]]
+        assert arm["id"] == f"E6-{src.id}"
+        assert arm["lane"] == f"e6.{src.id}"
+        assert (arm["status"], arm["licence"]) == (src.status, src.licence), arm["id"]
+        assert arm["target_slice"] in slices | {"indic_mean", "pooled"}, arm["id"]
+        assert arm["reason"]
+        if not arm["included"]:
+            continue
+        assert arm["split"] in ("alpha0.3", "natural", "single", "pairs"), arm["id"]
+        assert arm["fetch"] in ("sample", "hf_files", "hplt", "pmindia", "indian_english"), arm["id"]
+        assert arm["languages"] and set(arm["languages"]) <= {*INDIC, "en"}, arm["id"]
+        # the Indian-English slice is `hold` only because it had to be built; the build is FineWeb (ODC-By) text
+        assert arm["status"] in ("green", "amber") or arm["source"] == "indian-english-slice", arm["id"]
+    assert sum(arm["included"] for arm in table) == 14
+
+
+def test_arms_table_excludes_only_the_uncleared_sources():
+    assert {arm["source"] for arm in arms() if not arm["included"]} == {"project-madurai", "nptel"}
+
+
+def test_arm_fetchers_have_what_they_need_in_the_registry():
+    sources = registry()
+    for arm in arms():
+        if not arm["included"] or arm["fetch"] == "indian_english":
+            continue
+        src = sources[arm["source"]]
+        assert src.sample is not None, arm["id"]
+        assert src.sample.get("fetch", "sample") == arm["fetch"], arm["id"]
+        if arm["fetch"] in ("hplt", "pmindia"):
+            assert set(arm["languages"]) <= set(src.sample["lang_codes"]), arm["id"]
+        elif arm["split"] == "alpha0.3":
+            for key in ("lang_configs", "lang_splits", "lang_values"):
+                assert set(arm["languages"]) <= set(src.sample.get(key, arm["languages"])), (arm["id"], key)
+
+
+def test_sansad_languages_are_the_column_s_own_values():
+    """The Hub files say en, hi and en+hi: a lang_values of English and Hindi matched no row."""
+    assert "lang_values" not in registry()["sansad-debates"].sample
+
+
+def test_registry_hplt_codes_are_the_fetchers():
+    assert registry()["hplt-3"].sample["lang_codes"] == extra.HPLT_CODES
+
+
+def test_indian_english_block_is_e5s():
+    e5 = yaml.safe_load(E5_SLICES.read_text(encoding="utf-8"))
+    assert {key: e5["english"][key] for key in extra.FINEWEB} == extra.FINEWEB
+    assert (extra.E5_SEED, extra.E5_INTERLEAVE) == (e5["seed"], e5["english"].get("interleave", 4))
+
+
+# ------------------------------------------------------------------------------------------------------ hf_file_subset
+
+
+def subset_source(tmp_path, **changes) -> Source:
+    """Ten parquet files; file i holds three Hindi and two English rows naming i."""
+    for i in range(10):
+        language = ["Hindi", "English", "Hindi", "English", "Hindi"]
+        texts = [f"file {i} row {j}" for j in range(5)]
+        pq.write_table(pa.table({"text": texts, "language": language}), tmp_path / f"part-{i:02d}.parquet")
+    sample = {"config": "all", "split": "train", "text_field": "text", "lang_field": "language",
+              "lang_values": {"hi": "Hindi", "en": "English"}, "data_files": str(tmp_path / "part-*.parquet"),
+              "fetch": "hf_files", "files": 3, "revision": "a" * 40, **changes}
+    return Source(id="subset", name="Subset", url="https://example.org", hf_id="org/subset", licence="CC0-1.0",
+                  gated="no", origin="ocr", stages=("PT",), status="green", reason="r", course_ref=None,
+                  languages=("hi", "en"), sample=sample)
+
+
+def test_hf_file_subset_spreads_and_filters(tmp_path):
+    src = subset_source(tmp_path)
+    path = extra.hf_file_subset(src, tmp_path / "out", files=3, lang="hi", max_chars=10**6)
+    assert path == tmp_path / "out" / "subset.hi.parquet"
+    manifest = manifest_of(path)
+    assert manifest["files"] == ["part-01.parquet", "part-05.parquet", "part-08.parquet"]  # pools.spread
+    assert manifest["files"] == spread([f"part-{i:02d}.parquet" for i in range(10)], 3)
+    table = read_sample(path)
+    assert sorted(table["text"].to_pylist()) == [f"file {i} row {j}" for i in (1, 5, 8) for j in (0, 2, 4)]
+    assert set(table["lang"].to_pylist()) == {"hi"}
+    assert (manifest["rows"], manifest["lang"], manifest["revision"]) == (9, "hi", None)
+    assert manifest["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    first = table["text"][0].as_py()
+    assert table["doc_id"][0].as_py() == hashlib.sha256(f"subset\x00{first}".encode()).hexdigest()[:16]
+
+
+def test_hf_file_subset_takes_from_every_file_before_the_cap(tmp_path):
+    src = subset_source(tmp_path)
+    size = len("file 0 row 0")
+    path = extra.hf_file_subset(src, tmp_path / "out", files=3, lang=None, max_chars=6 * size)
+    texts = read_sample(path)["text"].to_pylist()
+    assert sorted(texts) == [f"file {i} row {j}" for i in (1, 5, 8) for j in (0, 1)]
+
+
+def test_hf_file_subset_is_deterministic_and_takes_all_when_fewer_files(tmp_path):
+    src = subset_source(tmp_path)
+    one = extra.hf_file_subset(src, tmp_path / "a", files=20, lang=None, max_chars=10**6)
+    two = extra.hf_file_subset(src, tmp_path / "b", files=20, lang=None, max_chars=10**6)
+    assert len(manifest_of(one)["files"]) == 10
+    assert manifest_of(one)["sha256"] == manifest_of(two)["sha256"]
+    assert read_sample(one).num_rows == 50
+
+
+def test_hf_file_subset_needs_a_lang_field_to_filter(tmp_path):
+    src = subset_source(tmp_path)
+    plain = {k: v for k, v in src.sample.items() if k not in ("lang_field", "lang_values")}
+    with pytest.raises(ValueError, match="lang_field"):
+        extra.hf_file_subset(Source(**{**src.__dict__, "sample": plain}), tmp_path / "out", files=3, lang="hi",
+                             max_chars=100)
+
+
+# ----------------------------------------------------------------------------------------------------------------- HPLT
+
+
+def hplt_fixture(tmp_path, count: int = 20, docs: int = 3) -> Path:
+    urls = []
+    for i in range(count):
+        shard = tmp_path / f"{i:02d}.jsonl.zst"
+        lines = "".join(json.dumps({"text": f"shard {i:02d} doc {j}", "lang": ["hin_Deva"]}) + "\n"
+                        for j in range(docs))
+        shard.write_bytes(zstandard.ZstdCompressor().compress(lines.encode()))
+        urls.append(str(shard))
+    map_file = tmp_path / "hin_Deva.map"
+    map_file.write_text("\n".join(urls) + "\n", encoding="utf-8")
+    return map_file
+
+
+def test_hplt_spread_over_map(tmp_path):
+    map_file = hplt_fixture(tmp_path)
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=8, max_chars=10**6, map_url=str(map_file))
+    assert path == tmp_path / "out" / "hplt-3.hi.parquet"
+    manifest = manifest_of(path)
+    picked = [f"{i:02d}.jsonl.zst" for i in (1, 3, 6, 8, 11, 13, 16, 18)]  # pools.spread: evenly, not only the ends
+    assert manifest["files"] == [str(Path(u).name) for u in picked]
+    assert manifest["map_sha256"] == hashlib.sha256(map_file.read_bytes()).hexdigest()
+    table = read_sample(path)
+    assert table.num_rows == 24
+    assert {text.split()[1] for text in table["text"].to_pylist()} == {f"{i:02d}" for i in (1, 3, 6, 8, 11, 13, 16, 18)}
+    first = table["text"][0].as_py()
+    assert table["doc_id"][0].as_py() == hashlib.sha256(f"hplt-3\x00{first}".encode()).hexdigest()[:16]
+    assert set(table["lang"].to_pylist()) == {"hi"}
+    assert set(table["source_id"].to_pylist()) == {"hplt-3"}
+
+
+def test_hplt_takes_an_equal_quota_of_every_shard(tmp_path):
+    map_file = hplt_fixture(tmp_path, count=4)
+    size = len("shard 00 doc 0")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=4, max_chars=8 * size, map_url=str(map_file))
+    assert sorted(read_sample(path)["text"].to_pylist()) == [f"shard {i:02d} doc {j}" for i in range(4) for j in (0, 1)]
+
+
+def test_hplt_fewer_files_than_shards(tmp_path):
+    """HPLT 3.0 has six files for each of our languages: all of them are read, none twice."""
+    map_file = hplt_fixture(tmp_path, count=6)
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6, map_url=str(map_file))
+    assert len(manifest_of(path)["files"]) == 6
+    assert read_sample(path).num_rows == 18
+
+
+def test_hplt_reads_every_zstd_frame(tmp_path):
+    shard = tmp_path / "00.jsonl.zst"
+    frame = zstandard.ZstdCompressor().compress
+    shard.write_bytes(b"".join(frame((json.dumps({"text": f"frame {i}"}) + "\n").encode()) for i in range(3)))
+    (tmp_path / "hin_Deva.map").write_text(f"{shard}\n", encoding="utf-8")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6, map_url=str(tmp_path / "hin_Deva.map"))
+    assert read_sample(path)["text"].to_pylist() == ["frame 0", "frame 1", "frame 2"]
+
+
+def test_hplt_streams_over_http(tmp_path):
+    """The real server is read with the standard library: fsspec's http filesystem needs aiohttp, which is not ours."""
+    shards = tmp_path / "served"
+    shards.mkdir()
+    (shards / "a.jsonl.zst").write_bytes(zstandard.ZstdCompressor().compress(b'{"text": "over http"}\n'))
+    handler = partial(SimpleHTTPRequestHandler, directory=str(shards))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        (shards / "hin_Deva.map").write_text(f"{base}/a.jsonl.zst\n", encoding="utf-8")
+        try:
+            path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=100, map_url=f"{base}/hin_Deva.map")
+        finally:
+            server.shutdown()
+    assert read_sample(path)["text"].to_pylist() == ["over http"]
+
+
+# -------------------------------------------------------------------------------------------------------------- PMIndia
+
+
+def test_pmindia_documents_pairs(tmp_path):
+    tsv = tmp_path / "pmindia.v1.hi-en.tsv"
+    tsv.write_text("".join(f"english {i}\tहिन्दी {i}\n" for i in range(70)), encoding="utf-8")
+    documents = list(extra.pmindia_documents(tsv, "hi"))
+    assert [len(text.split("\n")) // 2 for _, text in documents] == [32, 32, 6]
+    lines = [line for _, text in documents for line in text.split("\n")]
+    assert lines[0::2] == [f"english {i}" for i in range(70)]
+    assert lines[1::2] == [f"हिन्दी {i}" for i in range(70)]
+    for doc_id, text in documents:
+        assert doc_id == hashlib.sha256(f"pmindia\x00{text}".encode()).hexdigest()[:16]
+
+
+def test_pmindia_documents_skips_unaligned_lines_and_normalises(tmp_path):
+    decomposed = unicodedata.normalize("NFD", "क़लम")
+    tsv = tmp_path / "x.tsv"
+    tsv.write_bytes(f"a\t{decomposed}\r\nno tab\n\tक\nb\t\nc\tख\rग\n".encode())
+    ((_, text),) = extra.pmindia_documents(tsv, "hi", pairs_per_doc=32)
+    assert text == f"a\n{unicodedata.normalize('NFC', decomposed)}\nc\nख\rग"
+
+
+def test_pmindia_documents_refuses_swapped_columns(tmp_path):
+    tsv = tmp_path / "x.tsv"
+    tsv.write_text("हिन्दी\tenglish\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="second column"):
+        list(extra.pmindia_documents(tsv, "hi"))
+
+
+# ------------------------------------------------------------------------------------------------------- Indian English
+
+
+def fineweb(tmp_path, files: int = 8, rows: int = 6) -> dict:
+    """A local FineWeb-like repo: even rows are on a .in host, and every file holds its own texts."""
+    folder = tmp_path / "repo" / "sample"
+    folder.mkdir(parents=True)
+    for i in range(files):
+        urls = [f"https://site{j}.co.in/{i}" if j % 2 == 0 else f"https://site{j}.com/{i}" for j in range(rows)]
+        pq.write_table(pa.table({"text": [f"page {i} {j}" for j in range(rows)], "url": urls}),
+                       folder / f"{i:03d}.parquet")
+    return {"hf_id": "HuggingFaceFW/fineweb", "revision": "b" * 40, "files": "sample/*.parquet",
+            "root": str(tmp_path / "repo")}
+
+
+def e5_id(text: str) -> str:
+    return hashlib.sha256(f"fineweb\x00{text}".encode()).hexdigest()[:16]
+
+
+def test_indian_english_excludes_e5_ids(tmp_path):
+    block = fineweb(tmp_path)
+    all_ids = extra.indian_english_docs(tmp_path / "all", exclude_ids=set(), tokens=10**6, block=block)
+    texts = read_sample(all_ids)["text"].to_pylist()
+    assert texts and all(int(text.split()[2]) % 2 == 0 for text in texts)  # .in hosts only
+    excluded = {e5_id(text) for text in texts[::3]}  # E5's doc id scheme, not the arm's
+    path = extra.indian_english_docs(tmp_path / "out", exclude_ids=excluded, tokens=10**6, block=block)
+    table = read_sample(path)
+    assert excluded.isdisjoint(table["doc_id"].to_pylist())
+    assert table.num_rows == len(texts) - len(excluded)
+    assert set(table["source_id"].to_pylist()) == {"fineweb"} and set(table["lang"].to_pylist()) == {"en"}
+    assert table["doc_id"][0].as_py() == e5_id(table["text"][0].as_py())
+    assert manifest_of(path)["excluded"] == len(excluded)
+
+
+def test_indian_english_reads_none_of_e5s_files(tmp_path):
+    block = fineweb(tmp_path)
+    names = [f"sample/{i:03d}.parquet" for i in range(8)]
+    used = extra.e5_files(names)
+    assert len(used) == 4
+    path = extra.indian_english_docs(tmp_path / "out", exclude_ids=set(), tokens=10**6, block=block)
+    manifest = manifest_of(path)
+    assert set(manifest["files"]).isdisjoint(used)
+    assert set(manifest["files"]) | set(used) == set(names)
+    pages = {int(text.split()[1]) for text in read_sample(path)["text"].to_pylist()}
+    assert pages == {int(Path(name).stem) for name in set(names) - set(used)}
+
+
+def test_indian_english_stops_at_the_tokens(tmp_path):
+    block = fineweb(tmp_path)
+    size = len("page 0 0")
+    path = extra.indian_english_docs(tmp_path / "out", exclude_ids=set(), tokens=5, block=block,
+                                     chars_per_token=float(size))
+    assert read_sample(path).num_rows == 5
+    manifest = manifest_of(path)
+    assert (manifest["rows"], manifest["short_by_chars"]) == (5, 0)
+    short = extra.indian_english_docs(tmp_path / "short", exclude_ids=set(), tokens=10**6, block=block)
+    assert manifest_of(short)["short_by_chars"] > 0
+
+
+def test_e5_english_ids(tmp_path):
+    for name in ("en_global", "en_indian"):
+        pq.write_table(pa.table({"doc_id": [f"{name}-1", f"{name}-2"]}), tmp_path / f"{name}.parquet")
+    spare = tmp_path / "spare_ids.json"
+    spare.write_text(json.dumps({"seed": 1, "en_global": ["s1"], "en_indian": ["s2"]}), encoding="utf-8")
+    assert extra.e5_english_ids(tmp_path, spare) == {"en_global-1", "en_global-2", "en_indian-1", "en_indian-2",
+                                                     "s1", "s2"}
+
+
+# ------------------------------------------------------------------------------------------------------------- the net
+
+
+@pytest.mark.net
+def test_sources_reachable():
+    """Every Hub arm resolves at its pinned revision."""
+    sources, api = registry(), HfApi()
+    for arm in arms():
+        src = sources[arm["source"]]
+        if not arm["included"] or arm["fetch"] not in ("sample", "hf_files"):
+            continue
+        assert api.dataset_info(src.hf_id, revision=src.sample["revision"]).sha == src.sample["revision"], arm["id"]
+    block = extra.FINEWEB
+    assert api.dataset_info(block["hf_id"], revision=block["revision"]).sha == block["revision"]

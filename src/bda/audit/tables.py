@@ -9,7 +9,7 @@ per-character rates). Only the block between the two markers in the notes is rew
 from collections.abc import Sequence
 from pathlib import Path
 
-from bda.atlas.registry import Source
+from bda.atlas.registry import Source, hub_sample
 from bda.audit import OLDER_DEFINITIONS, older_definitions
 
 BEGIN = "<!-- tables:begin (python -m bda.audit.run --tables) -->"
@@ -126,8 +126,10 @@ def _why_no_sample(src: Source) -> str:
         return "red: not for training"
     if src.status == "hold":
         return "rights unverified"
-    if src.sample is not None:
+    if hub_sample(src):
         return "has a sample block, not run yet"
+    if src.sample is not None:
+        return f"read by the {src.sample['fetch']} fetcher, not the audit sampler"
     if src.stages == ("EVAL",):
         return "evaluation only"
     if src.gated != "no":
@@ -144,7 +146,7 @@ def render(audits: dict, sources: Sequence[Source]) -> str:
     pairs = sum(len(e["languages"]) for e in audits.values())
     done = sum(len(entries) for entries in measured.values())
     chars = sum(a["chars"] for entries in measured.values() for a in entries)
-    sampleable = sum(s.sample is not None and s.status in ("green", "amber") for s in sources)
+    sampleable = sum(hub_sample(s) and s.status in ("green", "amber") for s in sources)
     blocks = [
         (
             f"**{done} of {pairs} (source, language) pairs audited, from {len(measured)} of {sampleable} sampleable "
