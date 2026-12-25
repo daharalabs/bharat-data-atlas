@@ -66,8 +66,7 @@ def test_arms_table_valid():
         assert arm["split"] in ("alpha0.3", "natural", "single", "pairs"), arm["id"]
         assert arm["fetch"] in ("sample", "hf_files", "hplt", "pmindia", "indian_english"), arm["id"]
         assert arm["languages"] and set(arm["languages"]) <= {*INDIC, "en"}, arm["id"]
-        # the Indian-English slice is `hold` only because it had to be built; the build is FineWeb (ODC-By) text
-        assert arm["status"] in ("green", "amber") or arm["source"] == "indian-english-slice", arm["id"]
+        assert arm["status"] in ("green", "amber"), arm["id"]
     assert sum(arm["included"] for arm in table) == 14
 
 
@@ -541,3 +540,10 @@ def test_pmindia_download_is_bounded(tmp_path):
     with pytest.raises(ValueError, match="more than"):
         extra.pmindia_download(str(served), tmp_path / "raw", max_bytes=10)
     assert not (tmp_path / "raw" / "big.tsv").exists()
+
+
+def test_the_indian_english_slice_is_built_and_green():
+    """R-M4-8: built from FineWeb pages by our .in filter."""
+    source = registry()["indian-english-slice"]
+    assert (source.status, source.licence) == ("green", "ODC-By-1.0")
+    assert "proxy" in source.reason and "built in E6 from FineWeb, ODC-By, 25 Dec 2026" in " ".join(source.reason.split())

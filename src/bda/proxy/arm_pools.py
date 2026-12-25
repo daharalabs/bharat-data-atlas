@@ -16,6 +16,8 @@ again, twice as large.
 **Screening.** A train document is dropped if it has the text of an eval document (``pools.text_hash``), if it holds at
 least half of some eval document's distinct 8-word shingles, or if the pool has it already. Sansad's documents are
 screened whole, then cut to one window of pages (``page_window``). The built shards are decoded and screened again.
+A document most of whose own shingles lie in one eval document is dropped too (a ``fragment``, ruling R-M4-6), and an
+arm that promises it (``screens_near_duplicates``) keeps one of each pair of near duplicates (R-M4-7).
 
 Nothing under ``--out`` is committed. The mixes and the summary (counts and sha256s, no text, no local paths) are.
 """
@@ -42,8 +44,9 @@ import pyarrow.parquet as pq
 import yaml
 
 from bda.atlas.registry import Source, load_registry
+from bda.audit.dup import NearDupIndex
 from bda.fetch import extra
-from bda.fetch.sample import sample_source
+from bda.fetch.sample import SHUFFLE_BUFFER, sample_source
 from bda.proxy import pools
 from bda.proxy.capacity import SUPPLY_MARGIN, required_pool_tokens
 from bda.proxy.kaggle import SHARD_SUFFIXES, load_inputs, verify_inputs
@@ -65,9 +68,10 @@ PAGE_WINDOW_SOURCES = frozenset({"sansad-debates"})
 # Sansad's documents average about 360k characters and give at most PAGE_WINDOW_CHARS each (estimate)
 RAW_FACTOR = {"sansad-debates": 8}
 _PAGE = re.compile(r"<!--\s*page:\s*\d+\s*-->")
-_RECORD_KEYS = ("source_id", "hf_id", "revision", "config", "split", "lang", "url", "map_url", "map_sha256", "files",
-                "files_listed", "seed", "max_chars", "shuffle_buffer", "tokens_wanted", "max_bytes", "bytes_read",
-                "rows_scanned", "excluded", "rows", "chars", "bytes", "short_by_chars", "shards", "sha256")
+_RECORD_KEYS = ("source_id", "hf_id", "revision", "config", "split", "lang", "url", "map_url", "map_sha256",
+                "data_files", "files", "files_wanted", "files_listed", "seed", "max_chars", "shuffle_buffer",
+                "tokens_wanted", "max_bytes", "bytes_read", "rows_scanned", "excluded", "exclude_ids_sha256", "rows",
+                "chars", "bytes", "short_by_chars", "shards", "sha256")
 
 ARMS = Path("experiments/E6/arms.yaml")
 MIX_DIR = Path("experiments/E6/arms")
@@ -171,6 +175,7 @@ class Draw:
     capped: bool  # max_chars stopped it: the source has more
     short_by_chars: int  # what a fetcher could not fill (HPLT, Indian English)
     record: dict  # where it came from, for the shard's sources
+    path: Path | None = None  # the cached sample
 
 
 def _read(path: Path, lang: str | None) -> list[Doc]:
@@ -188,40 +193,55 @@ def _short_by_chars(manifest: dict) -> int:
     return max(manifest.get("short_by_chars", 0), sum(s.get("short_by_chars", 0) for s in manifest.get("shards", [])))
 
 
-def _cached(path: Path, max_chars: int, wanted: dict) -> bool:
-    """Whether the sample at ``path`` has the settings asked for, at least ``max_chars`` large (a run that drew again
-    left a larger one), and is the file its manifest describes."""
+def _cached(path: Path, wanted: dict, size_key: str, sizes: set[int]) -> bool:
+    """Whether the sample at ``path`` is the one asked for: every setting of ``wanted``, ``size_key`` one of ``sizes``
+    (the size asked for, or what drawing it again left), and the file its manifest describes."""
     if not (path.is_file() and path.with_suffix(".manifest.json").is_file()):
         return False
     record = _manifest(path)
-    return (all(record.get(key) == value for key, value in wanted.items()) and record.get("max_chars", 0) >= max_chars
-            and record["sha256"] == pools._file_sha256(path))
+    differ = [key for key, value in wanted.items() if record.get(key) != value]
+    if record.get(size_key) not in sizes:
+        differ.append(size_key)
+    if record["sha256"] != pools._file_sha256(path):
+        differ.append("sha256")
+    if differ:
+        print(f"{path}: the cached sample differs in {differ}; drawing again", flush=True)
+    return not differ
 
 
 def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callable[[str | None, int], Draw]:
-    """``draw(lang, max_chars)`` of the arm: its source's fetcher, the sample kept under ``folder``."""
+    """``draw(lang, max_chars)`` of the arm: its source's fetcher, the sample kept under ``folder``. A kept sample is
+    read again only if every setting that changes it is the same (``_cached``)."""
     folder, fetch = Path(folder), arm["fetch"]
     only = arm["languages"][0] if len(arm["languages"]) == 1 else None
 
     def sampled(lang: str | None, max_chars: int) -> Path:
         stem = src.id if lang is None else f"{src.id}.{lang}"
+        redraws = [max_chars * 2**attempt for attempt in range(MAX_REDRAWS + 1)]
         if fetch == "hplt":
             path = folder / f"{stem}.parquet"
             # a short one is drawn again: its stream may have been cut
-            if _cached(path, max_chars, {"seed": seed}) and not _short_by_chars(_manifest(path)):
+            if _cached(path, {"seed": seed}, "max_chars", set(redraws)) and not _short_by_chars(_manifest(path)):
                 return path
             return extra.hplt_sample(src.sample["lang_codes"][lang], folder, max_chars=max_chars, seed=seed)
         if fetch == "indian_english":
             path = folder / f"{src.id}.en.parquet"
+            exclude = extra.e5_english_ids(E5_SLICES, E5_SPARE_IDS)
+            cpt = extra.INDIAN_ENGLISH_CHARS_PER_TOKEN
+            wanted = {"seed": extra.INDIAN_ENGLISH_SEED, "revision": extra.FINEWEB["revision"],
+                      "max_bytes": extra.INDIAN_ENGLISH_MAX_BYTES, "chars_per_token": cpt,
+                      "exclude_ids_sha256": extra.ids_sha256(exclude)}
             # kept even if short: drawing it again reads gigabytes of FineWeb and stops at the same place
-            tokens = round(max_chars / extra.INDIAN_ENGLISH_CHARS_PER_TOKEN)
-            if path.is_file() and _manifest(path).get("tokens_wanted", 0) >= tokens \
-                    and _manifest(path)["sha256"] == pools._file_sha256(path):
+            if _cached(path, wanted, "tokens_wanted", {round(size / cpt) for size in redraws}):
                 return path
-            return extra.indian_english_docs(folder, exclude_ids=extra.e5_english_ids(E5_SLICES, E5_SPARE_IDS),
-                                             tokens=tokens)
+            return extra.indian_english_docs(folder, exclude_ids=exclude, tokens=round(max_chars / cpt))
         path = folder / f"{stem}.parquet"
-        if _cached(path, max_chars, {"seed": seed, "revision": src.sample["revision"]}):
+        wanted = {"seed": seed, "revision": src.sample["revision"]}
+        if fetch == "hf_files":
+            wanted |= {"files_wanted": src.sample["files"], "data_files": src.sample["data_files"]}
+        else:
+            wanted["shuffle_buffer"] = src.sample.get("shuffle_buffer", SHUFFLE_BUFFER)
+        if _cached(path, wanted, "max_chars", set(redraws)):
             return path
         if fetch == "hf_files":
             return extra.hf_file_subset(src, folder, files=src.sample["files"], lang=lang, max_chars=max_chars,
@@ -243,12 +263,27 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
             capped = short == 0
         else:
             capped = manifest["capped"]
-        return Draw(_read(path, lang if lang is not None else only), capped, short, record)
+        return Draw(_read(path, lang if lang is not None else only), capped, short, record, path)
 
     return draw
 
 
 # ----------------------------------------------------------------------------------------------------------- screening
+
+
+def _no_counts() -> Counter:
+    return Counter(exact=0, contained=0, fragment=0, duplicate=0)
+
+
+def _eval_text(counts: Counter) -> int:
+    """How many of the screened-out documents held, or were, eval text."""
+    return counts["exact"] + counts["contained"] + counts["fragment"]
+
+
+def screens_near_duplicates(arm: dict) -> bool:
+    """Whether the arm's pool keeps one of each pair of near duplicates: Wikipedia, and any arm whose ``reason`` in the
+    arm table promises it."""
+    return arm["source"] == "wikipedia" or "near duplicates" in " ".join(arm["reason"].split()).lower()
 
 
 class EvalScreen:
@@ -261,7 +296,8 @@ class EvalScreen:
 
     def screen(self, items: Iterable[tuple], seen: set[str], counts: Counter) -> list[tuple]:
         """The items, ``(doc_id, text, ...)``, that are not eval text and not in ``seen`` (hashes of those kept
-        before, which the kept ones join); ``counts`` gets what was dropped, each document once."""
+        before, which the kept ones join); ``counts`` gets what was dropped, each document once: ``exact`` (an eval
+        text), ``duplicate`` (in ``seen``), ``contained`` (holds an eval document) or ``fragment`` (lies in one)."""
         kept = []
         for item in items:
             key = pools.text_hash(item[1])
@@ -269,18 +305,23 @@ class EvalScreen:
                 counts["exact"] += 1
             elif key in seen:
                 counts["duplicate"] += 1
-            elif self.index.held_by(item[1]):
-                counts["contained"] += 1
             else:
-                seen.add(key)
-                kept.append(item)
+                held, holding = self.index.overlap(item[1])
+                if held:
+                    counts["contained"] += 1
+                elif holding:
+                    counts["fragment"] += 1
+                else:
+                    seen.add(key)
+                    kept.append(item)
         return kept
 
 
 def screen_against_eval(docs: dict[str, str], eval_texts: Iterable[str]) -> tuple[dict[str, str], dict]:
     """``docs`` (doc_id -> text) without those that have an eval document's ``text_hash``, that hold at least half of
-    one's distinct 8-word shingles, or that repeat an earlier one of ``docs``; and the counts of each."""
-    counts = Counter(exact=0, contained=0, duplicate=0)
+    one's distinct 8-word shingles, that have at least half of their own in one, or that repeat an earlier one of
+    ``docs``; and the counts of each."""
+    counts = _no_counts()
     kept = EvalScreen(eval_texts).screen(docs.items(), set(), counts)
     return dict(kept), dict(counts)
 
@@ -319,9 +360,10 @@ def _token_counts(docs: list[Doc], tokenizer) -> list[int]:
     return counts
 
 
-def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], counts: Counter,
-             page_limit: int | None, seed: int) -> list[Doc]:
-    """A draw screened, cut to page windows where the source has them, and shuffled."""
+def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], near: NearDupIndex | None,
+             counts: Counter, page_limit: int | None, seed: int) -> list[Doc]:
+    """A draw screened, cut to page windows where the source has them, without the near duplicates of a document of
+    ``near`` (of this or an earlier draw of the arm), and shuffled."""
     docs = [(doc_id, unicodedata.normalize("NFC", text), of) for doc_id, text, of in drawn.docs if text.strip()]
     if page_limit is None:
         docs = screen.screen(docs, seen, counts)
@@ -330,6 +372,10 @@ def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen:
         windows = ((page_window(text, doc_id, limit=page_limit, seed=seed), of) for doc_id, text, of in docs)
         docs = screen.screen([(pools._doc_id(arm["source"], text), text, of) for text, of in windows if text], seen,
                              counts)
+    if near is not None:
+        distinct = [doc for doc in docs if near.add(doc[1]) is None]
+        counts["near_duplicate"] += len(docs) - len(distinct)
+        docs = distinct
     random.Random(f"{seed}:{arm['id']}:{lang}").shuffle(docs)
     return docs
 
@@ -367,11 +413,14 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
                 drawn[unit] = draw(unit, size)
                 print(f"{arm['id']}: drew {len(drawn[unit].docs):,} documents (lang {unit}, max_chars {size:,}), "
                       f"{time.monotonic() - started:.0f} s", flush=True)
-        counts, seen = Counter(exact=0, contained=0, duplicate=0), set()
+        counts, seen = _no_counts(), set()
+        near = NearDupIndex() if screens_near_duplicates(arm) else None
+        if near is not None:
+            counts["near_duplicate"] = 0
         by_lang: dict[str, list[Doc]] = {lang: [] for lang in arm["languages"]}
         tokens: dict[str, int] = dict.fromkeys(arm["languages"], 0)
         for unit in sizes:
-            docs = _prepare(arm, unit, drawn[unit], screen, seen, counts, page_limit, seed)
+            docs = _prepare(arm, unit, drawn[unit], screen, seen, near, counts, page_limit, seed)
             for doc, count in zip(docs, _token_counts(docs, encoder), strict=True):
                 by_lang[doc[2]].append(doc)
                 tokens[doc[2]] += count
@@ -400,8 +449,12 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
                              f"document starts; nothing was written")
     short_by_chars = sum(d.short_by_chars for d in drawn.values())
     if short_by_chars and targets:
+        advice = ""
+        if arm["fetch"] == "indian_english":  # its short sample is kept, so a rerun would be refused again
+            path = next(d.path for d in drawn.values() if d.short_by_chars)
+            advice = f"; the short sample is cached: delete {path} and its .manifest.json before a rerun"
         raise ValueError(f"{arm['id']}: the fetch came up short (short_by_chars {short_by_chars:,}) and the arm is not "
-                         f"supply_limited: a source that ran out or a cut stream; nothing was written")
+                         f"supply_limited: a source that ran out or a cut stream; nothing was written{advice}")
     shards, rows = [], []
     for lang, need in targets.items():
         pack = pack_name(arm, lang)
@@ -421,10 +474,12 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
         print(f"{arm['id']}: {pack}: {info.doc_count:,} documents, {info.token_count:,} tokens (target {need:,})",
               flush=True)
 
-    leaked = Counter(exact=0, contained=0, duplicate=0)
+    leaked = _no_counts()
     screen.screen(((None, text) for text in pools.shard_texts(shards, tokenizer)), set(), leaked)
-    if leaked["exact"] or leaked["contained"]:
-        raise RuntimeError(f"{arm['id']}: the built shards hold eval text: {dict(leaked)}")
+    if _eval_text(leaked):
+        for stale in train.glob(f"{arm['source']}.*"):
+            stale.unlink()
+        raise RuntimeError(f"{arm['id']}: the built shards hold eval text: {dict(leaked)}; they were removed")
     record = {
         "id": arm["id"], "source": arm["source"], "lane": arm["lane"], "split": arm["split"],
         "licence": arm["licence"], "status": "built" if targets else "supply_limited", "atlas_status": arm["status"],
@@ -544,7 +599,8 @@ def copy_b0(b0_root: Path, b0_pools: Path, out: Path) -> None:
 
 def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     """Read every shard under ``out`` back against ``results`` and the mixes (``kaggle.verify_inputs``), then decode
-    them: no train document with an eval document's text, and no arm document that holds half of one. 0 if so."""
+    them: no train document with an eval document's text, and no arm document that holds half of one or has half of its
+    own shingles in one. B0's shards, built and frozen before, are compared by text only. 0 if so."""
     inputs = load_inputs(out, pools=results, tokenizer=tokenizer)
     checked = verify_inputs(inputs, mixes)
     sha = checked["tokenizer_sha256"]
@@ -554,14 +610,14 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     screen = EvalScreen(evals)
     train = discover_shards(inputs.shards, "train", sha)
     shared = pools.shard_hashes([s for s in train if s.lane not in arm_lanes], tokenizer) & screen.hashes
-    found = Counter(exact=len(shared), contained=0)
+    found = _no_counts()
     arm_texts = pools.shard_texts([s for s in train if s.lane in arm_lanes], tokenizer)
-    counts: Counter = Counter()
-    screen.screen(((None, text) for text in arm_texts), set(), counts)
-    found += counts
+    screen.screen(((None, text) for text in arm_texts), set(), found)
+    found["exact"] += len(shared)
     print(f"checked {checked['train_shards']} train and {checked['eval_shards']} eval shards and {len(mixes)} mixes; "
-          f"train documents with eval text: {found['exact']} exact, {found['contained']} contained")
-    return int(bool(found["exact"] or found["contained"]))
+          f"train documents with eval text: {found['exact']} exact, {found['contained']} contained, "
+          f"{found['fragment']} fragments")
+    return int(bool(_eval_text(found)))
 
 
 # ------------------------------------------------------------------------------------------------------------- the run

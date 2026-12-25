@@ -64,6 +64,7 @@ FINEWEB = {"hf_id": "HuggingFaceFW/fineweb", "revision": "9bb295ddab0e05d785b879
            "files": "sample/10BT/*.parquet"}
 E5_SEED = 1234
 E5_INTERLEAVE = 4
+INDIAN_ENGLISH_SEED = 4321
 # characters per token of the proxy tokenizer on E5's en_indian documents (measured, 2026-12-25)
 INDIAN_ENGLISH_CHARS_PER_TOKEN = 4.05
 # compressed bytes of parquet column chunks: about 9.5 GB is expected at 1.5 x the need (estimate, 2026-12-25)
@@ -144,7 +145,9 @@ def hf_file_subset(
             "hf_id": src.hf_id,
             "revision": None if local else revision,
             # manifests are committed, so a local file is recorded by name only
+            "data_files": Path(pattern).name if local else pattern,
             "files": [Path(name).name if local else name for name in chosen],
+            "files_wanted": files,
             "files_listed": len(listed),
             "reader": "parquet-rows/1",
             "lang": lang,
@@ -351,12 +354,17 @@ def e5_english_ids(slices: Path, spare_ids: Path) -> set[str]:
     return ids
 
 
+def ids_sha256(ids: set[str]) -> str:
+    """One sha256 for a set of doc ids: what a manifest records of the ids a draw left out."""
+    return hashlib.sha256("\n".join(sorted(ids)).encode("utf-8")).hexdigest()
+
+
 def indian_english_docs(
     out_dir: Path,
     *,
     exclude_ids: set[str],
     tokens: int,
-    seed: int = 4321,
+    seed: int = INDIAN_ENGLISH_SEED,
     block: dict = FINEWEB,
     chars_per_token: float = INDIAN_ENGLISH_CHARS_PER_TOKEN,
     max_bytes: int = INDIAN_ENGLISH_MAX_BYTES,
@@ -415,6 +423,7 @@ def indian_english_docs(
             "seed": seed,
             "max_bytes": max_bytes,
             "bytes_read": stats["bytes_read"],
+            "exclude_ids_sha256": ids_sha256(exclude_ids),
             "rows_scanned": stats["rows_scanned"],
             "excluded": stats["excluded"],
             "short_by_chars": max(0, need - stats["chars_taken"]),

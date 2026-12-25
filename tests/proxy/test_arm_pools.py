@@ -194,7 +194,7 @@ def test_screen_against_eval_counts():
              "first": "a plain train document", "again": "a  plain train\ndocument"}
     kept, counts = arm_pools.screen_against_eval(items, [held, other])
     assert sorted(kept) == ["first", "little"]
-    assert counts == {"exact": 1, "contained": 1, "duplicate": 1}
+    assert counts == {"exact": 1, "contained": 1, "fragment": 0, "duplicate": 1}
 
 
 def test_arm_pool_disjoint_from_eval(tmp_path, tiny_tokenizer):
@@ -209,7 +209,7 @@ def test_arm_pool_disjoint_from_eval(tmp_path, tiny_tokenizer):
     built = decoded(shards, tiny_tokenizer)
     assert planted_copy not in built and planted_part not in built
     assert not {pools.text_hash(t) for t in built} & {pools.text_hash(t) for t in eval_texts}
-    assert record_of(out, entry)["screening"] == {"exact": 1, "contained": 1, "duplicate": 0}
+    assert record_of(out, entry)["screening"] == {"exact": 1, "contained": 1, "fragment": 0, "duplicate": 0}
     assert record_of(out, entry)["eval_intersection"] == 0
 
 
@@ -485,7 +485,8 @@ def test_draw_samples_a_language_once(tmp_path, monkeypatch):
     def sample(src, folder, *, lang, max_chars, seed):
         calls.append((lang, max_chars))
         return write_fake(folder, f"x.{lang}", [("a", "t", lang)],
-                          {"revision": "a" * 40, "max_chars": max_chars, "seed": seed, "capped": True})
+                          {"revision": "a" * 40, "max_chars": max_chars, "seed": seed, "capped": True,
+                           "shuffle_buffer": 10_000})
 
     monkeypatch.setattr(arm_pools, "sample_source", sample)
     draw = arm_pools.drawer(arm("x"), source("x", {"revision": "a" * 40}), tmp_path)
@@ -519,7 +520,8 @@ def test_draw_goes_through_the_file_subset_for_sansad(tmp_path, monkeypatch):
 
     monkeypatch.setattr(extra, "hf_file_subset", subset)
     entry = arm("sansad-debates", split="natural", languages=["en", "hi"], fetch="hf_files")
-    arm_pools.drawer(entry, source("sansad-debates", {"revision": "a" * 40, "files": 8}), tmp_path)(None, 1000)
+    block = {"revision": "a" * 40, "files": 8, "data_files": "parquet/*.parquet"}
+    arm_pools.drawer(entry, source("sansad-debates", block), tmp_path)(None, 1000)
     assert seen == {"files": 8, "lang": None, "max_chars": 1000}
 
 
@@ -633,3 +635,197 @@ def test_sansad_without_any_page_anchor_is_refused(tmp_path, tiny_tokenizer):
         arm_pools.build_arm(entry, tmp_path / "e6", tiny_tokenizer, [], draw=fake_draw({None: items}),
                             run_tokens=1_000)
     assert not list((tmp_path / "e6").rglob("*.bin"))
+
+
+# ------------------------------------------------------------------------------------------- fragments, near duplicates
+
+
+def test_a_fragment_of_an_eval_document_is_dropped():
+    """R-M4-6: a train document most of whose own shingles lie in one eval document."""
+    held = text_of("held", 0, 200)
+    words = held.split()
+    inside = " ".join(words[10:40])  # wholly inside, and only a small part of the eval document
+    mostly = " ".join(words[50:80]) + " " + text_of("new", 0, 15)
+    little = " ".join(words[90:110]) + " " + text_of("new", 1, 60)
+    kept, counts = arm_pools.screen_against_eval({"inside": inside, "mostly": mostly, "little": little}, [held])
+    assert list(kept) == ["little"]
+    assert counts == {"exact": 0, "contained": 0, "fragment": 2, "duplicate": 0}
+
+
+def test_build_and_check_drop_fragments(tmp_path, tiny_tokenizer):
+    base = make_b0(tmp_path, tiny_tokenizer, count=20)
+    fragment = " ".join(base.eval_texts[0].split()[:30])
+    entry = arm("x", languages=["hi"])
+    items = docs("x", "hi", [fragment, *texts("hi", 60)])
+    out = tmp_path / "e6"
+    shards = build(entry, out, tiny_tokenizer, {"hi": items}, eval_texts=base.eval_texts, shares={"hi": 1.0},
+                   run_tokens=40_000)
+    assert fragment not in decoded(shards, tiny_tokenizer)
+    assert record_of(out, entry)["screening"]["fragment"] == 1
+
+    leaky = tmp_path / "leaky"
+    build(entry, leaky, tiny_tokenizer, {"hi": docs("x", "hi", [fragment])}, shares={"hi": 1.0}, run_tokens=100)
+    path = tmp_path / "pools.json"
+    arm_pools.e6_summary(base.pools, [record_of(leaky, entry)], path)
+    arm_pools.copy_b0(base.root, base.pools, leaky)
+    assert arm_pools.check(leaky, path, tiny_tokenizer, []) == 1
+
+
+def near_twins() -> list[str]:
+    """Two texts that differ in one word of 100."""
+    words = text_of("twin", 0, 100).split()
+    return [" ".join(words), " ".join([*words[:50], "changed", *words[51:]])]
+
+
+def test_only_the_arms_that_promise_it_screen_near_duplicates():
+    screened = [a["id"] for a in arm_pools.load_arms(ARMS) if arm_pools.screens_near_duplicates(a)]
+    assert screened == ["E6-wikipedia"]
+    assert arm_pools.screens_near_duplicates({**arm("y"), "reason": "Screen near\nduplicates."})
+    assert not arm_pools.screens_near_duplicates({**arm("y"), "reason": "Screen exact duplicates."})
+
+
+@pytest.mark.parametrize(("source_id", "near"), [("wikipedia", True), ("x", False)])
+def test_near_duplicates_inside_the_pool(tmp_path, tiny_tokenizer, source_id, near):
+    entry = arms_table()["E6-wikipedia"] if near else arm("x")
+    entry = {**entry, "languages": ["hi", "bn"]}
+    first, second = near_twins()
+    by_lang = {"hi": docs(source_id, "hi", [first]), "bn": docs(source_id, "bn", [second])}
+    out = tmp_path / "e6"
+    shards = build(entry, out, tiny_tokenizer, by_lang, run_tokens=1_000, shares={"hi": 0.5, "bn": 0.5})
+    screening = record_of(out, entry)["screening"]
+    if near:  # across the arm's languages: the pool is one
+        assert decoded(shards, tiny_tokenizer) == [first] and screening["near_duplicate"] == 1
+    else:
+        assert sorted(decoded(shards, tiny_tokenizer)) == sorted([first, second])
+        assert "near_duplicate" not in screening
+
+
+# ----------------------------------------------------------------------------------------------------------- the guards
+
+
+def test_every_window_is_screened_not_only_the_whole_document(tmp_path, tiny_tokenizer):
+    """Each page is a fifth of another eval document: the whole document passes, any window of one page does not."""
+    evals = [text_of("held", i, 200) for i in range(6)]
+    doc = "".join(f"<!-- page: {i} -->\n{' '.join(text.split()[:40])}\n" for i, text in enumerate(evals))
+    kept, _ = arm_pools.screen_against_eval({"d": doc}, evals)
+    assert list(kept) == ["d"]
+    entry = arm("sansad-debates", split="natural", languages=["en"], fetch="hf_files")
+    clean = [f"<!-- page: 1 -->\n{text_of('clean', i)}" for i in range(30)]
+    out = tmp_path / "e6"
+    limit = max(len(" ".join(text.split()[:40])) for text in evals)  # a window holds one page
+    shards = arm_pools.build_arm(entry, out, tiny_tokenizer, evals, run_tokens=1_000, page_limit=limit,
+                                 draw=fake_draw({None: docs("sansad-debates", "en", [doc, *clean])}))
+    assert all("held" not in text for text in decoded(shards, tiny_tokenizer))
+    assert record_of(out, entry)["screening"]["fragment"] == 1
+
+
+def test_built_shards_that_hold_eval_text_are_refused_and_removed(tmp_path, tiny_tokenizer, monkeypatch):
+    """The last guard, on what was written: here the decoding is made to give back an eval document."""
+    held = text_of("held", 0, 50)
+    monkeypatch.setattr(pools, "shard_texts", lambda shards, tokenizer: iter([held]))
+    entry = arm("x", languages=["hi"])
+    out = tmp_path / "e6"
+    with pytest.raises(RuntimeError, match="hold eval text"):
+        build(entry, out, tiny_tokenizer, {"hi": docs("x", "hi", texts("hi", 100))}, eval_texts=[held],
+              shares={"hi": 1.0})
+    assert not list(out.rglob("*.bin")) and not (out / "records" / "E6-x.json").exists()
+
+
+def test_the_build_and_the_copy_stop_on_a_full_disk(tmp_path, tiny_tokenizer, monkeypatch):
+    base = make_b0(tmp_path, tiny_tokenizer, count=5)
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: usage(100, 0, 14 * 2**30))
+    with pytest.raises(RuntimeError, match="15 GiB"):
+        arm_pools.build_arm(arm("x", languages=["hi"]), tmp_path / "e6", tiny_tokenizer, [], shares={"hi": 1.0},
+                            draw=lambda *a: pytest.fail("drawn on a full disk"), run_tokens=1_000)
+    with pytest.raises(RuntimeError, match="15 GiB"):
+        arm_pools.copy_b0(base.root, base.pools, tmp_path / "e6")
+    assert not list((tmp_path / "e6").rglob("*.bin"))
+
+
+def test_a_short_indian_english_sample_names_the_file_to_delete(tmp_path, tiny_tokenizer):
+    entry = arm("indian-english-slice", split="single", languages=["en"], fetch="indian_english")
+    cached = tmp_path / "samples" / "indian-english-slice.en.parquet"
+
+    def draw(lang, max_chars):
+        return arm_pools.Draw(docs=docs("fineweb", "en", texts("en", 100)), capped=False, short_by_chars=9,
+                              record={}, path=cached)
+
+    with pytest.raises(ValueError, match="short_by_chars") as refused:
+        arm_pools.build_arm(entry, tmp_path / "e6", tiny_tokenizer, [], draw=draw, run_tokens=1_000)
+    assert f"delete {cached}" in str(refused.value)
+
+
+# ------------------------------------------------------------------------------------------------------- cached samples
+
+
+def test_the_indian_english_sample_is_reused_only_with_the_same_settings(tmp_path, monkeypatch, capsys):
+    folder = tmp_path / "repo" / "sample"
+    folder.mkdir(parents=True)
+    for i in range(8):
+        pq.write_table(pa.table({"text": [f"page {i} {j}" for j in range(4)],
+                                 "url": [f"https://s{j}.co.in/{i}" for j in range(4)]}), folder / f"{i:03d}.parquet")
+    block = {**extra.FINEWEB, "files": "sample/*.parquet", "root": str(tmp_path / "repo")}
+    real, calls, ids = extra.indian_english_docs, [], {"e5"}
+
+    def indian(out, *, exclude_ids, tokens):
+        calls.append(tokens)
+        return real(out, exclude_ids=exclude_ids, tokens=tokens, block={**block, "revision": extra.FINEWEB["revision"]},
+                    seed=extra.INDIAN_ENGLISH_SEED, max_bytes=extra.INDIAN_ENGLISH_MAX_BYTES)
+
+    monkeypatch.setattr(extra, "indian_english_docs", indian)
+    monkeypatch.setattr(extra, "e5_english_ids", lambda slices, spare: set(ids))
+    entry = arm("indian-english-slice", split="single", languages=["en"], fetch="indian_english")
+    draw = arm_pools.drawer(entry, source("indian-english-slice", None, None), tmp_path / "out")
+    first = draw(None, 4050)
+    assert first.path == tmp_path / "out" / "indian-english-slice.en.parquet"
+    assert first.record["exclude_ids_sha256"] == extra.ids_sha256({"e5"})
+    draw(None, 4050)
+    assert calls == [1000]
+    draw(None, 8100)  # a draw again, twice as large, which a rerun then reads
+    draw(None, 4050)
+    assert calls == [1000, 2000]
+    draw(None, 3000)  # not a size a draw again of this one could have left
+    assert calls[-1] == 741 and len(calls) == 3
+    for name, change in [("e5 ids", lambda: ids.add("another")),
+                         ("max_bytes", lambda: monkeypatch.setattr(extra, "INDIAN_ENGLISH_MAX_BYTES", 10**9)),
+                         ("seed", lambda: monkeypatch.setattr(extra, "INDIAN_ENGLISH_SEED", 7)),
+                         ("revision", lambda: monkeypatch.setitem(extra.FINEWEB, "revision", "c" * 40))]:
+        before = len(calls)
+        change()
+        draw(None, 3000)
+        assert len(calls) == before + 1, name
+    assert "drawing again" in capsys.readouterr().out
+
+
+def test_the_file_subset_sample_is_reused_only_with_the_same_settings(tmp_path, monkeypatch):
+    for i in range(10):
+        pq.write_table(pa.table({"text": [f"file {i} row {j}" for j in range(3)], "language": ["en", "hi", "en"]}),
+                       tmp_path / f"{i}.parquet")
+    monkeypatch.setattr(extra, "_repo_files", lambda *a, **k: [f"{i}.parquet" for i in range(10)])
+    monkeypatch.setattr(extra, "_file_path", lambda hf_id, revision, name, root=None: str(tmp_path / name))
+    real, calls = extra.hf_file_subset, []
+
+    def subset(src, out, **kwargs):
+        calls.append(kwargs)
+        return real(src, out, **kwargs)
+
+    monkeypatch.setattr(extra, "hf_file_subset", subset)
+    entry = arm("sansad-debates", split="natural", languages=["en", "hi"], fetch="hf_files")
+    block = {"revision": "a" * 40, "files": 3, "data_files": "parquet/*.parquet", "text_field": "text",
+             "lang_field": "language"}
+
+    def draw(max_chars=1000, seed=1234, **changes):
+        src = source("sansad-debates", {**block, **changes})
+        return arm_pools.drawer(entry, src, tmp_path / "out", seed=seed)(None, max_chars)
+
+    draw()
+    draw()
+    assert len(calls) == 1
+    for name, settings in [("files", {"files": 4}), ("revision", {"revision": "b" * 40}), ("seed", {"seed": 5}),
+                           ("data_files", {"data_files": "parquet/a*.parquet"}), ("max_chars", {"max_chars": 2000}),
+                           ("smaller, not a half", {"max_chars": 700})]:
+        draw()  # back to the block's own sample
+        before = len(calls)
+        draw(**settings)
+        assert len(calls) == before + 1, name

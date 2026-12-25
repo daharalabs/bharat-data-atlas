@@ -152,12 +152,20 @@ class ContainmentIndex:
             for gram in grams:
                 self._holders[gram].append(key)
 
+    def overlap(self, text: str) -> tuple[set[str], set[str]]:
+        """``(held, holding)``: the keys of the documents that have at least ``CONTAINED_SHARE`` of their shingles in
+        ``text``, and of those in which at least that share of ``text``'s own shingles lie.
+        """
+        grams = {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}
+        hits: Counter = Counter()
+        for gram in filter(self._holders.__contains__, grams):
+            hits.update(self._holders[gram])
+        return ({key for key, count in hits.items() if count >= CONTAINED_SHARE * self._sizes[key]},
+                {key for key, count in hits.items() if count >= CONTAINED_SHARE * len(grams)})
+
     def held_by(self, text: str) -> set[str]:
         """The keys of the documents that have at least ``CONTAINED_SHARE`` of their shingles in ``text``."""
-        hits: Counter = Counter()
-        for gram in filter(self._holders.__contains__, {hash(gram) for gram in shingles(text, CONTAINED_WORDS)}):
-            hits.update(self._holders[gram])
-        return {key for key, count in hits.items() if count >= CONTAINED_SHARE * self._sizes[key]}
+        return self.overlap(text)[0]
 
 
 def containing(documents: Mapping[str, str], texts: Iterable[tuple[str, str]]) -> Iterator[tuple[str, set[str]]]:

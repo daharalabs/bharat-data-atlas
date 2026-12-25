@@ -180,11 +180,11 @@
   languages: [en]
   target_slice: en_indian
   fetch: indian_english
-  status: hold
+  status: green
   licence: ODC-By-1.0
   included: true
   reason: >-
-    Held in the atlas only because it had to be built; the arm builds it from FineWeb (ODC-By) pages on .in hosts.
+    Built from FineWeb (ODC-By) pages on .in hosts; a .in filter is only a proxy (ruling R-M4-8).
 - id: E6-project-madurai
   source: project-madurai
   lane: e6.project-madurai
