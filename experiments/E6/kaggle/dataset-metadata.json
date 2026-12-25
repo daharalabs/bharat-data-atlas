@@ -1,0 +1,8 @@
+{
+  "title": "bda-e6-shards",
+  "id": "KAGGLE_USERNAME/bda-e6-shards",
+  "licenses": [{"name": "other"}],
+  "isPrivate": true,
+  "subtitle": "Private: E6 token shards, research use only",
+  "description": "Private. Token shards of the B0 and E6 arm train pools and the eval slices, the proxy tokenizer (research use only) and pools.json. Per-source licences and notices are in README.md."
+}

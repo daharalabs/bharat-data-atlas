@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import random
 import re
 import shutil
@@ -9,8 +10,9 @@ from pathlib import Path
 
 import pytest
 import torch
+import yaml
 
-from bda.proxy import analyze, kaggle
+from bda.proxy import analyze, kaggle, train
 from bda.proxy.kaggle import Job
 from bda.proxy.shards import discover_shards, shard_set_sha256, write_shard
 from bda.tokenizer.train_bpe import save, train_raw
@@ -41,7 +43,10 @@ def make_dataset(root: Path) -> Path:
                         source_id=name, lang=None, slice_name=slice_name)
         found = discover_shards(root / "shards", split, kaggle.file_sha256(path))
         sets[split] = shard_set_sha256(found)
-        rows += [{"split": split, "name": s.stem.name, "lane": s.lane, "tokens": s.token_count, "docs": s.doc_count,
+        # claimed pools large enough for the 100M-token plans below (the driver refuses a wrap from these counts);
+        # train.py counts the real shards, which are large enough for the few steps any test here trains
+        rows += [{"split": split, "name": s.stem.name, "lane": s.lane, "tokens": s.token_count * 100_000,
+                  "docs": s.doc_count,
                   "manifest_sha256": s.manifest_sha256, "licence": "CC-BY-SA-4.0" if s.pack_id == "india_knowledge" else
                   "ODC-By-1.0", "research_only": s.pack_id == "code-a", "status": "amber",
                   "sources": [{"source": s.pack_id, "hf_id": f"org/{s.pack_id}", "revision": "abc123"}]}
@@ -471,6 +476,8 @@ def test_cli_says_when_jobs_are_left(dataset, tmp_path, monkeypatch, capsys, see
                        "--device", "cpu", "--jobs", seeds, "--tok-s", "15000", "--max-hours", "2.5"])
     last = capsys.readouterr().out.strip().splitlines()[-1]
     assert got == code and last.startswith(line), last
+    # a re-push without this session's output would train its runs again
+    assert ("this session's output attached" in last) == (line != "SESSION OK after"), last
 
 
 def test_driver_cpu_end_to_end(dataset, mix, tmp_path):
@@ -790,3 +797,626 @@ def test_cli_names_the_replica_in_its_summary(dataset, tmp_path, monkeypatch, ca
 def test_cli_refuses_a_job_it_cannot_read(dataset, tmp_path, item):
     with pytest.raises(SystemExit, match="--jobs"):
         kaggle.main(["--dry-run", *cli_args(dataset, tmp_path, item)])
+
+
+# ------------------------------------------------------------------------------------------------- E6: the arm mixes
+E6_LANE = "e6.sample"
+E6_MIX = ("name: E6-sample\nlanes: {english: 0.45, code: 0.315, indic: 0.135, e6.sample: 0.1}\nexact_lane: indic\n"
+          "packs: {e6.sample: {sample.hi: 1.0}}\n")
+
+
+def make_e6(root: Path, *, arm_tokens: int | None = None) -> Path:
+    """A tiny checkout's ``experiments`` and ``data/E6``: B0's packs and one arm's lane, the arm's mix in
+    ``experiments/E6/arms`` and ``pools.json`` in ``experiments/E6/results``. ``arm_tokens`` is what ``pools.json``
+    says the arm pool holds."""
+    data = make_dataset(root / "data" / "E6")
+    path = data / "tokenizer.json"
+    write_shard([(f"s-{i}", f"arm {i}: the quick brown fox") for i in range(400)], path,
+                data / "shards" / "train" / "sample.hi", pack_id="sample.hi", lane=E6_LANE, split="train",
+                source_id="sample", lang="hi")
+    pools = json.loads((data / "pools.json").read_text())
+    found = discover_shards(data / "shards", "train", kaggle.file_sha256(path))
+    pools["shard_set_sha256"]["train"] = shard_set_sha256(found)
+    [shard] = [s for s in found if s.pack_id == "sample.hi"]
+    pools["shards"].append({"split": "train", "name": "sample.hi", "lane": E6_LANE, "docs": shard.doc_count,
+                            "tokens": arm_tokens or shard.token_count * 100_000,
+                            "manifest_sha256": shard.manifest_sha256, "licence": "ODC-By-1.0", "status": "green",
+                            "research_only": False, "sources": [{"source": "sample", "revision": "abc"}]})
+    experiments = root / "experiments"
+    (experiments / "E6" / "arms").mkdir(parents=True)
+    (experiments / "E6" / "results").mkdir()
+    (experiments / "E6" / "arms" / "E6-sample.yaml").write_text(E6_MIX)
+    (experiments / "E6" / "results" / "pools.json").write_text(json.dumps(pools))
+    return root
+
+
+def e6_args(root: Path, *extra: str, jobs_="E6-sample:1234,E6-sample:1235") -> list[str]:
+    return ["--input", str(root / "data" / "E6"), "--work", str(root / "work"), "--experiments",
+            str(root / "experiments"), "--mix-dir", str(root / "experiments" / "E6" / "arms"), "--jobs", jobs_,
+            "--tok-s", "12985", "--max-hours", "2.5", *extra]
+
+
+def test_mix_dir_resolves_arm_mix_and_pools(tmp_path, capsys, monkeypatch):
+    root = make_e6(tmp_path)
+    seen = {}
+    real = kaggle.run_session
+
+    def spy(the_jobs, **options):
+        seen.update(jobs=the_jobs, pools=options["pools"])
+        return real(the_jobs, **options)
+
+    monkeypatch.setattr(kaggle, "run_session", spy)
+    assert kaggle.main(["--dry-run", *e6_args(root)]) == 0
+    mix = root / "experiments" / "E6" / "arms" / "E6-sample.yaml"
+    assert [job.mix for job in seen["jobs"]] == [str(mix)] * 2
+    assert seen["pools"] == root / "experiments" / "E6" / "results" / "pools.json"
+    out = capsys.readouterr().out
+    assert "verified 5 train and 2 eval shards" in out and "session 1 of 1" in out
+
+    # an explicit --pools still wins
+    other = tmp_path / "other_pools.json"
+    shutil.copyfile(seen["pools"], other)
+    assert kaggle.main(["--dry-run", *e6_args(root, "--pools", str(other))]) == 0
+    assert seen["pools"] == other
+
+    with pytest.raises(SystemExit, match="E6-gone.yaml"):
+        kaggle.main(["--dry-run", *e6_args(root, jobs_="E6-gone:1234")])
+    (root / "experiments" / "E6" / "results" / "pools.json").unlink()
+    with pytest.raises(SystemExit, match=r"pools\.json"):  # the dataset does not vouch for itself
+        kaggle.main(["--dry-run", *e6_args(root)])
+
+
+def test_driver_refuses_wrapping_job(tmp_path, capsys):
+    root = make_e6(tmp_path, arm_tokens=8_000_000)  # a 100M-token run draws 10M from it
+    mix = str(root / "experiments" / "E6" / "arms" / "E6-sample.yaml")
+    b0 = root / "b0.yaml"
+    b0.write_text(MIX)
+    pools = root / "experiments" / "E6" / "results" / "pools.json"
+    the_jobs = [Job("E6-sample", mix, 1234, 100_000_000), Job("B0", str(b0), 1234, 100_000_000)]
+
+    report = session(root / "data" / "E6", tmp_path / "work", the_jobs, pools=pools, dry_run=True)
+
+    refused, planned = report["jobs"]
+    assert (refused["status"], refused["commands"], refused["hours_estimated"]) == ("refused", [], 0)
+    assert "sample.hi" in refused["reason"] and "8,000,000" in refused["reason"] and "10,000,000" in refused["reason"]
+    assert planned["status"] == "planned" and planned["commands"]
+    assert not report["ok"]
+
+    assert kaggle.main(["--dry-run", *e6_args(root)]) == 1
+    out = capsys.readouterr().out
+    assert "REFUSED E6-sample seed 1234" in out and "sample.hi" in out and "8,000,000" in out
+    assert "session 1" not in out  # nothing is left to plan
+
+
+def test_a_refused_job_is_not_run_and_the_others_are(tmp_path, monkeypatch):
+    root = make_e6(tmp_path, arm_tokens=8_000_000)
+    b0 = root / "b0.yaml"
+    b0.write_text(MIX)
+    fake = FakeProcesses(monkeypatch, {"train": 0.5, "eval": 0.1})
+    the_jobs = [Job("E6-sample", str(root / "experiments" / "E6" / "arms" / "E6-sample.yaml"), 1234, 100_000_000),
+                Job("B0", str(b0), 1235, 100_000_000)]
+    report = session(root / "data" / "E6", tmp_path / "work", the_jobs,
+                     pools=root / "experiments" / "E6" / "results" / "pools.json")
+    assert [job["status"] for job in report["jobs"]] == ["refused", "done"]
+    assert {seed for _, seed, _, _ in fake.started} == {1235} and not report["ok"]
+
+
+# --------------------------------------------------------------------------------------------- E6: the curve points
+def curve_record(run_dir: Path, step: int, model="f" * 64, docs=100):
+    out = run_dir / "eval_curve" / f"step_{step}"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "eval.json").write_text(json.dumps({"run_model_sha256": model, "docs_per_slice": docs}))
+
+
+def test_a_run_is_done_only_with_its_curve_scores(dataset, mix, tmp_path):
+    job = jobs(mix, 1234)[0]
+    run = tmp_path / "work" / "runs" / "B0" / "s1234"
+    finished_run(run, job, dataset)
+    assert kaggle.job_state(run) == "done" and kaggle.job_state(run, (2, 3)) == "curve"
+    curve_record(run, 2)
+    assert kaggle.job_state(run, (2, 3)) == "curve"
+    curve_record(run, 3, model="e" * 64)  # of another model
+    assert kaggle.job_state(run, (2, 3)) == "curve"
+    curve_record(run, 3, docs=5)  # of another subset
+    assert kaggle.job_state(run, (2, 3)) == "curve"
+    curve_record(run, 3)
+    assert kaggle.job_state(run, (2, 3)) == "done"
+
+    shutil.rmtree(run / "eval_curve")
+    report = session(dataset, tmp_path / "work", [job], curve_steps=(2, 3), dry_run=True)
+    [entry] = report["jobs"]
+    assert (entry["action"], entry["hours_estimated"]) == ("curve", pytest.approx(2 * kaggle.CURVE_H))
+    [only] = entry["commands"]
+    assert only[only.index("--curve-steps") + 1] == "2,3" and only[only.index("--curve-docs") + 1] == "100"
+
+    report = session(dataset, tmp_path / "elsewhere", [job], curve_steps=(4272, 5188), dry_run=True)
+    fit, score, curve = report["jobs"][0]["commands"]
+    assert "bda.proxy.train" in fit and "--curve-steps" not in score and "--curve-steps" in curve
+    assert report["jobs"][0]["hours_estimated"] == pytest.approx(
+        kaggle.estimate_hours(100_000_000, 15_000) + 2 * kaggle.CURVE_H, abs=0.001)
+
+
+def test_prune_keeps_unfinished_checkpoints(dataset, mix, tmp_path):
+    job = jobs(mix, 1234)[0]
+    done, no_curves, half, unscored, partial = (tmp_path / name for name in ("a", "b", "c", "d", "e"))
+    for run in (done, no_curves, half, unscored):
+        finished_run(run, job, dataset, scored=run != unscored)
+        (run / "model.pt").write_bytes(b"model")
+        ckpt_run(run, 4272, 5188)
+    ckpt_run(partial, 4272)
+    for run, steps in ((done, (4272, 5188)), (half, (4272,)), (unscored, (4272, 5188))):
+        for step in steps:
+            curve_record(run, step)
+
+    for run in (done, no_curves, half, unscored, partial):
+        kaggle.prune_scored_run(run, (4272, 5188))
+
+    assert not train.find_checkpoints(done) and (done / "model.pt").exists()
+    for run in (no_curves, half, unscored):
+        assert train.find_checkpoints(run).keys() == {4272, 5188}
+    assert train.find_checkpoints(partial).keys() == {4272}
+    assert kaggle.prune_scored_run(no_curves, ()) == []  # without curve steps nothing is ever deleted
+    assert train.find_checkpoints(no_curves).keys() == {4272, 5188}
+    with pytest.raises(ValueError, match="curve-steps"):
+        session(dataset, tmp_path / "work", [job], prune_after_score=True, dry_run=True)
+
+
+def stopped_at_step_2(dataset: Path, run: Path, job: Job):
+    """A run whose first session stopped after step 2, so that it has a checkpoint there."""
+    command = kaggle._commands(job, "train", run, kaggle.load_inputs(dataset), "cpu", TINY)[0]
+    subprocess.run([*command, "--stop-after", "2"], check=True, capture_output=True)
+
+
+def test_session_scores_the_curve_points_and_prunes(dataset, mix, tmp_path):
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    job = jobs(mix, 1234, tokens=4 * STEP)[0]
+    first = inputs / "session1" / "runs" / "B0" / "s1234"
+    stopped_at_step_2(inputs / "bda-b0-shards", first, job)
+
+    report = session(inputs, tmp_path / "work", [job], max_hours=1.0, poll_s=0.2, curve_steps=(2,), curve_docs=2,
+                     prune_after_score=True)
+
+    assert [(j["action"], j["status"]) for j in report["jobs"]] == [("resume", "done")], report
+    run = tmp_path / "work" / "runs" / "B0" / "s1234"
+    record = json.loads((run / "eval_curve" / "step_2" / "eval.json").read_text())
+    assert (record["step"], record["docs_per_slice"], record["docs"]) == (2, 2, 4)
+    assert kaggle.job_state(run, (2,), 2) == "done"
+    assert not train.find_checkpoints(run) and (run / "model.pt").exists()
+    assert train.find_checkpoints(first).keys() == {2}  # the attached output is never touched
+    assert not (first / "eval_curve").exists()
+
+    again = session(inputs, tmp_path / "work", [job], max_hours=1.0, curve_steps=(2,), curve_docs=2,
+                    prune_after_score=True)
+    assert [(j["action"], j["status"]) for j in again["jobs"]] == [("skip", "skipped")]
+
+
+def test_a_finished_run_carried_from_an_earlier_session_is_pruned_too(dataset, mix, tmp_path):
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    job = jobs(mix, 1234)[0]
+    first = inputs / "last" / "runs" / "B0" / "s1234"
+    finished_run(first, job, dataset)
+    curve_record(first, 2)
+    ckpt_run(first, 2)
+    report = session(inputs, tmp_path / "work", [job], curve_steps=(2,), prune_after_score=True)
+    assert report["jobs"][0]["status"] == "skipped"
+    assert not train.find_checkpoints(tmp_path / "work" / "runs" / "B0" / "s1234")
+    assert train.find_checkpoints(first).keys() == {2}
+
+
+def test_curve_steps_must_be_checkpoints_the_run_will_keep(dataset, mix, tmp_path):
+    def plan(the_jobs, steps, work="work"):
+        return session(dataset, tmp_path / work, the_jobs, curve_steps=steps, dry_run=True)
+
+    whole = jobs(mix, 1234)  # 100M tokens: 4,272 and 5,188 are kept
+    assert plan(whole, (4272, 5188))["jobs"][0]["status"] == "planned"
+    for steps in ((4000,), (4272, 6000), (500,)):
+        with pytest.raises(ValueError, match="4272, 5188"):
+            plan(whole, steps)
+    short = jobs(mix, 1234, tokens=4 * STEP)  # names no checkpoint
+    with pytest.raises(ValueError, match="curve-steps"):
+        plan(short, (2,))
+    ckpt_run(tmp_path / "held" / "runs" / "B0" / "s1234", 2)  # held already, and no later save rotates it out
+    assert plan(short, (2,), "held")["jobs"][0]["action"] == "resume"
+    ckpt_run(tmp_path / "long" / "runs" / "B0" / "s1234", 500)  # later rolling saves would delete it
+    with pytest.raises(ValueError, match="curve-steps"):
+        plan(whole, (500,), "long")
+    assert not (tmp_path / "work").exists()
+    defaults = train.parse_args(["--mix", "m", "--shards", "s", "--seed", "1", "--tokens", "1", "--device", "cpu",
+                                 "--out", "o"])
+    assert kaggle.SAVE_EVERY == defaults.save_every
+
+
+def b0_runs(dataset: Path, root: Path, job_list: list[Job]) -> None:
+    """Finished B0 runs with a checkpoint at step 2, as the dataset bda-b0-runs holds them: read-only."""
+    for job in job_list:
+        run = root / f"s{job.seed}"
+        stopped_at_step_2(dataset, run, job)
+        inputs = kaggle.load_inputs(dataset)
+        fit = kaggle._commands(job, "resume", run, inputs, "cpu", TINY)[0]
+        subprocess.run(fit, check=True, capture_output=True)
+    for path in root.rglob("*"):
+        if path.is_file():
+            path.chmod(0o444)
+
+
+def test_score_checkpoints_of_the_baseline_runs(dataset, mix, tmp_path):
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    b0_runs(inputs / "bda-b0-shards", inputs / "bda-b0-runs", jobs(mix, 1234, 1235, tokens=4 * STEP))
+    before = sorted(path.relative_to(inputs) for path in inputs.rglob("*"))
+    work = tmp_path / "work"
+
+    dry = session(inputs, work, [], score_checkpoints=inputs, curve_steps=(2,), curve_docs=2, dry_run=True)
+    assert [(j["arm"], j["seed"], j["action"]) for j in dry["jobs"]] == [("B0", 1234, "curve"), ("B0", 1235, "curve")]
+    assert not work.exists()
+
+    report = session(inputs, work, [], score_checkpoints=inputs, curve_steps=(2,), curve_docs=2, max_hours=1.0,
+                     poll_s=0.2, prune_after_score=True)
+    assert [j["status"] for j in report["jobs"]] == ["done", "done"] and report["ok"], report
+    for seed in (1234, 1235):
+        run = work / "runs" / "B0" / f"s{seed}"
+        record = json.loads((run / "eval_curve" / "step_2" / "eval.json").read_text())
+        assert (record["arm"], record["seed"], record["step"]) == ("B0", seed, 2)
+        assert not (run / "run_manifest.json").exists() and not train.find_checkpoints(run)
+    assert sorted(path.relative_to(inputs) for path in inputs.rglob("*")) == before
+    again = session(inputs, work, [], score_checkpoints=inputs, curve_steps=(2,), curve_docs=2)
+    assert [j["status"] for j in again["jobs"]] == ["skipped", "skipped"]
+
+
+def test_b0_points_of_an_attached_output_are_not_scored_again(dataset, mix, tmp_path):
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    eval_set = json.loads((dataset / "pools.json").read_text())["shard_set_sha256"]["eval"]
+    for job in jobs(mix, 1234, 1235):
+        run = inputs / "bda-b0-runs" / f"s{job.seed}"
+        finished_run(run, job, dataset)
+        manifest = json.loads((run / "run_manifest.json").read_text())
+        (run / "run_manifest.json").write_text(json.dumps(manifest | {"eval_shard_set_sha256": eval_set}))
+        ckpt_run(run, 2)
+    earlier = inputs / "last-session" / "runs" / "B0"
+    curve_record(earlier / "s1234", 2)
+    folder = earlier / "s1234" / "eval_curve" / "step_2" / "docs.csv"  # Kaggle's folder form of docs.csv.gz
+    folder.mkdir()
+    (folder / "docs.csv.gz.tmp").write_text("slice\n")
+    curve_record(earlier / "s1235", 2, model="e" * 64)  # of another model: not taken
+    work = tmp_path / "work"
+    options = {"score_checkpoints": inputs, "curve_steps": (2,)}
+
+    dry = session(inputs, work, [], dry_run=True, **options)
+    assert [(j["seed"], j["status"]) for j in dry["jobs"]] == [(1234, "skipped"), (1235, "planned")]
+    assert not work.exists()
+    report = session(inputs, work, [], tok_s=1.0, max_hours=0.001, **options)  # nothing fits: only the copy happens
+    assert [j["status"] for j in report["jobs"]] == ["skipped", "deferred"]
+    out = work / "runs" / "B0" / "s1234"
+    assert kaggle.curves_scored(out, "f" * 64, (2,), 100)  # carried on with this session's output
+    assert (out / "eval_curve" / "step_2" / "docs.csv" / "docs.csv.gz.tmp").is_file()
+    assert not (out / "run_manifest.json").exists()
+    assert report["jobs"][0]["from"] == str(earlier / "s1234")
+
+
+def test_score_checkpoints_fails_before_anything_runs(dataset, mix, tmp_path):
+    job = jobs(mix, 1234, tokens=4 * STEP)[0]
+    run = tmp_path / "root" / "s1234"
+    finished_run(run, job, dataset)
+    manifest = json.loads((run / "run_manifest.json").read_text())
+    manifest |= {"arm": "B0", "eval_shard_set_sha256": json.loads(
+        (dataset / "pools.json").read_text())["shard_set_sha256"]["eval"]}
+    (run / "run_manifest.json").write_text(json.dumps(manifest))
+
+    def plan(**changes):
+        return session(dataset, tmp_path / "work", **{"the_jobs": [], "score_checkpoints": tmp_path / "root",
+                                                      "curve_steps": (2,), "dry_run": True} | changes)
+
+    with pytest.raises(ValueError, match="ckpt_2"):
+        plan()
+    ckpt_run(run, 2)
+    assert plan()["jobs"][0]["status"] == "planned"
+    with pytest.raises(ValueError, match="curve-steps"):
+        plan(curve_steps=())
+    with pytest.raises(ValueError, match="B0 seed 1234"):  # the job and the scoring would write one folder
+        plan(the_jobs=[job])
+    with pytest.raises(ValueError, match="no finished B0 run"):
+        plan(score_checkpoints=tmp_path / "empty")
+    (run / "run_manifest.json").write_text(json.dumps(manifest | {"eval_shard_set_sha256": "0" * 64}))
+    with pytest.raises(ValueError, match="eval"):
+        plan()
+
+
+def test_the_pilot_session_fits_its_hours(mix, tmp_path, monkeypatch):
+    """The pilot: both seeds of one arm with their curve points, then three B0 runs' curve points. The kernel's cap
+    holds all of it on the slowest T4 measured (B0 seed 1234, 12,422 tok/s); on one 11% slower still, the training runs
+    and B0's first two points fit and the last B0 run's are deferred. All under the push's 3 h."""
+    scope, _ = e6_scope(monkeypatch, tmp_path)
+    cap = scope["MAX_HOURS"]
+    two = [Job("E6-x", str(mix), seed, 100_000_000) for seed in (1234, 1235)]
+    extra = 2 * kaggle.CURVE_H
+    assert kaggle.plan_session(two, tok_s=12_985, max_hours=cap, extra_h=extra) == [[two[0]], [two[1]]]
+    slowest, slower = (kaggle.estimate_hours(100_000_000, tok_s) + extra for tok_s in (12_422, 12_422 * 0.89))
+    assert slowest + 2 * extra <= cap  # the GPU that takes two of the three B0 runs
+    assert slower + extra <= cap < slower + 2 * extra
+    assert cap + 0.1 < 10_800 / 3600  # setup included, under -t 10800
+    request = (E6 / "BATCH_REQUEST.md").read_text()
+    assert f"`MAX_HOURS` = {cap} h" in request and f"--max-hours {cap}" in request and "--max-hours 2.5" not in request
+    with pytest.raises(ValueError, match="alone"):
+        kaggle.plan_session(two, tok_s=12_985, max_hours=2.25, extra_h=extra)
+
+
+# ----------------------------------------------------------------------------------------------- E6: the dataset
+E6 = REPO / "experiments" / "E6"
+
+
+def test_stage_e6_dataset(tmp_path):
+    root = make_e6(tmp_path)
+    pools_path = root / "experiments" / "E6" / "results" / "pools.json"
+    record = json.loads(pools_path.read_text())
+    arm = record["shards"][-1]
+    wiki = {"source": "wikipedia", "hf_id": "wikimedia/wikipedia", "revision": "r1"}
+    arm |= {"licence": "CC-BY-SA-4.0", "status": "amber", "sources": [wiki]}
+    pools_path.write_text(json.dumps(record))
+    out = tmp_path / "upload"
+    files = kaggle.stage_dataset(out, input_root=root / "data" / "E6", pools=pools_path,
+                                 metadata=E6 / "kaggle" / "dataset-metadata.json")
+    assert len(files) == len(record["shards"]) * 4 + 4
+    notices = (out / "README.md").read_text(encoding="utf-8")
+    assert notices.splitlines()[0] == "# Licences and notices: bda-e6-shards"
+    for text in ("Wikipedia contributors", "CC BY-SA 4.0", "by-sa/3.0", "GFDL", "`sample.hi`", "private"):
+        assert text in notices, text
+    meta = json.loads((out / "dataset-metadata.json").read_text())
+    assert meta["isPrivate"] is True and meta["id"] == "KAGGLE_USERNAME/bda-e6-shards"
+    assert meta["licenses"] == [{"name": "other"}]
+
+
+@pytest.mark.parametrize(("source", "says"), [
+    ("wikisource-indic", ("Wikisource contributors", "CC BY-SA 4.0", "GFDL")),
+    ("hplt-3", ("packaging only", "page copyright", "amber")),
+    ("nemotron-indic-specialized", ("share-alike", "amber")),
+])
+def test_arm_notices(source, says):
+    pools = {"shards": [{"split": "train", "name": f"{source}.hi", "lane": f"e6.{source}", "licence": "x",
+                         "status": "amber", "sources": [{"source": source}]}]}
+    notices = kaggle._notices(pools, "0" * 64, "bda-e6-shards")
+    for text in (*says, f"`train/{source}.hi`"):
+        assert text in notices, text
+
+
+def test_the_cli_stages_the_e6_dataset_with_the_mix_dir(tmp_path, capsys):
+    root = make_e6(tmp_path)
+    (root / "experiments" / "E6" / "kaggle").mkdir()
+    shutil.copyfile(E6 / "kaggle" / "dataset-metadata.json",
+                    root / "experiments" / "E6" / "kaggle" / "dataset-metadata.json")
+    assert kaggle.main(["--stage-dataset", str(tmp_path / "upload"), "--input", str(root / "data" / "E6"),
+                        "--experiments", str(root / "experiments"), "--mix-dir",
+                        str(root / "experiments" / "E6" / "arms")]) == 0
+    assert "32 files" in capsys.readouterr().out  # (5 train + 2 eval) x 4 + 4
+    assert "bda-e6-shards" in (tmp_path / "upload" / "README.md").read_text()
+
+
+# ------------------------------------------------------------------------------------------------ E6: the kernel
+E6_SCRIPT = E6 / "kaggle" / "e6_session.py"
+PLACEHOLDER = "0" * 40
+PINNED = "a" * 40
+
+
+def e6_scope(monkeypatch, tmp_path, *, torch_versions=("2.11.0+cu130",), gpus=TWO_T4S, **settings):
+    """The E6 kernel script as a module with a pin set; ``torch_versions`` are what each look at torch finds."""
+    scope = {"__name__": "kernel_under_test"}
+    exec(compile(E6_SCRIPT.read_text(), str(E6_SCRIPT), "exec"), scope)  # noqa: S102
+    calls, versions = [], list(torch_versions)
+
+    def run(argv, **kwargs):
+        calls.append((argv, kwargs))
+        if scope["GPU_CHECK"] in argv:
+            out = gpus
+        elif scope["CHECK"] in argv:
+            out = {"torch": versions.pop(0) if len(versions) > 1 else versions[0], "muon": True, "missing": []}
+        else:
+            out = {}
+        return subprocess.CompletedProcess(argv, 0, stdout=json.dumps(out) + "\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: shutil._ntuple_diskusage(10**11, 0, 20 * 10**9))
+    monkeypatch.setattr(scope["sys"], "version_info", (3, 12, 0))
+    scope.update(WORK=tmp_path, CLONE=tmp_path / "clone", COMMIT=PINNED, **settings)
+    return scope, calls
+
+
+def driver_args(calls) -> list[str]:
+    [argv] = [argv for argv, _ in calls if "bda.proxy.kaggle" in argv]
+    return argv[argv.index("bda.proxy.kaggle") + 1:]
+
+
+def pip_torch(calls) -> list[list[str]]:
+    return [argv for argv, _ in calls if "pip" in argv and any(a.startswith("torch") for a in argv)]
+
+
+def test_e6_kernel_pins_b0_torch(tmp_path, monkeypatch):
+    text = E6_SCRIPT.read_text()
+    assert 'TORCH_PIN = "2.11.0"' in text and "https://download.pytorch.org/whl/cu130" in text
+    assert re.search(r'^COMMIT = "[0-9a-f]{40}"', text, re.MULTILINE)
+    meta = json.loads((E6_SCRIPT.parent / "kernel-metadata.json").read_text())
+    assert meta["is_private"] is True
+    assert (meta["kernel_type"], meta["language"], meta["code_file"]) == ("script", "python", "e6_session.py")
+    assert meta["enable_gpu"] is True and meta["enable_internet"] is True
+    assert meta["machine_shape"] == "NvidiaTeslaT4"
+    assert meta["dataset_sources"] == ["KAGGLE_USERNAME/bda-e6-shards"]
+    assert meta["id"] == f"KAGGLE_USERNAME/{meta['title']}"
+
+    # the image has 2.11: nothing is reinstalled, and environment.json says what ran
+    scope, calls = e6_scope(monkeypatch, tmp_path)
+    scope["main"]()
+    assert pip_torch(calls) == []
+    record = json.loads((tmp_path / "environment.json").read_text())
+    assert (record["torch"], record["installed_torch"], record["commit"]) == ("2.11.0+cu130", False, PINNED)
+
+    # another image: B0's torch from the cu130 index, before the repository is installed
+    scope, calls = e6_scope(monkeypatch, tmp_path, torch_versions=("2.13.0+cu130", "2.11.0+cu130"))
+    scope["main"]()
+    [install] = pip_torch(calls)
+    assert list(install[-3:]) == ["torch==2.11.0", "--index-url", "https://download.pytorch.org/whl/cu130"]
+    order = [argv for argv, _ in calls]
+    assert order.index(install) < next(i for i, argv in enumerate(order) if "--no-deps" in argv)
+    record = json.loads((tmp_path / "environment.json").read_text())
+    assert (record["image_torch"], record["torch"], record["installed_torch"]) == (
+        "2.13.0+cu130", "2.11.0+cu130", True)
+
+    # the install did not take: stop before training, naming both versions
+    scope, calls = e6_scope(monkeypatch, tmp_path, torch_versions=("2.13.0+cu130",))
+    with pytest.raises(SystemExit, match=r"2\.13\.0\+cu130.*2\.11"):
+        scope["main"]()
+    assert not [argv for argv, _ in calls if "bda.proxy.kaggle" in argv]
+
+
+def test_e6_kernel_calls_the_driver_as_planned(tmp_path, monkeypatch):
+    scope, calls = e6_scope(monkeypatch, tmp_path)
+    scope["main"]()  # as committed: the pilot, session A
+    args = kaggle.parse_args(driver_args(calls))
+    assert args.jobs == "E6-sangraha-verified:1234,E6-sangraha-verified:1235"
+    assert (args.tok_s, args.max_hours, args.input, args.curve_docs) == (12_985, 2.7, "/kaggle/input", 100)
+    assert Path(args.mix_dir) == tmp_path / "clone" / "experiments" / "E6" / "arms"
+    assert args.curve_steps == (4272, 5188) == tuple(train.schedule_for(100_000_000)["checkpoint_steps"])
+    assert args.prune_after_score and args.score_checkpoints == "/kaggle/input"
+    [kwargs] = [kwargs for argv, kwargs in calls if "bda.proxy.kaggle" in argv]
+    assert kwargs["env"]["BDA_GIT_COMMIT"] == PINNED
+
+    scope, calls = e6_scope(monkeypatch, tmp_path, BATCH="E6-2", SESSION="B")
+    scope["main"]()
+    args = kaggle.parse_args(driver_args(calls))
+    assert args.score_checkpoints is None and args.prune_after_score
+    assert args.jobs.count(",") == 1 and ":1234," in args.jobs
+
+    top = ("E6-a", "E6-b", "E6-c", "E6-d", "E6-e")
+    scope, calls = e6_scope(monkeypatch, tmp_path, BATCH="E6-4", SESSION="C", TOP5=top)
+    scope["main"]()
+    assert kaggle.parse_args(driver_args(calls)).jobs == "E6-e:1236"
+
+
+@pytest.mark.parametrize(("settings", "says"), [
+    ({"COMMIT": PLACEHOLDER}, "placeholder"),
+    ({"BATCH": "E6-9"}, "no session"),
+    ({"BATCH": "E6-1", "SESSION": "B"}, "no session"),
+    ({"BATCH": "E6-4", "SESSION": "A"}, "TOP5"),
+])
+def test_e6_kernel_stops_before_anything_on_a_wrong_setting(settings, says, tmp_path, monkeypatch):
+    scope, calls = e6_scope(monkeypatch, tmp_path)
+    scope.update(settings)
+    with pytest.raises(SystemExit, match=says):
+        scope["main"]()
+    assert [argv for argv, _ in calls if scope["GPU_CHECK"] not in argv] == []
+
+
+def test_e6_jobs_cover_included_arms_once(tmp_path, monkeypatch):
+    scope, _ = e6_scope(monkeypatch, tmp_path)
+    arms = [a["id"] for a in yaml.safe_load((E6 / "arms.yaml").read_text()) if a["included"]]
+    [pilot] = {job.split(":")[0] for session_ in scope["JOBS"]["E6-1"].values() for job in session_}
+    listed = [job for batch in ("E6-2", "E6-3") for session_ in scope["JOBS"][batch].values() for job in session_]
+    assert sorted(listed) == sorted(f"{arm}:{seed}" for arm in arms if arm != pilot for seed in (1234, 1235))
+    assert {batch: len(sessions) for batch, sessions in scope["JOBS"].items()} == {"E6-1": 1, "E6-2": 6, "E6-3": 7}
+    assert all(len(session_) == 2 for sessions in scope["JOBS"].values() for session_ in sessions.values())
+
+
+def _git(repo: Path, *args) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+
+
+# what a session runs or reads: after the pin, none of these may change without a new pin
+PINNED_PATHS = [f"src/bda/proxy/{name}.py" for name in
+                ("kaggle", "train", "eval_bpb", "mixture", "model", "muon", "shards", "capacity", "bench")]
+PINNED_PATHS += ["experiments/E6/arms", "experiments/E6/results/pools.json"]
+
+
+def pin_problems(repo: Path, pin: str, arms: list[str]) -> list[str]:
+    """Why ``pin`` must not be pushed; empty if it may."""
+    if _git(repo, "merge-base", "--is-ancestor", pin, "HEAD").returncode:
+        return [f"{pin} is not a commit of this history"]
+    source = _git(repo, "show", f"{pin}:src/bda/proxy/kaggle.py").stdout
+    problems = [f"the pinned driver has no {flag}" for flag in
+                ("--mix-dir", "--curve-steps", "--prune-after-score", "--score-checkpoints") if flag not in source]
+    # B0@<step> controls need the parent's mix in the manifest (read from the file: main's shas differ by merge)
+    if "branch_parent_mix_sha256" not in _git(repo, "show", f"{pin}:src/bda/proxy/train.py").stdout:
+        problems.append("the pinned train.py does not record the parent's mix")
+    if _git(repo, "cat-file", "-e", f"{pin}:experiments/E6/results/pools.json").returncode:
+        problems.append("the pinned tree has no experiments/E6/results/pools.json")
+    listed = _git(repo, "ls-tree", "--name-only", pin, "experiments/E6/arms/").stdout.split()
+    if missing := [arm for arm in arms if f"experiments/E6/arms/{arm}.yaml" not in listed]:
+        problems.append(f"the pinned tree has no mix for {missing}")
+    changed = _git(repo, "diff", "--name-only", pin, "HEAD", "--", *PINNED_PATHS)
+    if changed.returncode or changed.stdout.strip():
+        problems.append(f"changed since the pin: {changed.stdout.split() or changed.stderr}")
+    return problems
+
+
+def kernel_arms() -> list[str]:
+    scope = {"__name__": "kernel_under_test"}
+    exec(compile(E6_SCRIPT.read_text(), str(E6_SCRIPT), "exec"), scope)  # noqa: S102
+    return [arm for arms in scope["ARMS"].values() for arm in arms]
+
+
+def test_e6_pin_is_in_git_history():
+    """The pin is set at PR time. Until then this skips, except with BDA_RELEASE=1, the check before a push
+    (experiments/E6/BATCH_REQUEST.md): then the pin must be a commit of this history that holds what the kernel runs,
+    and nothing a session runs or reads may have changed since."""
+    [pin] = re.findall(r'^COMMIT = "([0-9a-f]{40})"', E6_SCRIPT.read_text(), re.MULTILINE)
+    release = os.environ.get("BDA_RELEASE") == "1"
+    if pin == PLACEHOLDER:
+        assert not release, "COMMIT in experiments/E6/kaggle/e6_session.py is still the placeholder"
+        pytest.skip("COMMIT is the placeholder")
+    if _git(REPO, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        assert not release, "a release check needs the full history"
+        pytest.skip("shallow clone: the history is not here")
+    if release:
+        assert pin_problems(REPO, pin, kernel_arms()) == []
+    else:
+        assert _git(REPO, "merge-base", "--is-ancestor", pin, "HEAD").returncode == 0, f"{pin} is not in this history"
+
+
+def test_the_release_check_of_a_pin(tmp_path):
+    def git(*args):
+        done = _git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                    *args)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
+    def put(name: str, text: str):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+
+    def commit() -> str:
+        git("add", "-A")
+        git("commit", "-q", "-m", "x")
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    put("src/bda/proxy/kaggle.py", "--mix-dir --curve-steps --prune-after-score --score-checkpoints\n")
+    put("src/bda/proxy/train.py", "branch_parent_mix_sha256\n")
+    put("experiments/E6/results/pools.json", "{}\n")
+    put("experiments/E6/arms/E6-a.yaml", "name: E6-a\n")
+    pin = commit()
+    assert pin_problems(tmp_path, pin, ["E6-a"]) == []
+    assert "E6-b" in pin_problems(tmp_path, pin, ["E6-a", "E6-b"])[0]
+    put("experiments/E6/kaggle/e6_session.py", "COMMIT\n")  # the pin itself, and later analysis code, may change
+    put("src/bda/proxy/e6.py", "x\n")
+    after = commit()
+    assert pin_problems(tmp_path, pin, ["E6-a"]) == []
+    for changed in ("src/bda/proxy/mixture.py", "experiments/E6/arms/E6-a.yaml", "experiments/E6/results/pools.json"):
+        put(changed, "changed\n")
+        commit()
+        [problem] = pin_problems(tmp_path, pin, ["E6-a"])
+        assert "changed since the pin" in problem and changed in problem
+        git("reset", "-q", "--hard", after)
+    assert "not a commit" in pin_problems(tmp_path, "1" * 40, ["E6-a"])[0]
+
+
+def test_the_e6_batch_request_edits_lines_that_are_in_the_files():
+    script = E6_SCRIPT.read_text().splitlines()
+    request = (E6 / "BATCH_REQUEST.md").read_text()
+    for line in ('BATCH = "E6-1"', 'SESSION = "A"', "TOP5 = ()"):
+        assert sum(found == line or found.startswith(line + " ") for found in script) == 1, line
+    for edit in ('s/^BATCH = "E6-1"/BATCH = "E6-2"/', 's/^SESSION = "A"/SESSION = "B"/', "s/^TOP5 = ()/TOP5 = "):
+        assert edit in request, edit
+    metadata = (E6_SCRIPT.parent / "kernel-metadata.json").read_text()
+    old, new = '"KAGGLE_USERNAME/bda-e6-shards"', '"KAGGLE_USERNAME/bda-e6-shards", "KAGGLE_USERNAME/bda-b0-runs"'
+    assert f"s|{old}|{new}|" in request
+    assert json.loads(metadata.replace(old, new))["dataset_sources"][1] == "KAGGLE_USERNAME/bda-b0-runs"
+    assert "-t 10800" in request

@@ -12,11 +12,16 @@ commit and call this module; no batch runs without the owner's approval (``exper
     python -m bda.proxy.kaggle --probe --input /kaggle/input --work /kaggle/working --max-hours 0.75
     # the folder to upload as the private dataset (a local copy only)
     python -m bda.proxy.kaggle --stage-dataset data/kaggle/bda-b0-shards --input data/B0
+    # E6 (experiments/E6/BATCH_REQUEST.md): the arms' mixes, each run's two curve points, checkpoints pruned after
+    python -m bda.proxy.kaggle --input /kaggle/input --work /kaggle/working --mix-dir experiments/E6/arms \
+        --jobs E6-sangraha-verified:1234,E6-sangraha-verified:1235 --tok-s 12985 --max-hours 2.5 \
+        --curve-steps 4272,5188 --prune-after-score
 
 **Inputs.** A folder with ``shards/{train,eval}``, ``tokenizer.json`` (research use only) and ``pools.json``. Before
 anything trains, every shard is read whole (``verify_shard``) and the shards are those ``pools.json`` lists, no more
 and no fewer. The list is the one committed in the repository (``experiments/<arm>/results/pools.json``) where there
-is one, so the dataset does not vouch for itself.
+is one, so the dataset does not vouch for itself. With ``--mix-dir DIR`` a job's mix is ``DIR/<ARM>.yaml`` and the list
+is ``DIR/../results/pools.json``, which must be there.
 
 **Jobs.** One run per job, under ``<work>/runs/<arm>/s<seed>``. A job ``ARM:SEED:TAG`` is a replica: the same seed
 trained once more, to measure the run-to-run noise (``analyze --repeat-diff``). It is a job of its own, under
@@ -27,9 +32,22 @@ before its first checkpoint starts again. Run folders under ``--input`` (earlier
 kernel) are copied into ``<work>``, finished ones too, so that this session's output carries them on. Where several
 hold one job, a done run is taken, else a trained one, else the one with the furthest checkpoint.
 
-**Hours.** A job is estimated at ``tokens / tok_s / 3600`` (the tokens left, for a resumed run) plus 0.1 h. No job
+A job that would train and whose mix would wrap a pack (``bda.proxy.capacity``, from the token counts of
+``pools.json``) is ``refused``: the report names the pack, its pool and the draw, and the other jobs run.
+
+**Curve points** (``--curve-steps``, each a checkpoint the run keeps, which is checked before anything trains).
+After its scores, a run's checkpoints of those steps are scored on the first
+``--curve-docs`` documents of each eval shard into ``<work>/runs/<arm>/s<seed>/eval_curve``, and the run is done only
+with them. ``--prune-after-score`` then deletes a done run's ``ckpt_*.pt``. ``--score-checkpoints ROOT`` scores the
+same points of the finished B0 runs under ``ROOT`` (the attached dataset of B0's runs, never written) into
+``<work>/runs/B0/s<seed>/eval_curve``, after the training jobs; a run is matched to them by arm and seed. Points that
+an earlier output under ``--input`` already has are copied, not scored again.
+
+**Hours.** A job is estimated at ``tokens / tok_s / 3600`` (the tokens left, for a resumed run) plus 0.1 h, plus 0.02 h
+for each curve point. No job
 starts if the time passed plus its estimate is over ``max_hours``, and at ``max_hours`` what still runs is stopped,
-so that the session ends by itself and keeps its checkpoints.
+so that the session ends by itself and keeps its checkpoints. A later session takes up only what is attached to it under
+``--input``: without this session's output, its finished runs train again.
 """
 import argparse
 import hashlib
@@ -51,12 +69,18 @@ import torch.nn.functional as F
 
 from bda.proxy import eval_bpb, train
 from bda.proxy.bench import measure_throughput
+from bda.proxy.capacity import capacity_report, refuse_wrapping
+from bda.proxy.eval_bpb import CURVE_DOCS
 from bda.proxy.mixture import MixtureSampler, load_mix
 from bda.proxy.model import ModelConfig, ProxyLM, sdpa_backend
 from bda.proxy.muon import _orthogonalize
 from bda.proxy.shards import ShardInfo, discover_shards, shard_set_sha256, verify_shard
 
 RUN_OVERHEAD_H = 0.1  # per job: starting, checking the shards, checkpoints and scoring
+# one curve point, estimate: E0 scored all 9,000 eval documents in 320 to 350 s (measured); a point scores 1,800
+CURVE_H = 0.02
+BASELINE_ARM = "B0"  # the runs --score-checkpoints scores
+SAVE_EVERY = 500  # train.py's default --save-every, which the driver does not change
 GPUS = 2
 TOKENS = 100_000_000
 SHARD_SUFFIXES = (".bin", ".idx.npy", ".docs.parquet", ".json")
@@ -110,18 +134,20 @@ def estimate_hours(tokens: int, tok_s: float) -> float:
     return tokens / tok_s / 3600 + RUN_OVERHEAD_H
 
 
-def plan_session(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: float) -> list[list[Job]]:
-    """The jobs of each GPU, in launch order: each job goes to the GPU with the least work so far. Raises
-    ``ValueError`` if a GPU would be busy for more than ``max_hours``."""
+def plan_session(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: float,
+                 extra_h: float = 0.0) -> list[list[Job]]:
+    """The jobs of each GPU, in launch order: each job goes to the GPU with the least work so far. ``extra_h`` is added
+    to each job's estimate (its curve points). Raises ``ValueError`` if a GPU would be busy for more than
+    ``max_hours``."""
     plan: list[list[Job]] = [[] for _ in range(gpus)]
     hours = [0.0] * gpus
     for job in jobs:
-        if (alone := estimate_hours(job.tokens, tok_s)) > max_hours + 1e-9:
+        if (alone := estimate_hours(job.tokens, tok_s) + extra_h) > max_hours + 1e-9:
             raise ValueError(f"{_label(job.arm, job.seed, job.replica)} alone takes {alone:.2f} h at {tok_s:g} tok/s, "
                              f"over max_hours {max_hours:g}")
         gpu = hours.index(min(hours))
         plan[gpu].append(job)
-        hours[gpu] += estimate_hours(job.tokens, tok_s)
+        hours[gpu] += estimate_hours(job.tokens, tok_s) + extra_h
     for gpu, busy in enumerate(hours):
         if busy > max_hours + 1e-9:
             raise ValueError(f"GPU {gpu} would be busy for {busy:.2f} h ({len(plan[gpu])} jobs at {tok_s:g} tok/s), "
@@ -129,22 +155,24 @@ def plan_session(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: 
     return plan
 
 
-def split_sessions(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: float) -> list[list[list[Job]]]:
+def split_sessions(jobs: list[Job], *, gpus: int = GPUS, tok_s: float, max_hours: float,
+                   extra_h: float = 0.0) -> list[list[list[Job]]]:
     """``jobs`` in order, cut into as few sessions as ``plan_session`` accepts one after another."""
+    fits = {"gpus": gpus, "tok_s": tok_s, "max_hours": max_hours, "extra_h": extra_h}
     sessions, current = [], []
     for job in jobs:
         try:
-            plan_session([*current, job], gpus=gpus, tok_s=tok_s, max_hours=max_hours)
+            plan_session([*current, job], **fits)
         except ValueError:
             if not current:
                 raise
             sessions.append(current)
             current = []
-            plan_session([job], gpus=gpus, tok_s=tok_s, max_hours=max_hours)
+            plan_session([job], **fits)
         current.append(job)
     if current:
         sessions.append(current)
-    return [plan_session(part, gpus=gpus, tok_s=tok_s, max_hours=max_hours) for part in sessions]
+    return [plan_session(part, **fits) for part in sessions]
 
 
 # ---------------------------------------------------------------------------------------------------------- the inputs
@@ -218,16 +246,41 @@ def verify_inputs(inputs: Inputs, mix_paths: list) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------- the driver
-def job_state(run_dir: Path) -> str:
-    """``done``, ``score`` (trained, not scored), ``resume`` (checkpoints, no manifest) or ``train``."""
+def curves_scored(run_dir: Path, model_sha256: str, curve_steps: tuple[int, ...], curve_docs: int) -> bool:
+    """Whether ``run_dir`` holds the scores of every curve point, of the run whose final model is ``model_sha256``."""
+    for step in curve_steps:
+        path = eval_bpb.curve_dir(run_dir, step) / "eval.json"
+        if not path.is_file():
+            return False
+        record = _read_json(path)
+        if (record.get("run_model_sha256"), record.get("docs_per_slice")) != (model_sha256, curve_docs):
+            return False
+    return True
+
+
+def job_state(run_dir: Path, curve_steps: tuple[int, ...] = (), curve_docs: int = CURVE_DOCS) -> str:
+    """``done``, ``curve`` (scored, without its curve points), ``score`` (trained, not scored), ``resume`` (checkpoints,
+    no manifest) or ``train``."""
     run_dir = Path(run_dir)
     manifest = run_dir / "run_manifest.json"
     if manifest.is_file():
         record = run_dir / "eval" / "eval.json"
-        if record.is_file() and _read_json(record)["model_sha256"] == _read_json(manifest)["model_sha256"]:
-            return "done"
+        model_sha256 = _read_json(manifest)["model_sha256"]
+        if record.is_file() and _read_json(record)["model_sha256"] == model_sha256:
+            return "done" if curves_scored(run_dir, model_sha256, curve_steps, curve_docs) else "curve"
         return "score"
     return "resume" if train.find_checkpoints(run_dir) else "train"
+
+
+def prune_scored_run(run_dir: Path, curve_steps: tuple[int, ...], curve_docs: int = CURVE_DOCS) -> list[str]:
+    """Delete the ``ckpt_*.pt`` of a run that has its manifest, the scores of its model and every curve point, and
+    return their names. Any other run, and every run when there are no ``curve_steps``, keeps all of them."""
+    if not curve_steps or job_state(run_dir, curve_steps, curve_docs) != "done":
+        return []
+    found = train.find_checkpoints(run_dir)
+    for path in found.values():
+        path.unlink()
+    return [found[step].name for step in sorted(found)]
 
 
 def _check_job(run_dir: Path, job: Job, tokenizer_sha256: str) -> None:
@@ -240,19 +293,20 @@ def _check_job(run_dir: Path, job: Job, tokenizer_sha256: str) -> None:
         raise ValueError(f"{run_dir}: holds a finished run of another job (found, wanted): {differ}")
 
 
-def _progress(run_dir: Path) -> tuple[int, int]:
-    """How far the run in ``run_dir`` got: done, trained but not scored, its newest checkpoint, or nothing."""
-    state = job_state(run_dir)
+def _progress(run_dir: Path, curve_steps: tuple[int, ...], curve_docs: int) -> tuple[int, int]:
+    """How far the run in ``run_dir`` got: done, without its curve points, trained but not scored, its newest
+    checkpoint, or nothing."""
+    state = job_state(run_dir, curve_steps, curve_docs)
     if state == "resume":
         return 1, max(train.find_checkpoints(run_dir))
-    return {"done": 3, "score": 2, "train": 0}[state], 0
+    return {"done": 4, "curve": 3, "score": 2, "train": 0}[state], 0
 
 
-def _earlier_run(input_root: Path, job: Job) -> Path | None:
+def _earlier_run(input_root: Path, job: Job, curve_steps: tuple[int, ...], curve_docs: int) -> Path | None:
     """The furthest of the run folders of ``job`` under ``input_root``; None if none has got anywhere."""
     found = sorted(path for path in Path(input_root).rglob(f"runs/{job.arm}/{job.folder}") if path.is_dir())
-    found = [path for path in found if _progress(path) > (0, 0)]
-    return max(found, key=_progress, default=None)
+    progress = {path: _progress(path, curve_steps, curve_docs) for path in found}
+    return max((path for path in found if progress[path] > (0, 0)), key=progress.get, default=None)
 
 
 def _copy_run(source: Path, target: Path) -> None:
@@ -266,11 +320,21 @@ def _copy_run(source: Path, target: Path) -> None:
         shutil.copyfile(path, out)
 
 
-def _commands(job: Job, action: str, run_dir: Path, inputs: Inputs, device: str, model_args: dict) -> list[list[str]]:
+def _curve_command(run_dir: Path, inputs: Inputs, device: str, curve_steps: tuple[int, ...],
+                   curve_docs: int) -> list[str]:
+    return [sys.executable, "-m", "bda.proxy.eval_bpb", "--run", str(run_dir), "--eval-shards", str(inputs.shards),
+            "--device", device, "--curve-steps", ",".join(map(str, curve_steps)), "--curve-docs", str(curve_docs)]
+
+
+def _commands(job: Job, action: str, run_dir: Path, inputs: Inputs, device: str, model_args: dict,
+              curve_steps: tuple[int, ...] = (), curve_docs: int = CURVE_DOCS) -> list[list[str]]:
     score = [sys.executable, "-m", "bda.proxy.eval_bpb", "--run", str(run_dir), "--eval-shards", str(inputs.shards),
              "--device", device]
+    curve = [_curve_command(run_dir, inputs, device, curve_steps, curve_docs)] if curve_steps else []
+    if action == "curve":
+        return curve
     if action == "score":
-        return [score]
+        return [score, *curve]
     fit = [sys.executable, "-m", "bda.proxy.train", "--mix", job.mix, "--shards", str(inputs.shards),
            "--eval-shards", str(inputs.shards), "--seed", str(job.seed), "--tokens", str(job.tokens),
            "--device", device, "--out", str(run_dir), "--tokenizer", str(inputs.tokenizer)]
@@ -280,7 +344,7 @@ def _commands(job: Job, action: str, run_dir: Path, inputs: Inputs, device: str,
         fit += [f"--{name.replace('_', '-')}", str(value)]
     if action == "resume":
         fit.append("--resume")
-    return [fit, score]
+    return [fit, score, *curve]
 
 
 def _start(argv: list[str], env: dict, log: Path) -> subprocess.Popen:
@@ -300,38 +364,131 @@ def _name(entry: dict) -> str:
     return _label(entry["arm"], entry["seed"], entry["replica"])
 
 
+def _refusal(job: Job, inputs: Inputs) -> str | None:
+    """Why ``job`` may not train: a pack its mix would wrap; None if it may."""
+    report = capacity_report(Path(job.mix), inputs.pools, tokens=job.tokens)
+    try:
+        refuse_wrapping(report)
+    except ValueError as error:
+        return str(error)
+    return None
+
+
+def _check_curve_steps(job: Job, found: Path, curve_steps: tuple[int, ...]) -> None:
+    """Raise ``ValueError`` unless the run ``job`` still has to train will keep a checkpoint of every curve step: one of
+    those ``train.py`` names, or, in a run too short to rotate any out, one ``found`` already holds."""
+    schedule = train.schedule_for(job.tokens)
+    kept = set(schedule["checkpoint_steps"])
+    if schedule["total_steps"] <= SAVE_EVERY:  # no periodic save: what the run holds stays
+        kept |= set(train.find_checkpoints(found))
+    if missing := [step for step in curve_steps if step not in kept]:
+        named = ", ".join(map(str, schedule["checkpoint_steps"])) or "none"
+        raise ValueError(f"{_label(job.arm, job.seed, job.replica)}: --curve-steps {missing} are not checkpoints this "
+                         f"run keeps (a run of {job.tokens:,} tokens names: {named})")
+
+
 def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: float, device: str, model_args: dict,
-           tokenizer_sha256: str, dry_run: bool) -> dict:
+           tokenizer_sha256: str, dry_run: bool, curve_steps: tuple[int, ...], curve_docs: int) -> dict:
     """What has to be done for ``job``, after copying its earlier run, if there is one, into ``work``."""
     run_dir = work / "runs" / job.arm / job.folder
     found, source = run_dir, None
-    if job_state(run_dir) == "train" and (earlier := _earlier_run(input_root, job)):
+    if job_state(run_dir) == "train" and (earlier := _earlier_run(input_root, job, curve_steps, curve_docs)):
         found = source = earlier
-    action = job_state(found)
-    if action in ("done", "score"):
+    action = job_state(found, curve_steps, curve_docs)
+    if action in ("done", "curve", "score"):
         _check_job(found, job, tokenizer_sha256)
+    reason = _refusal(job, inputs) if action in ("train", "resume") else None
+    if action in ("train", "resume") and not reason:
+        _check_curve_steps(job, found, curve_steps)
     done_tokens = max(train.find_checkpoints(found), default=0) * train.STEP_TOKENS if action == "resume" else 0
     if source is not None and not dry_run:
         _copy_run(source, run_dir)
-    hours = {"done": 0.0, "score": RUN_OVERHEAD_H}.get(action)
-    if hours is None:
-        hours = estimate_hours(max(0, job.tokens - done_tokens), tok_s)
-    return {**asdict(job), "action": "skip" if action == "done" else action,
-            "status": "skipped" if action == "done" else "planned", "gpu": None, "hours_estimated": round(hours, 3),
-            "hours": None, "out": str(run_dir), "from": None if source is None else str(source),
-            "log": str(work / "logs" / f"{job.arm}-{job.folder}.log"),
-            "commands": [] if action == "done" else _commands(job, action, run_dir, inputs, device, model_args)}
+    points = len(curve_steps) * CURVE_H
+    if reason:
+        hours = 0.0
+    elif action in ("done", "curve", "score"):
+        hours = {"done": 0.0, "curve": points, "score": RUN_OVERHEAD_H + points}[action]
+    else:
+        hours = estimate_hours(max(0, job.tokens - done_tokens), tok_s) + points
+    status = "refused" if reason else "skipped" if action == "done" else "planned"
+    commands = [] if status != "planned" else _commands(job, action, run_dir, inputs, device, model_args,
+                                                        curve_steps, curve_docs)
+    return {**asdict(job), "action": "skip" if action == "done" else action, "status": status, "gpu": None,
+            "hours_estimated": round(hours, 3), "hours": None, "out": str(run_dir),
+            "from": None if source is None else str(source),
+            "log": str(work / "logs" / f"{job.arm}-{job.folder}.log"), "commands": commands,
+            **({"reason": reason} if reason else {})}
+
+
+def _baseline_runs(root: Path) -> list[tuple[Path, dict]]:
+    """``(folder, manifest)`` of each finished B0 run under ``root``, by seed; replicas are not seeds of the study."""
+    found: dict[int, tuple[Path, dict]] = {}
+    for path in sorted(Path(root).rglob("run_manifest.json")):
+        manifest = _read_json(path)
+        if manifest.get("arm") != BASELINE_ARM or manifest.get("replica"):
+            continue
+        if (seed := manifest["seed"]) in found:
+            raise ValueError(f"two {BASELINE_ARM} runs of seed {seed} under {root}: {found[seed][0]} and {path.parent}")
+        found[seed] = (path.parent, manifest)
+    if not found:
+        raise ValueError(f"no finished {BASELINE_ARM} run (run_manifest.json) under {root}")
+    return [found[seed] for seed in sorted(found)]
+
+
+def _earlier_points(input_root: Path, seed: int, model_sha256: str, curve_steps: tuple[int, ...],
+                    curve_docs: int) -> Path | None:
+    """A folder under ``input_root`` that holds every curve point of the B0 run of ``seed``; None if there is none."""
+    found = sorted(Path(input_root).rglob(f"runs/{BASELINE_ARM}/s{seed}"))
+    return next((path for path in found if curves_scored(path, model_sha256, curve_steps, curve_docs)), None)
+
+
+def _baseline_entries(root: Path, work: Path, inputs: Inputs, *, input_root: Path, device: str, tokenizer_sha256: str,
+                      curve_steps: tuple[int, ...], curve_docs: int, dry_run: bool) -> list[dict]:
+    """One job for each B0 run under ``root``: its curve points, written into ``work``. Points ``work`` or an earlier
+    output under ``input_root`` already has are not scored again (the earlier ones are copied into ``work``).
+    Everything the scoring would stop at is checked here, before any job starts."""
+    eval_set = _read_json(inputs.pools)["shard_set_sha256"]["eval"]
+    entries = []
+    for source, manifest in _baseline_runs(root):
+        seed = manifest["seed"]
+        if manifest["tokenizer_sha256"] != tokenizer_sha256 or manifest["eval_shard_set_sha256"] != eval_set:
+            raise ValueError(f"{source}: its tokenizer or eval shard set is not this dataset's")
+        if missing := [f"ckpt_{step}.pt" for step in curve_steps if not (source / f"ckpt_{step}.pt").is_file()]:
+            raise ValueError(f"{source}: has no {', '.join(missing)}, so its curve points cannot be scored")
+        out = work / "runs" / BASELINE_ARM / f"s{seed}"
+        done = curves_scored(out, manifest["model_sha256"], curve_steps, curve_docs)
+        earlier = None if done else _earlier_points(input_root, seed, manifest["model_sha256"], curve_steps,
+                                                    curve_docs)
+        if earlier is not None:
+            done = True
+            if not dry_run:
+                _copy_run(earlier / "eval_curve", out / "eval_curve")
+        command = [*_curve_command(source, inputs, device, curve_steps, curve_docs), "--out", str(out / "eval_curve")]
+        entries.append({
+            "arm": BASELINE_ARM, "mix": None, "seed": seed, "tokens": 0, "replica": None,
+            "action": "skip" if done else "curve", "status": "skipped" if done else "planned", "gpu": None,
+            "hours_estimated": 0.0 if done else round(len(curve_steps) * CURVE_H, 3), "hours": None, "out": str(out),
+            "from": str(earlier or source), "log": str(work / "logs" / f"{BASELINE_ARM}-s{seed}-curve.log"),
+            "commands": [] if done else [command], "baseline_model_sha256": manifest["model_sha256"]})
+    return entries
 
 
 def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, max_hours: float,
                 dry_run: bool = False, device: str = "cuda", gpus: int | None = None, model_args: dict | None = None,
-                pools: Path | None = None, tokenizer: Path | None = None, poll_s: float = 30.0) -> dict:
-    """Run ``jobs``, one process per GPU (``CUDA_VISIBLE_DEVICES``), scoring each run after its training. Writes and
-    returns ``<work>/session_report.json``; a dry run checks the inputs and returns the plan, and writes nothing.
+                pools: Path | None = None, tokenizer: Path | None = None, poll_s: float = 30.0,
+                curve_steps: tuple[int, ...] = (), curve_docs: int = CURVE_DOCS, prune_after_score: bool = False,
+                score_checkpoints: Path | None = None) -> dict:
+    """Run ``jobs``, one process per GPU (``CUDA_VISIBLE_DEVICES``), scoring each run after its training, then its
+    checkpoints of ``curve_steps``; then the curve points of the B0 runs under ``score_checkpoints``. Writes and returns
+    ``<work>/session_report.json``; a dry run checks the inputs and returns the plan, and writes nothing.
     ``model_args`` (``n_layer``, ...) changes the model size, for tests and for other studies."""
     model_args = dict(model_args or {})
     if unknown := sorted(set(model_args) - set(MODEL_ARGS)):
         raise ValueError(f"model_args {unknown} are not of {MODEL_ARGS}")
+    curve_steps = tuple(curve_steps)
+    if (prune_after_score or score_checkpoints) and not curve_steps:
+        raise ValueError("--prune-after-score and --score-checkpoints need --curve-steps: checkpoints are scored "
+                         "at those steps, and go only once their curve points are there")
     start = _now()
     work = Path(work).expanduser().absolute()  # a symlinked data/ keeps its name
     if gpus is None:
@@ -341,10 +498,18 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
                         if sum((o.arm, o.folder) == (j.arm, j.folder) for o in jobs) > 1}):
         raise ValueError(f"jobs listed twice, which would write one folder: {twice} (a repeat needs a tag)")
     checked = verify_inputs(inputs, sorted({job.mix for job in jobs}))
+    baseline = [] if score_checkpoints is None else _baseline_entries(
+        score_checkpoints, work, inputs, input_root=input_root, device=device,
+        tokenizer_sha256=checked["tokenizer_sha256"], curve_steps=curve_steps, curve_docs=curve_docs, dry_run=dry_run)
+    if both := sorted({_label(j.arm, j.seed, j.replica) for j in jobs for e in baseline
+                       if (j.arm, j.folder) == (e["arm"], f"s{e['seed']}")}):
+        raise ValueError(f"a job and --score-checkpoints would write one folder: {both}")
     entries = [_entry(job, work, input_root, inputs, tok_s=tok_s, device=device, model_args=model_args,
-                      tokenizer_sha256=checked["tokenizer_sha256"], dry_run=dry_run) for job in jobs]
+                      tokenizer_sha256=checked["tokenizer_sha256"], dry_run=dry_run, curve_steps=curve_steps,
+                      curve_docs=curve_docs) for job in jobs]
+    entries += baseline  # after the training jobs: one that does not fit any more loses nothing
     report = {"device": device, "gpus": gpus, "tok_s": tok_s, "max_hours": max_hours, "dry_run": dry_run,
-              "checked": checked, "jobs": entries}
+              "curve_steps": list(curve_steps), "curve_docs": curve_docs, "checked": checked, "jobs": entries}
 
     def elapsed_h() -> float:
         return (_now() - start) / 3600
@@ -353,13 +518,28 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
         report["elapsed_h"] = round(elapsed_h(), 3)
         states = {e["status"] for e in entries}
         nothing_ran = "deferred" in states and not states - {"deferred"}
-        report["ok"] = not states & {"failed", "stopped"} and not nothing_ran
+        report["ok"] = not states & {"failed", "stopped", "refused"} and not nothing_ran
         if not dry_run:
             _write_json(work / "session_report.json", report)
+
+    def finished(entry: dict) -> bool:
+        out = Path(entry["out"])
+        if "baseline_model_sha256" in entry:
+            return curves_scored(out, entry["baseline_model_sha256"], curve_steps, curve_docs)
+        return job_state(out, curve_steps, curve_docs) == "done"
+
+    def tidy(entry: dict) -> None:
+        if not prune_after_score or "baseline_model_sha256" in entry:
+            return
+        if gone := prune_scored_run(Path(entry["out"]), curve_steps, curve_docs):
+            print(f"{_name(entry)}: deleted {', '.join(gone)}", flush=True)
 
     save()
     if dry_run:
         return report
+    for entry in entries:
+        if entry["status"] == "skipped":
+            tidy(entry)
 
     queue = [entry for entry in entries if entry["status"] == "planned"]
     running: dict[int, dict] = {}  # gpu -> {entry, process, commands left, start}
@@ -371,6 +551,8 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
         run = running.pop(gpu)
         entry = run["entry"]
         entry.update(status=status, hours=round((_now() - run["start"]) / 3600, 3))
+        if status == "done":
+            tidy(entry)
         print(f"[GPU {gpu}] {_name(entry)}: {status} after {entry['hours']} h\n"
               f"{_tail(Path(entry['log']), 5 if status == 'done' else 30)}", flush=True)
         save()
@@ -403,7 +585,7 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
                 elif run["commands"]:
                     launch(gpu, run)
                 else:
-                    close(gpu, "done" if job_state(Path(run["entry"]["out"])) == "done" else "failed")
+                    close(gpu, "done" if finished(run["entry"]) else "failed")
             if running and elapsed_h() >= max_hours:
                 for gpu, run in list(running.items()):
                     run["process"].kill()
@@ -689,9 +871,50 @@ WIKIPEDIA_NOTICE = (
     "licence.")
 
 
-def _notices(pools: dict, tokenizer_sha256: str) -> str:
+_CHANGES = "sampled documents, screened against the eval slices, normalised to NFC and tokenized"
+# The arm sources whose text needs more than its row in the table: share-alike (by source id) and amber.
+SHARE_ALIKE_NOTICES = {
+    "wikipedia": (
+        "holds text of the Indic-language Wikipedias by Wikipedia contributors (https://www.wikipedia.org/), "
+        "redistributed in wikimedia/wikipedia. It is licensed under Creative Commons Attribution-ShareAlike 4.0 "
+        "International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/); older revisions may be under "
+        "CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), and the text is also offered under the GFDL. "
+        f"Changes: {_CHANGES}, near duplicates removed. Provided without warranties. If you share this text or an "
+        "adaptation, keep this notice and use CC BY-SA 4.0 or a compatible licence."),
+    "wikisource-indic": (
+        "holds text of the Indic-language Wikisources by Wikisource contributors (https://wikisource.org/), "
+        "redistributed in wikimedia/wikisource. It is licensed under Creative Commons Attribution-ShareAlike 4.0 "
+        "International (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/); older revisions may be under "
+        "CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/), and the text is also offered under the GFDL. "
+        f"Changes: {_CHANGES}. Provided without warranties. If you share this text or an adaptation, keep this notice "
+        "and use CC BY-SA 4.0 or a compatible licence."),
+}
+AMBER_NOTICES = {
+    "hplt-3": (
+        "holds web pages of HPLT 3.0 (https://hplt-project.org/datasets/v3.0). Atlas status amber: CC0-1.0 covers "
+        "the packaging only, HPLT does not own the text, and page copyright stays with the pages' authors. Keep it "
+        "private and do not redistribute it."),
+    "nemotron-indic-specialized": (
+        "holds synthetic text of nvidia/Nemotron-Pretraining-Indic-Specialized-v1. Atlas status amber: mostly "
+        "CC-BY-4.0 with share-alike parts (CC BY-SA and GFDL), which are not marked row by row, so treat all of it as "
+        "share-alike (LicenseRef-mixed-cc-by-sa-gfdl). Keep it private and do not redistribute it."),
+}
+
+
+def _source_notices(pools: dict, notices: dict[str, str]) -> list[str]:
+    """One line for each source of ``notices`` that has train shards, naming them."""
+    lines = []
+    for source, notice in notices.items():
+        names = [f"`train/{shard['name']}`" for shard in pools["shards"]
+                 if shard["split"] == "train" and any(s["source"] == source for s in shard["sources"])]
+        if names:
+            lines += [f"{', '.join(names)} {notice}", ""]
+    return lines
+
+
+def _notices(pools: dict, tokenizer_sha256: str, title: str) -> str:
     lines = [
-        "# Licences and notices: bda-b0-shards", "",
+        f"# Licences and notices: {title}", "",
         "This Kaggle dataset is **private**. It holds tokenized third-party text for the proxy experiments of",
         "https://github.com/daharalabs/bharat-data-atlas. Do not make it public and do not share it: each source",
         "keeps its own terms, below.", "",
@@ -706,8 +929,13 @@ def _notices(pools: dict, tokenizer_sha256: str) -> str:
         lines.append(f"| {shard['split']} | `{shard['name']}` | {shard['licence']} | {'; '.join(sources)} | "
                      f"{'research use only' if shard.get('research_only') else 'as licensed'} | "
                      f"{shard.get('status') or 'not in the atlas'} |")
+    share_alike = _source_notices(pools, SHARE_ALIKE_NOTICES)
     if any(shard["name"] == "india_knowledge" for shard in pools["shards"]):
-        lines += ["", "## Text under CC BY-SA", "", WIKIPEDIA_NOTICE]
+        share_alike = [WIKIPEDIA_NOTICE, "", *share_alike]
+    if share_alike:
+        lines += ["", "## Text under CC BY-SA", "", *share_alike[:-1]]
+    if amber := _source_notices(pools, AMBER_NOTICES):
+        lines += ["", "## Amber sources", "", *amber[:-1]]
     lines += ["", "## Code", "",
               "The `code` shards hold files of codeparrot/github-code-clean under their repositories' own licences,",
               "kept only where that is MIT, Apache-2.0, BSD, ISC, CC0 or Unlicense. Repository names are not stored in",
@@ -717,9 +945,9 @@ def _notices(pools: dict, tokenizer_sha256: str) -> str:
 
 def stage_dataset(out: Path, *, input_root: Path, metadata: Path, pools: Path | None = None,
                   tokenizer: Path | None = None) -> dict[str, int]:
-    """Copy into ``out`` exactly what the private dataset holds: the shards of ``pools.json``, the tokenizer,
-    ``pools.json``, the licence README and ``dataset-metadata.json``. Returns each file's size in bytes. Uploads
-    nothing."""
+    """Copy into ``out`` exactly what the private dataset of ``metadata`` holds: the shards of ``pools.json``, the
+    tokenizer, ``pools.json``, the licence README (under the metadata's title) and ``dataset-metadata.json``: four files
+    a shard and four more, or it raises. Returns each file's size in bytes. Uploads nothing."""
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise ValueError(f"{out} is not empty")
@@ -736,8 +964,13 @@ def stage_dataset(out: Path, *, input_root: Path, metadata: Path, pools: Path | 
     shutil.copyfile(inputs.tokenizer, out / "tokenizer.json")
     shutil.copyfile(inputs.pools, out / "pools.json")
     shutil.copyfile(metadata, out / "dataset-metadata.json")
-    (out / "README.md").write_text(_notices(record, file_sha256(inputs.tokenizer)), encoding="utf-8")
-    return {path.relative_to(out).as_posix(): path.stat().st_size for path in sorted(out.rglob("*")) if path.is_file()}
+    (out / "README.md").write_text(_notices(record, file_sha256(inputs.tokenizer), _read_json(metadata)["title"]),
+                                   encoding="utf-8")
+    files = {path.relative_to(out).as_posix(): path.stat().st_size for path in sorted(out.rglob("*")) if path.is_file()}
+    # the shards, then tokenizer.json, pools.json, README.md and dataset-metadata.json
+    if len(files) != (expected := len(record["shards"]) * len(SHARD_SUFFIXES) + 4):
+        raise ValueError(f"{out} holds {len(files)} files, not the {expected} of {len(record['shards'])} shards")
+    return files
 
 
 # ----------------------------------------------------------------------------------------------------------------- CLI
@@ -749,8 +982,18 @@ def parse_args(argv=None):
     what.add_argument("--probe-worker", help="one GPU of the probe (started by --probe)")
     what.add_argument("--stage-dataset", help="folder to copy the private dataset's files into")
     p.add_argument("--dry-run", action="store_true", help="check the inputs and print the sessions; writes nothing")
-    p.add_argument("--jobs", help="ARM:SEED[:TAG],... ; the mix is <experiments>/<ARM>/mix.yaml; TAG marks a "
-                                  "replica (the same seed again)")
+    p.add_argument("--jobs", help="ARM:SEED[:TAG],... ; the mix is <experiments>/<ARM>/mix.yaml, or <mix-dir>/"
+                                  "<ARM>.yaml; TAG marks a replica (the same seed again)")
+    p.add_argument("--mix-dir", help="folder of the arms' mixes (E6); pools.json and the dataset's metadata default "
+                                     "to <mix-dir>/../results/pools.json and <mix-dir>/../kaggle/")
+    p.add_argument("--curve-steps", type=eval_bpb.steps_list,
+                   help="checkpoints of each run to score on the first documents of each eval shard, e.g. 4272,5188")
+    p.add_argument("--curve-docs", type=int, default=CURVE_DOCS,
+                   help=f"with --curve-steps: documents of each eval shard (default {CURVE_DOCS})")
+    p.add_argument("--prune-after-score", action="store_true",
+                   help="delete a run's ckpt_*.pt once its scores and curve points are there")
+    p.add_argument("--score-checkpoints", help="folder of finished B0 runs: score their --curve-steps checkpoints "
+                                               "into --work")
     p.add_argument("--tokens", type=int, default=TOKENS, help="training tokens of each job")
     p.add_argument("--tok-s", type=float, help="training tokens a second of one GPU, from the probe")
     p.add_argument("--max-hours", type=float, help="hours of this session")
@@ -758,7 +1001,8 @@ def parse_args(argv=None):
     p.add_argument("--work", default="data/runs/kaggle", help="folder of the runs (/kaggle/working)")
     p.add_argument("--experiments", default="experiments")
     p.add_argument("--device", choices=["cuda", "mps", "cpu"], default="cuda")
-    p.add_argument("--pools", help="pools.json (default: the arm's committed one, else the dataset's)")
+    p.add_argument("--pools", help="pools.json (default: with --mix-dir the one beside it, else the arm's committed "
+                                   "one, else the dataset's)")
     p.add_argument("--tokenizer")
     a = p.parse_args(argv)
     if a.probe_worker:
@@ -767,8 +1011,13 @@ def parse_args(argv=None):
         p.error("--input is needed")
     if a.probe and a.max_hours is None:
         p.error("--probe needs --max-hours")
-    if not (a.probe or a.stage_dataset) and (not a.jobs or a.tok_s is None or a.max_hours is None):
-        p.error("a session needs --jobs, --tok-s and --max-hours")
+    if not (a.probe or a.stage_dataset):
+        if not (a.jobs or a.score_checkpoints) or a.tok_s is None or a.max_hours is None:
+            p.error("a session needs --jobs, --tok-s and --max-hours")
+        if (a.prune_after_score or a.score_checkpoints) and not a.curve_steps:
+            p.error("--prune-after-score and --score-checkpoints need --curve-steps")
+        if a.curve_docs < 1:
+            p.error("--curve-docs is 1 or more")
     return a
 
 
@@ -786,20 +1035,34 @@ def _print_plan(report: dict, pools: Path) -> None:
           f"{_shown(str(pools.absolute()))}; tokenizer sha256 {checked['tokenizer_sha256']}")
     actions = {_name(e): e["action"] for e in report["jobs"]}
     for entry in report["jobs"]:
-        if entry["action"] == "skip":
+        if entry["status"] == "refused":
+            print(f"REFUSED {_name(entry)}: {entry['reason']}")
+        elif entry["action"] == "skip":
             print(f"skip {_name(entry)}: done")
+    planned = [e for e in report["jobs"] if e["status"] == "planned"]
     pending = [Job(e["arm"], e["mix"], e["seed"], e["tokens"], e["replica"])
-               for e in report["jobs"] if e["action"] != "skip"]
+               for e in planned if "baseline_model_sha256" not in e]
+    extra = len(report["curve_steps"]) * CURVE_H
     # planned on full runs: an upper bound for a run that only has to be resumed or scored
-    sessions = split_sessions(pending, gpus=report["gpus"], tok_s=report["tok_s"], max_hours=report["max_hours"])
-    for number, plan in enumerate(sessions, start=1):
-        print(f"session {number} of {len(sessions)} ({report['tok_s']:g} tok/s a GPU, at most "
+    sessions = split_sessions(pending, gpus=report["gpus"], tok_s=report["tok_s"], max_hours=report["max_hours"],
+                              extra_h=extra)
+    plans = [[[(f"{_label(job.arm, job.seed, job.replica)} ({actions[_label(job.arm, job.seed, job.replica)]})",
+                estimate_hours(job.tokens, report["tok_s"]) + extra) for job in queue] for queue in plan]
+             for plan in sessions]
+    # the B0 curve points run after the training jobs, on whichever GPU is free first
+    for entry in (e for e in planned if "baseline_model_sha256" in e):
+        item = (f"{_name(entry)} (curve points)", entry["hours_estimated"])
+        busy = [sum(hours for _, hours in queue) for queue in plans[-1]] if plans else []
+        if not plans or min(busy) + item[1] > report["max_hours"]:
+            plans.append([[] for _ in range(report["gpus"])])
+            busy = [0.0] * report["gpus"]
+        plans[-1][busy.index(min(busy))].append(item)
+    for number, plan in enumerate(plans, start=1):
+        print(f"session {number} of {len(plans)} ({report['tok_s']:g} tok/s a GPU, at most "
               f"{report['max_hours']:g} h):")
         for gpu, queue in enumerate(plan):
-            hours = sum(estimate_hours(job.tokens, report["tok_s"]) for job in queue)
-            names = (_label(job.arm, job.seed, job.replica) for job in queue)
-            listed = ", ".join(f"{name} ({actions[name]})" for name in names)
-            print(f"  GPU {gpu}: {listed or 'idle'}: {hours:.2f} h [estimate]")
+            listed = ", ".join(name for name, _ in queue)
+            print(f"  GPU {gpu}: {listed or 'idle'}: {sum(hours for _, hours in queue):.2f} h [estimate]")
     for entry in report["jobs"]:
         for command in entry["commands"]:
             print("  $", " ".join(_shown(part) for part in command))
@@ -810,26 +1073,36 @@ def main(argv: list[str] | None = None) -> int:
     if a.probe_worker:
         return 0 if probe_worker(**_read_json(a.probe_worker))["ok"] else 1
     experiments = Path(a.experiments)
+    mix_dir = Path(a.mix_dir) if a.mix_dir else None
     jobs = []
     for item in (a.jobs or "").split(",") if a.jobs else []:
         try:
             arm, seed, *tag = item.split(":")
             if len(tag) > 1:
                 raise ValueError("more than ARM:SEED:TAG")
-            job = Job(arm, str(experiments / arm / "mix.yaml"), int(seed), a.tokens, *tag)
+            mix = experiments / arm / "mix.yaml" if mix_dir is None else mix_dir / f"{arm}.yaml"
+            job = Job(arm, str(mix), int(seed), a.tokens, *tag)
         except ValueError as error:
             raise SystemExit(f"--jobs {item!r}: not ARM:SEED or ARM:SEED:TAG ({error})") from None
+        if not mix.is_file():
+            raise SystemExit(f"--jobs {item!r}: no mix file {mix} (an arm that is supply_limited has none)")
         if load_mix(job.mix).name != arm:
             raise SystemExit(f"{job.mix}: names {load_mix(job.mix).name!r}, not {arm!r}")
         jobs.append(job)
     pools = Path(a.pools) if a.pools else None
-    if pools is None:
+    if pools is None and mix_dir is not None and not a.probe:
+        pools = mix_dir.parent / "results" / "pools.json"  # never the dataset's own
+        if not pools.is_file():
+            raise SystemExit(f"no {pools}: --mix-dir takes the committed pools.json beside it "
+                             f"(experiments/E6/run_pools.sh writes it), or give --pools")
+    elif pools is None:
         committed = experiments / (jobs[0].arm if jobs else "B0") / "results" / "pools.json"
         pools = committed if committed.is_file() else None
     tokenizer = Path(a.tokenizer) if a.tokenizer else None
     if a.stage_dataset:
+        study = experiments / "B0" if mix_dir is None else mix_dir.parent
         files = stage_dataset(Path(a.stage_dataset), input_root=a.input, pools=pools, tokenizer=tokenizer,
-                              metadata=experiments / "B0" / "kaggle" / "dataset-metadata.json")
+                              metadata=study / "kaggle" / "dataset-metadata.json")
         for name, size in files.items():
             print(f"{size:>12,}  {name}")
         print(f"{sum(files.values()):>12,}  bytes in {len(files)} files under {a.stage_dataset}; nothing uploaded")
@@ -841,16 +1114,23 @@ def main(argv: list[str] | None = None) -> int:
         print("PROBE OK" if report["ok"] else "PROBE FAILED", flush=True)
         return 0 if report["ok"] else 1
     report = run_session(jobs, input_root=a.input, work=a.work, tok_s=a.tok_s, max_hours=a.max_hours,
-                         dry_run=a.dry_run, device=a.device, pools=pools, tokenizer=tokenizer)
+                         dry_run=a.dry_run, device=a.device, pools=pools, tokenizer=tokenizer,
+                         curve_steps=a.curve_steps or (), curve_docs=a.curve_docs,
+                         prune_after_score=a.prune_after_score,
+                         score_checkpoints=Path(a.score_checkpoints) if a.score_checkpoints else None)
     if a.dry_run:
         _print_plan(report, pools or load_inputs(a.input, tokenizer=tokenizer).pools)
-        return 0
+        return int(any(entry["status"] == "refused" for entry in report["jobs"]))
     for entry in report["jobs"]:
-        print(f"{_name(entry)}: {entry['action']} -> {entry['status']}")
+        print(f"{_name(entry)}: {entry['action']} -> {entry['status']}"
+              + (f" ({entry['reason']})" if "reason" in entry else ""))
     line = "SESSION OK" if report["ok"] else "SESSION FAILED"
     if left := [_name(e) for e in report["jobs"] if e["status"] == "deferred"]:
         line += f", {len(left)} JOB(S) DEFERRED ({', '.join(left)})" + (": run another session" if report["ok"] else "")
-    print(f"{line} after {report['elapsed_h']} h", flush=True)
+    again = ""
+    if left or not report["ok"]:
+        again = "; push again only with this session's output attached, or its finished runs train again"
+    print(f"{line} after {report['elapsed_h']} h{again}", flush=True)
     return 0 if report["ok"] else 1
 
 

@@ -1,7 +1,9 @@
 """bpb scoring of the eval slices: windows, sums, files and the eval CLI."""
+import hashlib
 import json
 import math
 import random
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -248,3 +250,58 @@ def test_cli_step_needs_seed_and_out(env, tmp_path):
 def test_refuses_a_folder_without_eval_shards(env):
     with pytest.raises(SystemExit, match="no eval shards"):
         shards(env, "train")
+
+
+# ------------------------------------------------------------------------------------------------- curve checkpoints
+def test_score_checkpoint_subset(env, tmp_path):
+    rng = random.Random(2)
+    for name, lane in (("en_global", "english"), ("indic.hi", "indic")):
+        write_shard(_docs(name, 130, rng, words=(2, 6)), env / "tokenizer.json", tmp_path / "eval" / name,
+                    pack_id=name, lane=lane, split="eval", source_id=name, lang=None, slice_name=name)
+    run = tmp_path / "run"
+    manifest = train.main(["--mix", str(env / "B0.yaml"), "--shards", str(env / "train"), "--eval-shards",
+                           str(tmp_path / "eval"), "--seed", "1", "--tokens", "384", "--rows", "2", "--seq-len", "64",
+                           "--save-every", "1", "--device", "cpu", "--out", str(run), "--tokenizer",
+                           str(env / "tokenizer.json"), *TINY])
+
+    docs = eval_bpb.score_checkpoint(run, 2, tmp_path / "eval", device="cpu")
+
+    out = run / "eval_curve" / "step_2"
+    first = [doc_id for name in ("en_global", "indic.hi")
+             for doc_id in pd.read_parquet(tmp_path / "eval" / f"{name}.docs.parquet")["doc_id"][:100]]
+    assert list(docs["doc_id"]) == first and list(docs.groupby("slice").size()) == [100, 100]
+    pd.testing.assert_frame_equal(pd.read_csv(out / "docs.csv.gz", dtype={"doc_id": str}), docs, check_dtype=False)
+    record = json.loads((out / "eval.json").read_text())
+    assert (record["step"], record["docs_per_slice"], record["docs"]) == (2, 100, 200)
+    assert (record["arm"], record["seed"], record["replica"]) == ("B0", 1, None)
+    assert record["run_model_sha256"] == manifest["model_sha256"] and record["model_sha256"] is None
+    assert record["checkpoint_sha256"] == hashlib.sha256((run / "ckpt_2.pt").read_bytes()).hexdigest()
+    listed = "".join(f"{row.slice}\t{row.doc_id}\n" for row in docs.itertuples())
+    assert record["doc_ids_sha256"] == hashlib.sha256(listed.encode()).hexdigest()
+
+    # the checkpoint's model, not the final one
+    saved = torch.load(run / "ckpt_2.pt", weights_only=True)
+    model = ProxyLM(ModelConfig(**saved["model_config"]))
+    model.load_state_dict(saved["model"])
+    whole = score(env, model, tmp_path / "whole", folder=tmp_path / "eval", seq_len=64)
+    merged = docs.merge(whole, on=["slice", "doc_id"], suffixes=("", "_whole"))
+    assert len(merged) == 200 and merged["bits"].to_numpy() == pytest.approx(merged["bits_whole"].to_numpy(), rel=1e-5)
+    eval_bpb.score_run(run, tmp_path / "eval", device="cpu")
+    final = pd.read_csv(run / "eval" / "docs.csv.gz", dtype={"doc_id": str})
+    assert not np.allclose(docs.merge(final, on=["slice", "doc_id"], suffixes=("", "_final"))["bits_final"],
+                           merged["bits"])
+
+    # the CLI: several steps at once, into another folder
+    eval_bpb.main(["--run", str(run), "--eval-shards", str(tmp_path / "eval"), "--device", "cpu", "--curve-steps",
+                   "1,2", "--curve-docs", "3", "--out", str(tmp_path / "curves")])
+    for step in (1, 2):
+        record = json.loads((tmp_path / "curves" / f"step_{step}" / "eval.json").read_text())
+        assert (record["step"], record["docs"]) == (step, 6)
+
+    with pytest.raises(SystemExit, match="step 4"):
+        eval_bpb.score_checkpoint(run, 4, tmp_path / "eval", device="cpu")
+    shutil.copyfile(run / "ckpt_1.pt", run / "ckpt_9.pt")
+    with pytest.raises(SystemExit, match="is of step 1"):
+        eval_bpb.score_checkpoint(run, 9, tmp_path / "eval", device="cpu")
+    with pytest.raises(SystemExit, match="eval shards"):
+        eval_bpb.score_checkpoint(run, 2, env / "eval", device="cpu")
