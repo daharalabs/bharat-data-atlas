@@ -32,6 +32,7 @@ from bda.proxy.pools import spread
 _SUBSET_BATCH_ROWS = 64  # Sansad's documents are hundreds of kilobytes: a small batch stops the download sooner
 
 _HTTP_TIMEOUT = 120  # seconds without a byte
+HPLT_SHARDS = 8  # files of a language's map read, evenly spread; ours have six
 PMINDIA_MAX_BYTES = 100_000_000  # the 12 TSVs are about 160 MB together (estimate, 2026-12-25)
 _MAP_MAX_BYTES = 1 << 20  # an HPLT map is a few hundred bytes
 HPLT_MAP = "https://data.hplt-project.org/three/sorted/{lang}.map"
@@ -216,7 +217,7 @@ def hplt_sample(
     lang3_script: str,
     out_dir: Path,
     *,
-    shards: int = 8,
+    shards: int = HPLT_SHARDS,
     max_chars: int,
     seed: int = 1234,
     map_url: str | None = None,
@@ -273,6 +274,7 @@ def hplt_sample(
             "map_url": url if map_url is None else Path(url).name,
             "map_sha256": digest,
             "files": [shard if map_url is None else Path(shard).name for shard in chosen],
+            "files_wanted": shards,
             "files_listed": len(listed),
             "reader": "jsonl-zst/1",
             "lang": lang,

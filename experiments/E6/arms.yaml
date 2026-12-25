@@ -184,7 +184,7 @@
   licence: ODC-By-1.0
   included: true
   reason: >-
-    Built from FineWeb (ODC-By) pages on .in hosts; a .in filter is only a proxy (ruling R-M4-8).
+    The arm builds it from FineWeb (ODC-By) pages on .in hosts; a .in filter is only a proxy (ruling R-M4-8).
 - id: E6-project-madurai
   source: project-madurai
   lane: e6.project-madurai

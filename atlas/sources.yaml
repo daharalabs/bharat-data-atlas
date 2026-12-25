@@ -854,8 +854,8 @@
   origin: human
   stages: [PT, MID]
   status: green
-  reason: Keeps Indian English registers that quality filters drop; built in E6 from FineWeb, ODC-By, 25 Dec 2026, by our
-    .in host filter, inheriting its licence. A .in filter is only a proxy.
+  reason: Keeps Indian English registers that quality filters drop; to be built in E6 from FineWeb (ODC-By) by our .in host
+    filter, inheriting its licence. A .in filter is only a proxy.
   course_ref: null
   languages: [en]
   sample: null

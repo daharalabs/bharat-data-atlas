@@ -175,7 +175,6 @@ class Draw:
     capped: bool  # max_chars stopped it: the source has more
     short_by_chars: int  # what a fetcher could not fill (HPLT, Indian English)
     record: dict  # where it came from, for the shard's sources
-    path: Path | None = None  # the cached sample
 
 
 def _read(path: Path, lang: str | None) -> list[Doc]:
@@ -220,8 +219,10 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
         redraws = [max_chars * 2**attempt for attempt in range(MAX_REDRAWS + 1)]
         if fetch == "hplt":
             path = folder / f"{stem}.parquet"
+            wanted = {"seed": seed, "map_sha256": extra.HPLT_MAP_SHA256.get(src.sample["lang_codes"][lang]),
+                      "files_wanted": extra.HPLT_SHARDS}
             # a short one is drawn again: its stream may have been cut
-            if _cached(path, {"seed": seed}, "max_chars", set(redraws)) and not _short_by_chars(_manifest(path)):
+            if _cached(path, wanted, "max_chars", set(redraws)) and not _short_by_chars(_manifest(path)):
                 return path
             return extra.hplt_sample(src.sample["lang_codes"][lang], folder, max_chars=max_chars, seed=seed)
         if fetch == "indian_english":
@@ -263,7 +264,7 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
             capped = short == 0
         else:
             capped = manifest["capped"]
-        return Draw(_read(path, lang if lang is not None else only), capped, short, record, path)
+        return Draw(_read(path, lang if lang is not None else only), capped, short, record)
 
     return draw
 
@@ -450,9 +451,9 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
     short_by_chars = sum(d.short_by_chars for d in drawn.values())
     if short_by_chars and targets:
         advice = ""
-        if arm["fetch"] == "indian_english":  # its short sample is kept, so a rerun would be refused again
-            path = next(d.path for d in drawn.values() if d.short_by_chars)
-            advice = f"; the short sample is cached: delete {path} and its .manifest.json before a rerun"
+        if arm["fetch"] == "indian_english":  # its short sample is kept, so the same settings are refused again
+            advice = ("; raise INDIAN_ENGLISH_MAX_BYTES (bda.fetch.extra) if max_bytes stopped it, or change the draw's "
+                      "settings: the kept sample is keyed on them and is then drawn again by itself")
         raise ValueError(f"{arm['id']}: the fetch came up short (short_by_chars {short_by_chars:,}) and the arm is not "
                          f"supply_limited: a source that ran out or a cut stream; nothing was written{advice}")
     shards, rows = [], []

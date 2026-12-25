@@ -597,13 +597,38 @@ def test_a_short_hplt_sample_is_drawn_again_on_a_rerun(tmp_path, monkeypatch):
         calls.append(max_chars)
         short = 4 if len(calls) == 1 else 0
         return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
-                          {"max_chars": max_chars, "seed": seed, "short_by_chars": short, "shards": []})
+                          {"max_chars": max_chars, "seed": seed, "short_by_chars": short, "shards": [],
+                           "map_sha256": extra.HPLT_MAP_SHA256[code], "files_wanted": extra.HPLT_SHARDS})
 
     monkeypatch.setattr(extra, "hplt_sample", hplt)
     entry = arm("hplt-3", languages=["hi"], fetch="hplt")
     draw = arm_pools.drawer(entry, source("hplt-3", {"lang_codes": {"hi": "hin_Deva"}}, None), tmp_path)
     assert [draw("hi", 10).short_by_chars for _ in range(3)] == [4, 0, 0]
     assert calls == [10, 10]
+
+
+def test_the_hplt_sample_is_reused_only_with_the_same_map_and_file_count(tmp_path, monkeypatch):
+    calls = []
+
+    def hplt(code, folder, *, max_chars, seed):
+        calls.append(max_chars)
+        return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
+                          {"max_chars": max_chars, "seed": seed, "short_by_chars": 0, "shards": [],
+                           "map_sha256": extra.HPLT_MAP_SHA256[code], "files_wanted": extra.HPLT_SHARDS})
+
+    monkeypatch.setattr(extra, "hplt_sample", hplt)
+    entry = arm("hplt-3", languages=["hi"], fetch="hplt")
+    draw = arm_pools.drawer(entry, source("hplt-3", {"lang_codes": {"hi": "hin_Deva"}}, None), tmp_path)
+    draw("hi", 10)
+    draw("hi", 10)
+    assert len(calls) == 1
+    monkeypatch.setitem(extra.HPLT_MAP_SHA256, "hin_Deva", "f" * 64)  # the pinned map changed
+    draw("hi", 10)
+    assert len(calls) == 2
+    monkeypatch.setattr(extra, "HPLT_SHARDS", 4)
+    draw("hi", 10)
+    draw("hi", 10)
+    assert len(calls) == 3
 
 
 @pytest.mark.parametrize("name", ["E6-pralekha", "E6-wikisource-indic", "E6-supreme-court-judgments"])
@@ -743,17 +768,14 @@ def test_the_build_and_the_copy_stop_on_a_full_disk(tmp_path, tiny_tokenizer, mo
     assert not list((tmp_path / "e6").rglob("*.bin"))
 
 
-def test_a_short_indian_english_sample_names_the_file_to_delete(tmp_path, tiny_tokenizer):
+def test_a_short_indian_english_sample_says_what_to_change(tmp_path, tiny_tokenizer):
+    """The kept sample is keyed on its settings: nothing has to be deleted."""
     entry = arm("indian-english-slice", split="single", languages=["en"], fetch="indian_english")
-    cached = tmp_path / "samples" / "indian-english-slice.en.parquet"
-
-    def draw(lang, max_chars):
-        return arm_pools.Draw(docs=docs("fineweb", "en", texts("en", 100)), capped=False, short_by_chars=9,
-                              record={}, path=cached)
-
     with pytest.raises(ValueError, match="short_by_chars") as refused:
-        arm_pools.build_arm(entry, tmp_path / "e6", tiny_tokenizer, [], draw=draw, run_tokens=1_000)
-    assert f"delete {cached}" in str(refused.value)
+        build(entry, tmp_path / "e6", tiny_tokenizer, {None: docs("fineweb", "en", texts("en", 100))},
+              run_tokens=1_000, short_by_chars=9)
+    message = str(refused.value)
+    assert "raise INDIAN_ENGLISH_MAX_BYTES" in message and "drawn again" in message and "delete" not in message
 
 
 # ------------------------------------------------------------------------------------------------------- cached samples
@@ -778,7 +800,6 @@ def test_the_indian_english_sample_is_reused_only_with_the_same_settings(tmp_pat
     entry = arm("indian-english-slice", split="single", languages=["en"], fetch="indian_english")
     draw = arm_pools.drawer(entry, source("indian-english-slice", None, None), tmp_path / "out")
     first = draw(None, 4050)
-    assert first.path == tmp_path / "out" / "indian-english-slice.en.parquet"
     assert first.record["exclude_ids_sha256"] == extra.ids_sha256({"e5"})
     draw(None, 4050)
     assert calls == [1000]
