@@ -7,8 +7,9 @@ slices and written as ``bda-shard-v1`` shards beside copies of B0's, the arm's m
 from it (``arm_need``). The packs are ``<source>.<lang>`` (``<source>`` for one of one language): E4's alpha 0.3 shares
 over the arm's languages, or the source's own mix.
 
-**Short languages (ruling R-M4-5).** A language that cannot supply its share gets none: its share goes to the arm's
-other languages in proportion, and so again for one that cannot supply what it then holds. An arm that loses them all is
+**Short languages (ruling R-M4-5, clarified 25 Dec 2026, before any pool was built).** A language that cannot supply
+its share at the 1.1 rule keeps all it can supply; only the unmet remainder goes to the arm's other languages, in
+proportion to their shares (``redistribute``). An arm whose languages together cannot fill its lane is
 ``supply_limited``: it gets no shards and no mix. A sample that ``max_chars`` cut is not a short source: it is drawn
 again, twice as large.
 
@@ -120,19 +121,33 @@ def arm_targets(arm: dict, shares: Mapping[str, float], *, run_tokens: int = RUN
 
 
 def redistribute(arm: dict, shares: Mapping[str, float], available: Mapping[str, int], *,
-                 run_tokens: int = RUN_TOKENS) -> tuple[list[str], list[str]]:
-    """``(kept, short)`` languages by R-M4-5, given the tokens each can supply. A short language's share goes to the
-    others in proportion; dropping one only raises the others' targets, so the order of dropping does not matter.
+                 run_tokens: int = RUN_TOKENS) -> tuple[dict[str, int], dict[str, float], list[str]]:
+    """``(targets, shares, short)`` by R-M4-5, given the tokens each language can supply: language -> tokens of its
+    pool, language -> its share of the arm's lane (the mix's pack weights) and the languages that are short.
+
+    A short language keeps all it can supply, so its share is that supply over ``POOL_MARGIN`` times what the lane
+    draws. Only the unmet remainder goes to the others, in proportion to their shares; capping one only raises what the
+    others hold, so the order does not matter. A language with nothing gets no pool. If together they cannot fill the
+    lane at the margin, the targets and shares are empty (``supply_limited``).
     """
-    kept = list(arm["languages"])
-    while kept:
-        targets = arm_targets({**arm, "languages": kept}, shares, run_tokens=run_tokens)
-        short = [lang for lang in kept
-                 if pack_name(arm, lang) not in targets or available.get(lang, 0) < targets[pack_name(arm, lang)]]
-        if not short:
+    need = ARM_FRACTION * run_tokens * POOL_MARGIN
+    base = _renormalised(arm["languages"], shares)
+    short: set[str] = set()
+    while others := {lang: share for lang, share in base.items() if lang not in short}:
+        rest = need - sum(available.get(lang, 0) for lang in short)
+        total = math.fsum(others.values())
+        holds = {lang: rest * share / total for lang, share in others.items()}
+        newly = {lang for lang, tokens in holds.items() if available.get(lang, 0) < math.ceil(round(tokens, 3))}
+        if not newly:
             break
-        kept = [lang for lang in kept if lang not in short]
-    return kept, [lang for lang in arm["languages"] if lang not in kept]
+        short |= newly
+    listed = [lang for lang in base if lang in short]
+    if not others:
+        return {}, {}, listed
+    holds |= {lang: available.get(lang, 0) for lang in short}
+    kept = [lang for lang in base if holds[lang] > 0]
+    targets = {lang: math.ceil(round(holds[lang], 3)) for lang in kept}
+    return targets, {lang: holds[lang] / need for lang in kept}, listed
 
 
 def draw_sizes(arm: dict, shares: Mapping[str, float], *, run_tokens: int = RUN_TOKENS) -> dict[str | None, int]:
@@ -363,10 +378,10 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
         if arm["split"] == "natural":
             total = sum(tokens.values())
             shares = {lang: count / total for lang, count in tokens.items() if count} if total else {}
-        kept, short = redistribute(arm, shares, tokens, run_tokens=run_tokens)
+        targets, mix_shares, short = redistribute(arm, shares, tokens, run_tokens=run_tokens)
         # a language short only because max_chars cut its sample is not short. In one draw of all the source the
         # shares are its own, so only an arm with no language left is short of characters
-        again = [unit for unit in sizes if drawn[unit].capped and (unit in short if unit is not None else not kept)]
+        again = [unit for unit in sizes if drawn[unit].capped and (unit in short if unit is not None else not targets)]
         if not again:
             break
         if attempt == MAX_REDRAWS:
@@ -384,13 +399,12 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
             raise ValueError(f"{arm['id']}: no document has a page anchor ({_PAGE.pattern}): the windows would all be "
                              f"document starts; nothing was written")
     short_by_chars = sum(d.short_by_chars for d in drawn.values())
-    if short_by_chars and kept:
+    if short_by_chars and targets:
         raise ValueError(f"{arm['id']}: the fetch came up short (short_by_chars {short_by_chars:,}) and the arm is not "
                          f"supply_limited: a source that ran out or a cut stream; nothing was written")
-    targets = arm_targets({**arm, "languages": kept}, shares, run_tokens=run_tokens) if kept else {}
     shards, rows = [], []
-    for lang in kept:
-        pack, need = pack_name(arm, lang), targets[pack_name(arm, lang)]
+    for lang, need in targets.items():
+        pack = pack_name(arm, lang)
         chosen = list(pools.until_tokens(((doc_id, text) for doc_id, text, _ in by_lang[lang]), encoder, need, pack))
         words = sum(len(text.split()) for _, text in chosen)
         unit = lang if lang in drawn else None
@@ -413,11 +427,11 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
         raise RuntimeError(f"{arm['id']}: the built shards hold eval text: {dict(leaked)}")
     record = {
         "id": arm["id"], "source": arm["source"], "lane": arm["lane"], "split": arm["split"],
-        "licence": arm["licence"], "status": "built" if kept else "supply_limited", "atlas_status": arm["status"],
+        "licence": arm["licence"], "status": "built" if targets else "supply_limited", "atlas_status": arm["status"],
         "tokenizer_sha256": pools._file_sha256(tokenizer), "need_tokens": arm_need(run_tokens),
         "available_tokens": sum(tokens.values()), "tokens": sum(row["tokens"] for row in rows),
         "docs": sum(row["docs"] for row in rows), "words": sum(row["words"] for row in rows),
-        "shares": {pack_name(arm, lang): share for lang, share in _renormalised(kept, shares).items()},
+        "shares": {pack_name(arm, lang): share for lang, share in mix_shares.items()},
         "short_languages": short, "short_by_chars": short_by_chars, "screening": dict(counts),
         "sampled_docs": sum(len(d.docs) for d in drawn.values()), "eval_intersection": 0, "rows": rows,
     }

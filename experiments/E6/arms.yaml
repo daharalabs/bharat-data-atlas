@@ -3,10 +3,14 @@
 # language shares over the arm's languages; natural = the source's own mix; single = one language; pairs = aligned
 # pairs, alpha 0.3 over the covered pairs. fetch: sample (bda.fetch.sample), else bda.fetch.extra.
 #
-# Short languages (ruling R-M4-5, frozen before any data is drawn): when a language in an arm cannot supply its
-# alpha-0.3 share at the 1.1 rule (a pool of at least 1.1 x what a run draws from it), its share is redistributed to
-# the arm's other languages in proportion to their shares. Three cases are known now; need = its share of the arm's
-# 10,999,071 tokens, supply in proxy tokens, both `estimate` (file sizes and characters per token, 2026-12-25):
+# Short languages (ruling R-M4-5, frozen before any data is drawn). Clarified 25 Dec 2026, before any pool was built:
+# a language that cannot supply its alpha-0.3 share at the 1.1 rule (a pool of at least 1.1 x what a run draws from it)
+# keeps what it can supply under that rule: its share of the lane is capped at (supply / 1.1) / the lane's need, the
+# lane's need being the tokens a run draws from it (9,999,155), so its pool is all it has. Only the unmet remainder goes
+# to the arm's other languages, in proportion to their shares; one that then cannot supply what it holds is capped the
+# same way. An arm whose languages together cannot fill the lane at the 1.1 rule is supply_limited. Three short cases are
+# known now; need = its alpha-0.3 share of the arm's 10,999,071 pool tokens, supply in proxy tokens, both `estimate`
+# (file sizes and characters per token, 2026-12-25):
 #   e6.pmindia          ur  about 0.67M of 1.11M (both sides of its pairs)
 #   e6.wikisource-indic gu  about 0.25M of 1.3M
 #   e6.wikisource-indic pa  about 0.8M of 1.1M

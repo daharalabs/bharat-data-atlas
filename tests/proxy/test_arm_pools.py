@@ -255,32 +255,67 @@ def test_page_window():
 
 
 def test_short_language_redistributes(tmp_path, tiny_tokenizer):
-    """R-M4-5: a language that cannot supply its share gets none; the others get it in proportion."""
+    """R-M4-5: a short language keeps all it can supply; only the unmet remainder goes to the others."""
     entry = arm("x")
     by_lang = {"hi": docs("x", "hi", texts("hi", 200)), "bn": docs("x", "bn", texts("bn", 200)),
                "ta": docs("x", "ta", texts("ta", 1))}
     out = tmp_path / "e6"
     shards = build(entry, out, tiny_tokenizer, by_lang)
     record = record_of(out, entry)
-    assert record["short_languages"] == ["ta"]
-    assert record["shares"] == pytest.approx({"x.hi": 0.625, "x.bn": 0.375})
-    targets = arm_pools.arm_targets({**entry, "languages": ["hi", "bn"]}, {"hi": 0.5, "bn": 0.3}, run_tokens=4_000)
     by_pack = {info.pack_id: info for info in shards}
-    assert set(by_pack) == {"x.hi", "x.bn"}
-    for pack, info in by_pack.items():
-        assert info.token_count >= targets[pack]
+    assert set(by_pack) == {"x.hi", "x.bn", "x.ta"} and record["short_languages"] == ["ta"]
+    supply = by_pack["x.ta"].token_count
+    assert by_pack["x.ta"].doc_count == 1 and 0 < supply < 0.2 * 440  # all it has, under its share
+    rest = 1 - supply / 440  # 440 = 1.1 x 10% of 4,000
+    assert record["shares"] == pytest.approx({"x.hi": rest * 0.625, "x.bn": rest * 0.375, "x.ta": supply / 440})
+    assert by_pack["x.hi"].token_count >= (440 - supply) * 0.625
+    assert by_pack["x.bn"].token_count >= (440 - supply) * 0.375
     assert sum(info.token_count for info in shards) >= capacity.required_pool_tokens(400)
     assert record["status"] == "built"
 
 
-def test_redistribution_can_make_another_language_short():
+def test_redistribution_caps_a_short_language_and_moves_only_the_remainder():
     entry = arm("x")
     shares = {"hi": 0.5, "bn": 0.3, "ta": 0.2}
-    # need 440: hi 220, bn 132, ta 88; without ta, hi needs 275 and bn 165
-    active, short = arm_pools.redistribute(entry, shares, {"hi": 1000, "bn": 140, "ta": 10}, run_tokens=4_000)
-    assert (active, short) == (["hi"], ["bn", "ta"])
-    active, short = arm_pools.redistribute(entry, shares, {"hi": 1000, "bn": 165, "ta": 10}, run_tokens=4_000)
-    assert (active, short) == (["hi", "bn"], ["ta"])
+
+    def split(**available):
+        targets, kept, short = arm_pools.redistribute(entry, shares, available, run_tokens=4_000)
+        assert sum(kept.values()) == pytest.approx(1.0 if targets else 0.0)
+        return targets, short
+
+    # need 440: hi 220, bn 132, ta 88. ta keeps 10; of the 430 left bn's 161.25 is over its 140, so it keeps 140
+    assert split(hi=1000, bn=140, ta=10) == ({"hi": 290, "bn": 140, "ta": 10}, ["bn", "ta"])
+    assert split(hi=1000, bn=165, ta=10) == ({"hi": 269, "bn": 162, "ta": 10}, ["ta"])
+    assert split(hi=1000, bn=1000, ta=1000) == ({"hi": 220, "bn": 132, "ta": 88}, [])
+    assert split(hi=1000, bn=1000, ta=0) == ({"hi": 275, "bn": 165}, ["ta"])  # nothing to keep: no pack
+    assert split(hi=300, bn=100, ta=39) == ({}, ["hi", "bn", "ta"])  # 439 together: supply_limited
+    assert split(hi=300, bn=100, ta=40) == ({"hi": 300, "bn": 100, "ta": 40}, ["bn", "ta"])  # exactly 440
+
+
+@pytest.mark.parametrize(("name", "supply"), [("E6-pmindia", {"ur": 670_000}),
+                                              ("E6-wikisource-indic", {"gu": 250_000, "pa": 800_000})])
+def test_capped_languages_pass_the_capacity_rule(tmp_path, name, supply):
+    """The named cases: each short language stays, its pool all it has, and the mix is short nowhere."""
+    entry = arms_table()[name]
+    shares = pools.indic_shares(ROOT / "experiments" / "E4" / "results" / "manifests" / "alpha0.3.corpus_manifest.json")
+    available = {lang: supply.get(lang, 50_000_000) for lang in entry["languages"]}
+    targets, kept, short = arm_pools.redistribute(entry, shares, available)
+    assert set(short) == set(supply) and set(targets) == set(entry["languages"])
+    assert all(targets[lang] == supply[lang] for lang in supply)
+    assert sum(targets.values()) >= NEED
+    packs = {arm_pools.pack_name(entry, lang): tokens for lang, tokens in targets.items()}
+    mix = arm_pools.write_mix(entry, {arm_pools.pack_name(entry, lang): share for lang, share in kept.items()},
+                              tmp_path, b0_mix=B0_MIX)
+    b0 = json.loads((ROOT / "experiments" / "B0" / "results" / "pools.json").read_text(encoding="utf-8"))
+    b0["shards"] += [{"split": "train", "name": pack, "lane": entry["lane"], "tokens": tokens}
+                     for pack, tokens in packs.items()]
+    path = tmp_path / "pools.json"
+    path.write_text(json.dumps(b0), encoding="utf-8")
+    report = capacity.capacity_report(mix, path, tokens=arm_pools.RUN_TOKENS)
+    capacity.refuse_short(report)
+    rows = {row["pack"]: row for row in report}
+    for lang in supply:
+        assert rows[arm_pools.pack_name(entry, lang)]["fill"] == pytest.approx(1 / 1.1, abs=1e-6)
 
 
 def test_supply_limited_arm_gets_no_mix(tmp_path, tiny_tokenizer):
