@@ -611,6 +611,37 @@ def test_branch_baseline_refuses_a_parent_of_another_mix(tmp_path, parent_mix):
         analyze.check_baseline([run], fixed, "B0@5188")
 
 
+def _at(arm, seed, step=5188, decay_start=5188, **manifest):
+    return branched(arm, seed, step=step, decay_start=decay_start, manifest=manifest)
+
+
+def test_branched_arm_that_matches_the_control_is_compared():
+    runs = [_at("B0@5188", 1), _at("X@5188", 1, shift=-0.02), plain("B0", 1)]  # the plain run is not a branch
+    table = analyze.compare(runs, baseline="B0@5188", delta=DELTA, n_boot=10)
+    assert set(table["arm"]) == {"B0", "X@5188"}
+
+
+@pytest.mark.parametrize(("control", "arm", "says"), [
+    ({"decay_start": 6000}, {}, r"X@5188/1: decay_start is 5188, that of the baseline B0@5188/1 is 6000"),
+    ({}, {"step": 4272}, r"X@5188/1: branch_parent_step is 4272, .*B0@5188/1 is 5188"),
+    ({}, {"steps": 6500}, r"X@5188/1: steps is 6500, .*B0@5188/1 is 6103"),
+], ids=["control decays later", "arm branched earlier", "arm trains longer"])
+def test_branches_not_alike_are_not_compared(control, arm, says):
+    runs = [_at("B0@5188", 1, **control), _at("X@5188", 1, **arm)]
+    with pytest.raises(ValueError, match=says):
+        analyze.compare(runs, baseline="B0@5188", delta=DELTA, n_boot=10)
+
+
+def test_a_branched_arm_is_not_compared_with_an_unbranched_baseline():
+    with pytest.raises(ValueError, match="X@5188/1: branch_parent_step is 5188, that of the baseline B0/1 is None"):
+        analyze.compare([plain("B0", 1), _at("X@5188", 1)], delta=DELTA, n_boot=10)
+
+
+def test_fix_delta_needs_seeds_branched_alike():
+    with pytest.raises(ValueError, match="B0@5188/3: branch_parent_step is 4272"):
+        analyze.fix_delta([_at("B0@5188", 1), _at("B0@5188", 2), _at("B0@5188", 3, step=4272)])
+
+
 def test_old_delta_without_ns_dtype_still_compares(tmp_path):
     delta = _fixed_delta(tmp_path)
     fixed = json.loads(delta.read_text())

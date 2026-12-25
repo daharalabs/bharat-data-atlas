@@ -26,7 +26,8 @@ and its parent, or was not committed is warned about and named in the setup line
 
 With ``--delta`` the baseline is the runs δ was fixed on, the very scores, or a branch of them such as ``B0@5188``,
 which is held to their settings and to a parent of their mix, but not to their schedule or scores
-(``check_baseline``).
+(``check_baseline``). A branched run is compared only with a baseline branched at the same step, to the same last step
+and decaying from the same one (``check_branches``), so never with an unbranched baseline.
 
 For every slice, ``indic_mean`` and ``pooled``:
 
@@ -256,6 +257,24 @@ def check_baseline(runs: list[Run], fixed: dict, baseline: str) -> None:
                                  f"the run δ came from")
 
 
+def _branch_point(run: Run) -> dict:
+    return {"branch_parent_step": run.manifest.get("branch_parent_step"), "steps": run.manifest["steps"],
+            "decay_start": run.manifest["schedule"]["decay_start"]}
+
+
+def check_branches(runs: list[Run], base: list[Run]) -> None:
+    """Raise ``ValueError`` unless every branched run of ``runs`` was branched and scheduled as each run of the
+    baseline, ``base``: a control branched or decayed otherwise is no control."""
+    for control in base:
+        expected = _branch_point(control)
+        for r in (r for r in runs if r.manifest.get("branch_parent_step") is not None):
+            for key, value in _branch_point(r).items():
+                if value != expected[key]:
+                    raise ValueError(f"{_name(r.arm, r.seed, r.replica)}: {key} is {value!r}, that of the baseline "
+                                     f"{_name(control.arm, control.seed, control.replica)} is {expected[key]!r}; "
+                                     f"these cannot be compared")
+
+
 def _code_notes(runs: list[Run]) -> list[str]:
     """Runs whose code, or whose parent's, is not exactly what its commit says: warned about, not refused."""
     found: dict[str, list[str]] = {}
@@ -324,7 +343,8 @@ def setup_line(runs: list[Run], bootstrap: tuple[int, int] | None = None) -> str
     line = (f"measured: proxy LM ({model}; {m['params']['total']:,} parameters); {m['total_tokens']:,} tokens "
             f"({m['steps']:,} steps of {m['step_tokens']:,}); {arms}; {m['device_name']} ({m['platform']}), "
             f"{m['precision']}, ns_dtype {_values(runs, 'ns_dtype')}, torch {_values(runs, 'torch')}; scored on "
-            f"{e['device_name']} in {e['precision']}: {len(docs):,} documents, {int(docs['tokens'].sum()):,} tokens, windows of {e['window']}, stride {e['stride']}; eval shard set "
+            f"{e['device_name']} in {e['precision']}: {len(docs):,} documents, {int(docs['tokens'].sum()):,} tokens, "
+            f"windows of {e['window']}, stride {e['stride']}; eval shard set "
             f"sha256 {e['eval_shard_set_sha256']}; tokenizer sha256 "
             f"{m['tokenizer_sha256']}; code {', '.join(commits)}; {datetime.now(UTC).date().isoformat()}")
     if bootstrap:
@@ -375,6 +395,7 @@ def fix_delta(b0_runs: list[Run]) -> dict[str, float]:
     if len({r.seed for r in b0_runs}) != B0_SEEDS or len(b0_runs) != B0_SEEDS:
         raise ValueError(f"δ needs exactly {B0_SEEDS} seeds, one run each: got {[r.seed for r in b0_runs]}")
     _check_runs(b0_runs)
+    check_branches(b0_runs, b0_runs)
     return {name: max(DELTA_FLOOR, 2 * seed_stats([group_value(r.docs, members, agg) for r in b0_runs])["sd"])
             for name, members, agg in slice_groups(b0_runs[0].docs["slice"])}
 
@@ -408,6 +429,7 @@ def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n
         raise ValueError(f"no arm to compare with {baseline}")
     _check_runs(runs)
     base = by_arm[baseline]
+    check_branches(runs, [base[k] for k in sorted(base)])
     shared = {a: sorted(set(by_arm[a]) & set(base)) for a in arms}
     if alone := [a for a in arms if not shared[a]]:
         raise ValueError(f"{alone}: no seed in common with {baseline}, so they cannot be paired")
