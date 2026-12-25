@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from tokenizers import Tokenizer
 
 from bda.proxy import capacity
-from bda.proxy.mixture import MixtureSampler, load_mix
+from bda.proxy.mixture import MixtureSampler, PackStream, load_mix
 from bda.proxy.shards import write_shard
 
 B0_MIX = Path("experiments/B0/mix.yaml")
@@ -35,14 +36,15 @@ def test_pack_draws_b0():
     assert sum(draws.values()) == pytest.approx(B0_TOKENS, abs=1)
 
 
-def test_b0_does_not_wrap():
+def test_b0_does_not_wrap():  # and keeps the margin it was built with
     report = capacity.capacity_report(B0_MIX, B0_POOLS, tokens=B0_TOKENS)
     pool, _ = b0_train()
     # the train packs only: "code" is also the name of an eval shard
     assert {row["pack"]: row["pool_tokens"] for row in report} == pool
-    assert all(row["fill"] < 1 / 1.1 + 1e-6 and not row["wraps"] for row in report)
+    assert all(row["fill"] < 1 / 1.1 + 1e-6 and not row["wraps"] and not row["short"] for row in report)
     assert [row["fill"] for row in report] == sorted((row["fill"] for row in report), reverse=True)
     capacity.refuse_wrapping(report)  # does not raise
+    capacity.refuse_short(report)
 
 
 def test_the_supply_rule():
@@ -74,10 +76,19 @@ def test_capacity_flags_wrapping_arm_pack(tmp_path):
     assert "fineweb" not in str(refused.value)
 
 
-@pytest.mark.parametrize(("pool", "wraps"), [(10_999_070, True), (10_999_071, False)])
-def test_a_pool_needs_the_margin_over_its_draw(tmp_path, pool, wraps):
-    report = capacity.capacity_report(*arm_files(tmp_path, pool), tokens=B0_TOKENS)
-    assert {row["pack"]: row["wraps"] for row in report}["e6.x"] is wraps
+@pytest.mark.parametrize(("pool", "wraps", "short"), [(9_999_155, True, True), (9_999_156, False, True),
+                                                      (10_999_070, False, True), (10_999_071, False, False)])
+def test_a_wrap_is_refused_at_the_draw_and_a_pool_is_built_to_the_margin(tmp_path, pool, wraps, short):
+    report = capacity.capacity_report(*arm_files(tmp_path, pool), tokens=B0_TOKENS)  # the draw is 9,999,155.2
+    row = {row["pack"]: row for row in report}["e6.x"]
+    assert (row["wraps"], row["short"]) == (wraps, short)
+    for refuse, refused, says in [(capacity.refuse_wrapping, wraps, "would wrap: e6"),
+                                  (capacity.refuse_short, short, "under the supply margin: e6")]:
+        if refused:
+            with pytest.raises(ValueError, match=says):
+                refuse(report)
+        else:
+            refuse(report)
 
 
 def test_capacity_sizes_e18_math():
@@ -92,9 +103,12 @@ def test_capacity_sizes_e18_math():
     assert [row["required_tokens"] for row in math_rows] == [10_722_878] * 2
     with pytest.raises(ValueError, match="finemath: pool 8,250,133, needs 9,748,070"):
         capacity.refuse_wrapping(report)
-    # code is not drawn through, but its pool is under the margin too
-    assert rows["code"]["wraps"] and rows["code"]["fill"] == pytest.approx(0.953, abs=5e-4)
-    assert rows["code"]["required_tokens"] == 17_323_131
+    # code is not drawn through, but its pool is under the margin: short, no wrap
+    assert not rows["code"]["wraps"] and rows["code"]["short"]
+    assert rows["code"]["fill"] == pytest.approx(0.953, abs=5e-4) and rows["code"]["required_tokens"] == 17_323_131
+    with pytest.raises(ValueError) as refused:
+        capacity.refuse_wrapping(report)
+    assert "code:" not in str(refused.value)
     # the parent's draws count: without them math would seem to fit
     alone = capacity.capacity_report(E18_MIX, B0_POOLS, tokens=E18_TOKENS)
     assert not any(row["wraps"] for row in alone)
@@ -118,6 +132,19 @@ def test_pack_draws_follows_the_sampler(tmp_path, tiny_tokenizer):
                                            for lane, packs in targets.items() for pack, share in packs.items()}
     assert capacity.pack_draws(mix, pool, lane_of, 1_000) == pytest.approx(expected)
     assert expected["a"] == pytest.approx(525) and expected["m"] == pytest.approx(225) and expected["z"] == 0
+
+
+@pytest.mark.filterwarnings("ignore:pack a. all 7 documents handed out:RuntimeWarning")
+def test_served_tokens_is_what_a_pack_has_handed_out(tmp_path, tiny_tokenizer):
+    texts = [(f"d{i}", "the quick brown fox " * (i + 1)) for i in range(7)]
+    info = write_shard(texts, tiny_tokenizer, tmp_path / "a", pack_id="a", lane="x", split="train", source_id="a",
+                       lang=None)
+    eos = Tokenizer.from_file(str(tiny_tokenizer)).token_to_id("<|endoftext|>")
+    stream = PackStream("a", [info], seed=1, eos_id=eos)
+    for _ in range(12):  # past one epoch
+        assert capacity.served_tokens(stream) == stream.tokens_served
+        stream.next_doc()
+    assert capacity.served_tokens(stream) == stream.tokens_served > info.token_count
 
 
 @pytest.mark.parametrize(("text", "says"), [
@@ -144,6 +171,7 @@ def test_cli_exits_1_on_a_wrap_and_0_otherwise(tmp_path, capsys):
     assert capacity.main(e18_argv(out)) == 1
     printed = capsys.readouterr().out
     assert "fill 1.182, WRAPS" in printed and "fill 0.953, SHORT of the supply margin" in printed
+    assert "under the supply margin: finemath" in printed
     assert "finemath: pool 8,250,133, needs 9,748,070" in printed
     record = json.loads(out.read_text(encoding="utf-8"))
     assert record["tag"] == "estimate"

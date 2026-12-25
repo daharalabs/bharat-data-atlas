@@ -56,7 +56,8 @@
    "draw": 3373056.0,
    "fill": 1.181565242645179,
    "required_tokens": 10722878,
-   "wraps": true
+   "wraps": true,
+   "short": true
   },
   {
    "pack": "pes2o",
@@ -65,7 +66,8 @@
    "draw": 3373056.0,
    "fill": 1.1792783371956796,
    "required_tokens": 10722878,
-   "wraps": true
+   "wraps": true,
+   "short": true
   },
   {
    "pack": "code",
@@ -74,7 +76,8 @@
    "draw": 2998272.0,
    "fill": 0.9525544520726917,
    "required_tokens": 17323131,
-   "wraps": true
+   "wraps": false,
+   "short": true
   },
   {
    "pack": "fineweb-edu",
@@ -83,7 +86,8 @@
    "draw": 5246976.0,
    "fill": 0.859428733425813,
    "required_tokens": 57196790,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.bn",
@@ -92,7 +96,8 @@
    "draw": 0.0,
    "fill": 0.7726874400411745,
    "required_tokens": 1803002,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.te",
@@ -101,7 +106,8 @@
    "draw": 0.0,
    "fill": 0.772654773815358,
    "required_tokens": 1009766,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.gu",
@@ -110,7 +116,8 @@
    "draw": 0.0,
    "fill": 0.7726327666856189,
    "required_tokens": 1024188,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.hi",
@@ -119,7 +126,8 @@
    "draw": 0.0,
    "fill": 0.7726262727282873,
    "required_tokens": 2156312,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.ml",
@@ -128,7 +136,8 @@
    "draw": 0.0,
    "fill": 0.7726104442185187,
    "required_tokens": 1062002,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.mr",
@@ -137,7 +146,8 @@
    "draw": 0.0,
    "fill": 0.7725315934317921,
    "required_tokens": 1190182,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.as",
@@ -146,7 +156,8 @@
    "draw": 0.0,
    "fill": 0.7722601392430812,
    "required_tokens": 520650,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.ur",
@@ -155,7 +166,8 @@
    "draw": 0.0,
    "fill": 0.7722537568891837,
    "required_tokens": 1413307,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.pa",
@@ -164,7 +176,8 @@
    "draw": 0.0,
    "fill": 0.7721325409599136,
    "required_tokens": 860497,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.or",
@@ -173,7 +186,8 @@
    "draw": 0.0,
    "fill": 0.7721255599298299,
    "required_tokens": 752101,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.ta",
@@ -182,7 +196,8 @@
    "draw": 0.0,
    "fill": 0.7693355006805862,
    "required_tokens": 1274586,
-   "wraps": false
+   "wraps": false,
+   "short": false
   },
   {
    "pack": "fineweb-2.kn",
@@ -191,7 +206,8 @@
    "draw": 0.0,
    "fill": 0.7682366758593387,
    "required_tokens": 958445,
-   "wraps": false
+   "wraps": false,
+   "short": false
   }
  ]
 }
