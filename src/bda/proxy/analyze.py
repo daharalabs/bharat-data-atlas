@@ -17,10 +17,15 @@ run of the same arm and seed: bpb of the replica minus that of the run, per slic
 device, precision, torch, code and shard sets, and the rest of what seeds of an arm share.
 
 A run is a folder with ``run_manifest.json`` (from ``bda.proxy.train``) and ``eval/docs.csv.gz`` with ``eval/eval.json``
-(from ``bda.proxy.eval_bpb``). Runs are paired only if they were trained and scored the same way (``SAME_TRAINING``,
-``SAME_SCORING``: one GPU type and one precision in a study) on the same documents. The seeds of one arm also share its
-mix, train shards, schedule and optimizer settings (``SAME_IN_ARM``); between arms those may differ. Code that changed
-on a resume or was not committed is warned about and named in the setup line.
+(from ``bda.proxy.eval_bpb``). Kaggle unpacks an uploaded ``docs.csv.gz``, so ``find_docs`` also takes what it leaves;
+a file without the documents and tokens of ``eval.json`` is refused. Runs are paired only if they were trained and
+scored the same way (``SAME_TRAINING``, ``SAME_SCORING``: one GPU type and one precision in a study) on the same
+documents. The seeds of one arm also share its mix, train shards, schedule and optimizer settings (``SAME_IN_ARM``);
+between arms those may differ, and the setup line gives each arm's own. Code that changed on a resume, between a branch
+and its parent, or was not committed is warned about and named in the setup line.
+
+With ``--delta`` the baseline is the runs δ was fixed on, the very scores, or a branch of them such as ``B0@5188``,
+which is held to their settings but not to their schedule or scores (``check_baseline``).
 
 For every slice, ``indic_mean`` and ``pooled``:
 
@@ -47,6 +52,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import statistics
 import warnings
 import zlib
@@ -62,7 +68,12 @@ from bda.proxy.eval_bpb import group_value, slice_groups
 
 DELTA_FLOOR = 0.005  # bpb
 B0_SEEDS = 3
-SAME_TRAINING = ("platform", "device_name", "precision", "tokenizer_sha256", "model", "total_tokens", "step_tokens")
+SAME_TRAINING = ("platform", "device_name", "precision", "ns_dtype", "tokenizer_sha256", "model", "total_tokens",
+                 "step_tokens")
+# What a δ file written before it was compared does not hold, with the value of the runs it was fixed on: B0's δ
+# predates ns_dtype, and B0's manifests record fp32.
+BEFORE_NS_DTYPE = {"training ns_dtype": "fp32"}
+BASELINE_TOL = 1e-9  # bpb between a baseline run and its value in the δ file
 SAME_SCORING = ("device", "device_name", "precision", "window", "stride", "eval_shard_set_sha256",
                 "tokenizer_sha256")
 SAME_IN_ARM = ("weights_sha256", "train_shard_set_sha256", "schedule", "optim_config", "grad_clip")
@@ -115,6 +126,34 @@ def primary(runs: list[Run]) -> list[Run]:
     return [r for r in runs if not r.replica]
 
 
+def find_docs(eval_dir: Path) -> Path:
+    """The file of document scores in ``eval_dir``: ``docs.csv.gz``, else ``docs.csv``. Kaggle unpacks an uploaded
+    ``docs.csv.gz`` into a folder ``docs.csv`` holding one file (``docs.csv.gz.tmp``, plain CSV): that file."""
+    packed, plain = eval_dir / "docs.csv.gz", eval_dir / "docs.csv"
+    for path in (packed, plain):
+        if path.is_file():
+            return path
+    if plain.is_dir():
+        inside = list(plain.iterdir())
+        if len(inside) == 1 and inside[0].is_file():
+            return inside[0]
+    raise ValueError(f"the run is not scored: {packed} is not a file, and {plain} is neither a file nor a folder "
+                     f"holding exactly one file")
+
+
+def read_docs(path: Path, record: dict) -> pd.DataFrame:
+    """The document scores of ``path``, gzip or plain by its first bytes whatever its name, which must hold the
+    documents and tokens that ``record`` (``eval.json``) counts."""
+    with path.open("rb") as file:
+        compression = "gzip" if file.read(2) == b"\x1f\x8b" else None
+    docs = pd.read_csv(path, compression=compression, dtype={"slice": str, "doc_id": str}, keep_default_na=False)
+    found = (len(docs), int(docs["tokens"].sum()))
+    if found != (record["docs"], record["tokens"]):
+        raise ValueError(f"{path}: {found[0]:,} documents and {found[1]:,} tokens, eval.json records "
+                         f"{record['docs']:,} and {record['tokens']:,}: not the file that was scored")
+    return docs
+
+
 def load_runs(runs_dir: Path, arms: set[str] | None = None, *, replicas: bool = False) -> list[Run]:
     """The runs under ``runs_dir``, of ``arms`` only if given. A finished run without the scores of its own model is an
     error, not a run to leave out. Replica runs are left out, unscored ones too, unless ``replicas``."""
@@ -132,13 +171,13 @@ def load_runs(runs_dir: Path, arms: set[str] | None = None, *, replicas: bool = 
             raise ValueError(f"two runs for arm {arm} seed {seed}{f' replica {tag}' if tag else ''}: "
                              f"{seen[arm, seed, tag]} and {base}")
         seen[arm, seed, tag] = base
-        record_path, docs_path = base / "eval" / "eval.json", base / "eval" / "docs.csv.gz"
-        if not record_path.is_file() or not docs_path.is_file():
-            raise ValueError(f"{base}: the run is not scored (no eval/eval.json and eval/docs.csv.gz)")
+        record_path = base / "eval" / "eval.json"
+        if not record_path.is_file():
+            raise ValueError(f"{base}: the run is not scored (no eval/eval.json)")
         record = json.loads(record_path.read_text(encoding="utf-8"))
         if record["model_sha256"] != manifest["model_sha256"]:
             raise ValueError(f"{base}: eval/ holds the scores of another model than the run's model.pt")
-        docs = pd.read_csv(docs_path, dtype={"slice": str, "doc_id": str}, keep_default_na=False)
+        docs = read_docs(find_docs(base / "eval"), record)
         runs.append(Run(arm, seed, docs, manifest, record, base, tag))
     _warn_left_out(left_out)
     if not runs:
@@ -181,13 +220,50 @@ def _check_runs(runs: list[Run]) -> None:
     check_same_docs(runs)
 
 
+def check_baseline(runs: list[Run], fixed: dict, baseline: str) -> None:
+    """Raise ``ValueError`` unless the runs of ``baseline`` are those δ was fixed on: their seeds, settings and scores
+    are in ``fixed`` (the δ file). A branch of them, ``B0@<step>``, has its own schedule and scores, so it is held to
+    their seeds and other settings, and to the step of its name."""
+    branch = re.fullmatch(re.escape(fixed["baseline"]) + r"@(\d+)", baseline)
+    if baseline != fixed["baseline"] and not branch:
+        raise ValueError(f"baseline {baseline!r}: δ was fixed on {fixed['baseline']}, so the baseline is that or a "
+                         f"branch of it ({fixed['baseline']}@<step>)")
+    for r in (r for r in runs if r.arm == baseline and not r.replica):
+        name = _name(r.arm, r.seed, None)
+        if r.seed not in fixed["seeds"]:
+            raise ValueError(f"{name}: seed {r.seed} is not one δ was fixed on ({fixed['seeds']})")
+        for key in SAME_IN_ARM:
+            if not (branch and key == "schedule") and r.manifest[key] != fixed["baseline_settings"][key]:
+                raise ValueError(f"{name}: {key} is {r.manifest[key]!r}, that of the runs δ was fixed on is "
+                                 f"{fixed['baseline_settings'][key]!r}")
+        if branch:
+            if (step := r.manifest.get("branch_parent_step")) != int(branch[1]):
+                raise ValueError(f"{name}: branch_parent_step is {step}, not the {branch[1]} of the baseline's name")
+            continue
+        groups, expected = slice_groups(r.docs["slice"]), fixed["bpb_by_seed"]
+        if differ := sorted({group for group, _, _ in groups} ^ set(expected)):
+            raise ValueError(f"{name}: bpb_by_seed of the δ file is of other slices ({differ} on one side only)")
+        for group, members, agg in groups:
+            value, then = group_value(r.docs, members, agg), expected[group][str(r.seed)]
+            if not abs(value - then) <= BASELINE_TOL:  # a NaN is refused too
+                raise ValueError(f"{name}: bpb of {group} is {value!r}, bpb_by_seed of the δ file has {then!r}: not "
+                                 f"the run δ came from")
+
+
 def _code_notes(runs: list[Run]) -> list[str]:
-    """Runs whose code is not exactly what their commit says: warned about, not refused."""
+    """Runs whose code, or whose parent's, is not exactly what its commit says: warned about, not refused."""
     found: dict[str, list[str]] = {}
     for r in sorted(runs, key=lambda r: (r.arm, r.seed)):
         name = _name(r.arm, r.seed, r.replica)
-        for key in sorted({m["key"] for m in r.manifest["resume_mismatches"]}):
-            found.setdefault(f"resumed with another {key}", []).append(name)
+        # a branch starts with what its parent recorded and what differs between the two, up to the branch step
+        step = r.manifest.get("branch_parent_step")
+        for how, key in sorted({("branched from a parent with" if step is not None and m["step"] <= step
+                                 else "resumed with", m["key"]) for m in r.manifest["resume_mismatches"]}):
+            found.setdefault(f"{how} another {key}", []).append(name)
+        parent = r.manifest.get("branch_parent_git")  # B0's checkpoints, and runs before it was recorded, have none
+        if parent and parent["dirty"]:
+            found.setdefault(f"branched from a parent trained with uncommitted changes (commit "
+                             f"{parent['commit'][:10]})", []).append(name)
         for when, git in (("trained", r.manifest["git"]), ("scored", r.eval_record["git"])):
             if git["dirty"]:
                 found.setdefault(f"uncommitted changes when {when}", []).append(name)
@@ -197,21 +273,50 @@ def _code_notes(runs: list[Run]) -> list[str]:
     return notes
 
 
+def _ordered(runs: list[Run]) -> list[Run]:
+    return sorted(runs, key=lambda r: (r.arm, r.seed, r.replica or ""))
+
+
+def _values(runs: list[Run], key: str) -> str:
+    """The one value of ``key`` in the manifests, or every value with the runs that have it."""
+    found: dict = {}
+    for r in _ordered(runs):
+        found.setdefault(r.manifest[key], []).append(_name(r.arm, r.seed, r.replica))
+    if len(found) == 1:
+        return str(next(iter(found)))
+    return ", ".join(f"{value} ({', '.join(names)})" for value, names in found.items())
+
+
+def _arm_clause(arm: str, runs: list[Run], mix_names: dict[str, str]) -> str:
+    """The seeds and schedule of ``arm``, whose ``runs`` share them; a branch also says what it was branched from."""
+    m = runs[0].manifest
+    seeds = ", ".join(f"{r.seed} [{r.replica}]" if r.replica else str(r.seed) for r in runs)
+    decay = f"decay from step {m['schedule']['decay_start']}"
+    if (step := m.get("branch_parent_step")) is None:
+        return f"{arm} seeds {seeds}: {m['steps']} steps, WSD warmup {m['schedule']['warmup_steps']}, {decay}"
+    mixes = sorted({r.manifest.get("branch_parent_mix_sha256") or "" for r in runs})
+    parents = " or ".join(f"a {mix_names[x]} checkpoint" if x in mix_names
+                          else f"a checkpoint of the mix with sha256 {x[:10]}" if x
+                          else "a checkpoint of an unrecorded mix" for x in mixes)
+    shas = ", ".join(dict.fromkeys(r.manifest["branch"][:10] for r in runs))  # each seed has its own parent
+    return (f"{arm} seeds {seeds}: branched at step {step} from {parents} (parent sha256 {shas}), "
+            f"{m['steps'] - step} new steps to step {m['steps']}, no warmup, {decay}")
+
+
 def setup_line(runs: list[Run], bootstrap: tuple[int, int] | None = None) -> str:
     """What the numbers were measured on; ``bootstrap`` is ``(resamples, seed)`` if they have intervals."""
     m, e = runs[0].manifest, runs[0].eval_record
-    ordered = sorted(runs, key=lambda r: (r.seed, r.replica or ""))
-    seeds = "; ".join(
-        f"{arm} seeds " + ", ".join(f"{r.seed} [{r.replica}]" if r.replica else str(r.seed) for r in ordered
-                                    if r.arm == arm) for arm in sorted({r.arm for r in runs}))
+    mix_names = {r.manifest["weights_sha256"]: r.manifest["mix_name"] for r in runs}
+    ordered = _ordered(runs)
+    arms = "; ".join(_arm_clause(arm, [r for r in ordered if r.arm == arm], mix_names)
+                     for arm in sorted({r.arm for r in runs}))
     model = ", ".join(f"{k} {v}" for k, v in m["model"].items())
     docs = runs[0].docs
     commits = sorted({r.manifest["git"]["commit"][:10] for r in runs})
     line = (f"measured: proxy LM ({model}; {m['params']['total']:,} parameters); {m['total_tokens']:,} tokens "
-            f"({m['steps']:,} steps of {m['step_tokens']:,}); {seeds}; WSD warmup {m['schedule']['warmup_steps']} steps, "
-            f"decay from step {m['schedule']['decay_start']}; {m['device_name']} ({m['platform']}), "
-            f"{m['precision']}, torch {m['torch']}; scored on {e['device_name']} in {e['precision']}: {len(docs):,} "
-            f"documents, {int(docs['tokens'].sum()):,} tokens, windows of {e['window']}, stride {e['stride']}; eval shard set "
+            f"({m['steps']:,} steps of {m['step_tokens']:,}); {arms}; {m['device_name']} ({m['platform']}), "
+            f"{m['precision']}, ns_dtype {_values(runs, 'ns_dtype')}, torch {_values(runs, 'torch')}; scored on "
+            f"{e['device_name']} in {e['precision']}: {len(docs):,} documents, {int(docs['tokens'].sum()):,} tokens, windows of {e['window']}, stride {e['stride']}; eval shard set "
             f"sha256 {e['eval_shard_set_sha256']}; tokenizer sha256 "
             f"{m['tokenizer_sha256']}; code {', '.join(commits)}; {datetime.now(UTC).date().isoformat()}")
     if bootstrap:
@@ -469,12 +574,17 @@ def _write_comparison(a, out: Path) -> None:
         raise SystemExit(f"--out {out}: give a .csv whose .json is not the δ file")
     fixed = json.loads(delta_path.read_text(encoding="utf-8"))
     runs = load_runs(a.runs_dir)
+    assumed = {key: value for key, value in BEFORE_NS_DTYPE.items() if key not in fixed["comparable"]}
     for r in runs:
-        _check_setup(fixed["comparable"], r, "the runs δ was fixed on")
+        _check_setup(assumed | fixed["comparable"], r, "the runs δ was fixed on")
+    check_baseline(runs, fixed, a.baseline)
     table = compare(runs, baseline=a.baseline, delta=fixed["delta"], n_boot=a.n_boot, seed=a.seed)
     record = {"tag": "measured", "setup": setup_line(runs, (a.n_boot, a.seed)), "baseline": a.baseline, "n_boot": a.n_boot,
               "bootstrap_seed": a.seed, "delta_from": fixed["baseline"], "delta_sha256": hashlib.sha256(delta_path.read_bytes()).hexdigest(),
               "flags": FLAGS}
+    for key, value in assumed.items():
+        record["setup"] += (f"; the δ file predates {key}: its runs' manifests record {value}, which every run here "
+                            f"is held to")
     out.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(out, index=False)
     sidecar.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")

@@ -220,9 +220,13 @@ E4_ALPHA_03 = Path("data/E4/alpha0.3")
 E4_TOKENIZER = Path("data/E4/tok/alpha0.3/tokenizer_262144.json")
 
 
+_E4_NEEDS = [E4_TOKENIZER, E4_ALPHA_03 / MANIFEST, Path("data/E4/pool"), Path("data/E3"), Path("data/flores200")]
+
+
 @pytest.mark.slow
-@pytest.mark.skipif(not (E4_TOKENIZER.exists() and Path("data/E3").exists() and Path("data/flores200").exists()),
-                    reason="needs data/E4, data/E3 and data/flores200")
+@pytest.mark.skipif(not all(path.exists() for path in _E4_NEEDS),
+                    reason=f"missing {', '.join(str(p) for p in _E4_NEEDS if not p.exists())} "
+                           f"(experiments/E4/run.sh rebuilds data/E4)")
 def test_measure_tokenizer_matches_committed_row():
     """The body of ``sweep`` for one tokenizer: the committed row, to the CSV's six decimals."""
     sweep_rows = pd.read_csv("experiments/E4/results/sweep.csv", dtype=str)

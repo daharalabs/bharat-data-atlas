@@ -508,6 +508,7 @@ def test_branch_continues_pack_cursors(env, tmp_path, parent, monkeypatch):
 
     assert manifest["branch"] == hashlib.sha256(parent.read_bytes()).hexdigest()
     assert manifest["branch_parent_step"] == 20
+    assert manifest["branch_parent_mix_sha256"] == ckpt["mix_sha256"]
     assert manifest["branch_pending_tokens_dropped"] == ckpt["sampler_state"]["pending_tokens"] > 0
     assert (manifest["arm"], manifest["mix_name"], manifest["steps"]) == ("B@20", "B", 40)
     rows = jsonl(tmp_path / "b" / "metrics.jsonl")
@@ -629,6 +630,21 @@ def test_resume_from_a_checkpoint_without_git_is_bit_for_bit(env, tmp_path):
     _altered(path, path, git=None)
     m = train.main(argv(env, tmp_path / "split", steps=8, extra=["--resume"]))
     assert m["resume_mismatches"] == [] and m["branch_parent_git"] is None
+    assert losses(tmp_path / "split") == losses(tmp_path / "straight")
+    assert_same_weights(tmp_path / "split", tmp_path / "straight")
+
+
+def test_a_dirty_flag_stays_on_a_resumed_run(env, tmp_path, monkeypatch):
+    now = {"commit": "c" * 40, "dirty": True}
+    monkeypatch.setattr(train, "git_info", lambda: dict(now))
+    assert train.main(argv(env, tmp_path / "split", steps=8, extra=["--stop-after", "3"])) is None
+    now["dirty"] = False  # the tree is clean again when the run is resumed, twice
+    assert train.main(argv(env, tmp_path / "split", steps=8, extra=["--resume", "--stop-after", "6"])) is None
+    assert torch.load(tmp_path / "split" / "ckpt_6.pt", weights_only=True)["git"]["dirty"] is True
+    m = train.main(argv(env, tmp_path / "split", steps=8, extra=["--resume"]))
+    assert m["git"] == {"commit": "c" * 40, "dirty": True}
+    clean = train.main(argv(env, tmp_path / "straight", steps=8))  # the flag changes nothing that is trained
+    assert clean["git"]["dirty"] is False
     assert losses(tmp_path / "split") == losses(tmp_path / "straight")
     assert_same_weights(tmp_path / "split", tmp_path / "straight")
 

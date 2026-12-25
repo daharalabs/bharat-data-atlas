@@ -16,7 +16,8 @@ has bf16 of its own and in fp32 elsewhere (``bda.proxy.muon``). WSD: 5% linear w
 in a 100M-token run, the branch points: 70M tokens and the step where the decay starts (85%). A checkpoint holds the sampler's state after the last batch that
 was TRAINED ON (the prefetcher's sampler runs ahead of it). ``--resume`` takes the newest checkpoint in ``--out``,
 replays the sampler to it and ends with the weights the uninterrupted run would have had. Another torch or other code
-than the checkpoint's is warned about and recorded in the manifest (``resume_mismatches``).
+than the checkpoint's is warned about and recorded in the manifest (``resume_mismatches``). A run that was resumed
+from a checkpoint of uncommitted code stays ``dirty`` in its later checkpoints and in the manifest.
 
 **Branch.** ``--branch-from <ckpt> --decay-start <step>`` takes the model, optimizers and scaler of a parent run and
 trains ``--tokens`` more on ``--mix``: no warmup, decay from ``--decay-start``. Each pack goes on from the parent's
@@ -431,6 +432,8 @@ def main(argv=None) -> dict | None:
         raise SystemExit(f"{source}: not a {CKPT_FORMAT} checkpoint")
 
     code, git = _code_hashes(), git_info()  # as loaded: a long run may outlive an edit of the files
+    if a.resume and (ckpt.get("git") or {}).get("dirty"):
+        git = {**git, "dirty": True}  # an earlier segment of this run was not what its commit says
     tokenizer_sha256, vocab, eos = _load_tokenizer(a.tokenizer)
     mix = load_mix(a.mix)
     shards = _shards(a.shards, "train", tokenizer_sha256)
@@ -453,7 +456,8 @@ def main(argv=None) -> dict | None:
     elif ckpt is not None:
         branch = {"parent_sha256": _sha256(source), "parent_step": ckpt["step"],
                   "pending_tokens_dropped": ckpt["sampler_state"]["pending_tokens"],
-                  "parent_git": ckpt.get("git"), "parent_torch": ckpt["torch"]}  # B0's checkpoints have no git
+                  "parent_git": ckpt.get("git"), "parent_torch": ckpt["torch"],  # B0's checkpoints have no git
+                  "parent_mix_sha256": ckpt["mix_sha256"]}
         step0 = ckpt["step"]
     else:
         branch = None
@@ -601,8 +605,11 @@ def main(argv=None) -> dict | None:
     rows = [json.loads(line) for line in logs[0].read_text(encoding="utf-8").splitlines()]
     steady = [r["wall_step_s"] for r in rows if r["step"] > run_start + 20]  # the first 20 steps warm up
     paths = ("mix", "shards", "eval_shards", "out", "tokenizer", "branch_from")
+    git_at_end = git_info()
+    if git["dirty"]:  # as loaded, or in an earlier segment
+        git_at_end["dirty"] = True
     manifest = {
-        "arm": arm, "mix_name": mix.name, "seed": a.seed, "replica": a.replica, "git": git_info(),
+        "arm": arm, "mix_name": mix.name, "seed": a.seed, "replica": a.replica, "git": git_at_end,
         "args": {k: _shown(v) if k in paths else v for k, v in vars(a).items()},
         "steps": total, "step_tokens": step_tokens, "total_tokens": total * step_tokens, "schedule": schedule,
         "weights_file": _shown(mix.path), "weights_sha256": mix.sha256, "lane_weights": mix.lanes,
@@ -624,6 +631,7 @@ def main(argv=None) -> dict | None:
         "branch": branch and branch["parent_sha256"], "branch_parent_step": branch and branch["parent_step"],
         "branch_pending_tokens_dropped": branch and branch["pending_tokens_dropped"],
         "branch_parent_git": branch and branch.get("parent_git"),  # a branch resumed from older code has none
+        "branch_parent_mix_sha256": branch and branch.get("parent_mix_sha256"),
         "pack_epochs": batch.pack_epochs, "first_step_loss": rows[0]["loss"], "final": rows[-1],
         "tokens_per_s_mean": step_tokens * len(steady) / sum(steady) if steady else None,
         "disk": disk, "model_sha256": _sha256(out / "model.pt"), "wall_s": time.time() - t_run,
