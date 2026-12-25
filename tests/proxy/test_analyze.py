@@ -616,9 +616,9 @@ def _at(arm, seed, step=5188, decay_start=5188, **manifest):
 
 
 def test_branched_arm_that_matches_the_control_is_compared():
-    runs = [_at("B0@5188", 1), _at("X@5188", 1, shift=-0.02), plain("B0", 1)]  # the plain run is not a branch
+    runs = [_at("B0@5188", 1), _at("X@5188", 1, shift=-0.02)]
     table = analyze.compare(runs, baseline="B0@5188", delta=DELTA, n_boot=10)
-    assert set(table["arm"]) == {"B0", "X@5188"}
+    assert set(table["arm"]) == {"X@5188"}
 
 
 @pytest.mark.parametrize(("control", "arm", "says"), [
@@ -635,6 +635,12 @@ def test_branches_not_alike_are_not_compared(control, arm, says):
 def test_a_branched_arm_is_not_compared_with_an_unbranched_baseline():
     with pytest.raises(ValueError, match="X@5188/1: branch_parent_step is 5188, that of the baseline B0/1 is None"):
         analyze.compare([plain("B0", 1), _at("X@5188", 1)], delta=DELTA, n_boot=10)
+
+
+def test_an_unbranched_arm_is_not_compared_with_a_branched_baseline():
+    runs = [_at("B0@5188", 1), _at("X@5188", 1), plain("X", 1)]
+    with pytest.raises(ValueError, match="X/1: branch_parent_step is None, that of the baseline B0@5188/1 is 5188"):
+        analyze.compare(runs, baseline="B0@5188", delta=DELTA, n_boot=10)
 
 
 def test_fix_delta_needs_seeds_branched_alike():

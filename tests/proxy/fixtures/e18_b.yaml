@@ -1,0 +1,5 @@
+# E18 arm (b): the anneal mix of the last 15M, math/code/web 45/20/35 (spec, E18). Sizing only, no run.
+name: E18-b
+lanes: {english: 0.35, code: 0.20, math_stem: 0.45, indic: 0.0}
+packs:
+  math_stem: {finemath: 0.5, pes2o: 0.5}

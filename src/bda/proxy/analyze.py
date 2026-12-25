@@ -27,7 +27,8 @@ and its parent, or was not committed is warned about and named in the setup line
 With ``--delta`` the baseline is the runs δ was fixed on, the very scores, or a branch of them such as ``B0@5188``,
 which is held to their settings and to a parent of their mix, but not to their schedule or scores
 (``check_baseline``). A branched run is compared only with a baseline branched at the same step, to the same last step
-and decaying from the same one (``check_branches``), so never with an unbranched baseline.
+and decaying from the same one (``check_branches``), so never with an unbranched baseline, nor an unbranched run with
+a branched one.
 
 For every slice, ``indic_mean`` and ``pooled``:
 
@@ -263,12 +264,15 @@ def _branch_point(run: Run) -> dict:
 
 
 def check_branches(runs: list[Run], base: list[Run]) -> None:
-    """Raise ``ValueError`` unless every branched run of ``runs`` was branched and scheduled as each run of the
-    baseline, ``base``: a control branched or decayed otherwise is no control."""
+    """Raise ``ValueError`` unless every run of ``runs`` is branched if and only if the baseline, ``base``, is, and a
+    branched one as each run of it, in step and schedule: a control branched or decayed otherwise is no control."""
     for control in base:
         expected = _branch_point(control)
-        for r in (r for r in runs if r.manifest.get("branch_parent_step") is not None):
-            for key, value in _branch_point(r).items():
+        for r in runs:
+            found = _branch_point(r)
+            if found["branch_parent_step"] is None and expected["branch_parent_step"] is None:
+                continue  # unbranched arms may differ in schedule
+            for key, value in found.items():
                 if value != expected[key]:
                     raise ValueError(f"{_name(r.arm, r.seed, r.replica)}: {key} is {value!r}, that of the baseline "
                                      f"{_name(control.arm, control.seed, control.replica)} is {expected[key]!r}; "
