@@ -5,11 +5,14 @@
 A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``; a summary is a run's
 ``run_manifest.json``.
 
-* **All runs of a study** share the platform, the device name, the precision, the torch minor version, the tokenizer,
-  the eval shard set, the tokens a step (``STEP_TOKENS``), the model and the training tokens.
+* **All runs of a study** share the platform, the device name, the precision, the dtype of Muon's Newton-Schulz
+  iteration (``ns_dtype``), the torch minor version, the tokenizer, the eval shard set, the tokens a step
+  (``STEP_TOKENS``), the model and the training tokens.
 * **The runs of one arm** (its seeds) also share the train shard set, the mix file, the schedule, the optimizer
   settings and the gradient clip. Arms may differ in these.
 * **A train shard name** that two runs both read has the same hash in both.
+* **The branched runs** of a study, of every arm, share the step they branched at, the last step and the step where the
+  decay starts.
 * **A replica** (a summary with ``replica``: one seed trained once more) is not a seed of its arm: it is held to the
   study-wide rules, and to what the runs of one arm share only against its twin, the run of the same arm and seed.
 
@@ -20,8 +23,8 @@ import argparse
 import json
 from pathlib import Path
 
-STUDY_KEYS = ("platform", "device_name", "precision", "torch", "tokenizer_sha256", "eval_shard_set_sha256",
-              "step_tokens", "model", "total_tokens")
+STUDY_KEYS = ("platform", "device_name", "precision", "ns_dtype", "torch", "tokenizer_sha256",
+              "eval_shard_set_sha256", "step_tokens", "model", "total_tokens")
 ARM_KEYS = ("train_shard_set_sha256", "weights_sha256", "schedule", "optim_config", "grad_clip")
 SHARDS = "train_shard_manifests_sha256"  # shard name -> hash
 NAMES = {"torch": "torch minor version", "step_tokens": "step_tokens (STEP_TOKENS)"}
@@ -65,6 +68,27 @@ def _shards_that_differ(manifests: list[dict]) -> list[str]:
             for name, hashes in sorted(seen.items()) if len(hashes) > 1]
 
 
+def branch_schedule_errors(manifests: list[dict]) -> list[str]:
+    """The branched runs of a study that are not on the schedule of the others (a control run with another
+    ``--decay-start`` is no control): each error names the runs off the most common value. Replicas are not counted."""
+    runs = [m for m in manifests if m.get("branch") and not m.get("replica")]
+    errors = []
+    for key in ("branch_parent_step", "total_steps", "decay_start"):
+        found: dict = {}
+        for manifest in runs:
+            source = manifest if key == "branch_parent_step" else manifest.get("schedule") or {}
+            found.setdefault(source.get(key), []).append(_run(manifest))
+        errors += [f"{run}: its summary has no {key}" for run in found.pop(None, [])]
+        if len(found) < 2:
+            continue
+        most = max(map(len, found.values()))
+        common = [value for value, names in found.items() if len(names) == most]
+        differ = "; ".join(f"{value} ({', '.join(names)})" for value, names in found.items() if common != [value])
+        rest = f"the other branched runs have {common[0]}" if len(common) == 1 else "no value is the most common"
+        errors.append(f"branched runs differ in {key}: {differ}; {rest}")
+    return errors
+
+
 def check_study(manifests: list[dict]) -> list[str]:
     """The errors of one study's run summaries; an empty list if the runs can be compared."""
     errors = [f"{_run(manifest)}: its summary has no {NAMES.get(key, key)}"
@@ -81,7 +105,7 @@ def check_study(manifests: list[dict]) -> list[str]:
     for manifest in manifests:
         if manifest.get("replica") and (twin := twins.get((manifest.get("arm"), manifest.get("seed")))):
             errors += _mixed([twin, manifest], ARM_KEYS, f"replica of {_run(twin)}")
-    return errors + _shards_that_differ(manifests)
+    return errors + _shards_that_differ(manifests) + branch_schedule_errors(manifests)
 
 
 def main(argv: list[str] | None = None) -> int:

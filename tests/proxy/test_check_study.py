@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -7,7 +8,7 @@ from bda.proxy import check_study
 
 def manifest(arm="B0", seed=1234, **changes):
     return {"arm": arm, "seed": seed, "platform": "kaggle-t4", "device_name": "Tesla T4", "precision": "fp16",
-            "torch": "2.16.0+cu126", "tokenizer_sha256": "a" * 64, "eval_shard_set_sha256": "c" * 64,
+            "torch": "2.16.0+cu126", "ns_dtype": "fp32", "tokenizer_sha256": "a" * 64, "eval_shard_set_sha256": "c" * 64,
             "step_tokens": 16384, "total_tokens": 99_991_552, "model": {"vocab_size": 65536, "n_layer": 8},
             "train_shard_set_sha256": "b" * 64, "weights_sha256": "e" * 64,
             "schedule": {"total_steps": 6103, "decay_start": 5188}, "optim_config": {"muon_lr": 0.006},
@@ -128,3 +129,63 @@ def test_cli_passes_with_no_summaries_and_says_so(tmp_path, capsys):
     (tmp_path / "data" / "runs").mkdir(parents=True)
     assert check_study.main([str(tmp_path)]) == 0
     assert "0 run summaries" in capsys.readouterr().out
+
+
+def test_check_study_flags_torch_minor_mix():
+    [error] = check_study.check_study([manifest(torch="2.11.0+cu130"), manifest(seed=1235, torch="2.12.1")])
+    assert "torch minor version" in error and "2.11" in error and "2.12" in error
+
+
+def test_check_study_flags_ns_dtype_mix():
+    [error] = check_study.check_study([manifest(), manifest(arm="A1", ns_dtype="fp16")])
+    assert error.startswith("study mixes ns_dtype") and "fp32" in error and "A1 seed 1234" in error
+
+
+def branched(arm, seed=1234, *, parent_step=4272, total=6103, decay_start=5188, **changes):
+    return manifest(arm=arm, seed=seed, branch="4" * 64, branch_parent_step=parent_step,
+                    schedule={"total_steps": total, "decay_start": decay_start}, **changes)
+
+
+def test_branch_schedule_errors_names_wrong_control():
+    arms = [branched(f"A{i}@4272") for i in (1, 2, 3)]
+    wrong = branched("B0@4272", decay_start=4272)
+    [error] = check_study.branch_schedule_errors([*arms, wrong])
+    assert "decay_start" in error and "B0@4272 seed 1234" in error and "4272" in error and "5188" in error
+    assert not any(f"A{i}@4272" in error for i in (1, 2, 3))
+    assert check_study.check_study([*arms, wrong]) == [error]
+    assert check_study.branch_schedule_errors([*arms, branched("B0@4272")]) == []
+
+
+@pytest.mark.parametrize(("change", "name"), [({"parent_step": 5188}, "branch_parent_step"),
+                                              ({"total": 6000}, "total_steps")])
+def test_branch_schedule_errors_checks_the_branch_step_and_the_last_step(change, name):
+    [error] = check_study.branch_schedule_errors([branched("A1"), branched("A2"), branched("B0", **change)])
+    assert name in error and "B0 seed 1234" in error and "A1" not in error
+
+
+def test_branch_schedule_errors_names_every_arm_when_no_value_is_the_most_common():
+    [error] = check_study.branch_schedule_errors([branched("A1"), branched("B0", decay_start=4272)])
+    assert "A1 seed 1234" in error and "B0 seed 1234" in error
+
+
+def test_branch_schedule_errors_ignores_plain_runs_and_replicas():
+    plain = manifest(schedule={"total_steps": 6103, "decay_start": 4272}, branch=None, branch_parent_step=None)
+    replica = branched("A1", decay_start=4272, replica="rep")
+    assert check_study.branch_schedule_errors([branched("A1"), branched("A2"), plain, replica]) == []
+
+
+def test_branch_schedule_errors_refuses_a_branch_that_does_not_say_its_step():
+    [error] = check_study.branch_schedule_errors([branched("A1"), branched("A2", parent_step=None)])
+    assert error == "A2 seed 1234: its summary has no branch_parent_step"
+
+
+def test_check_study_flags_rebuilt_arm_pool():
+    runs = [manifest(arm="e6.x", seed=s, train_shard_manifests_sha256={"e6.x.hi": sha * 64})
+            for s, sha in ((1234, "1"), (1235, "2"))]
+    [error] = check_study.check_study(runs)
+    assert "shard 'e6.x.hi'" in error and "e6.x seed 1234" in error and "e6.x seed 1235" in error
+
+
+def test_committed_studies_pass(capsys):
+    assert check_study.main([str(Path(__file__).resolve().parents[2] / "experiments")]) == 0
+    assert " 0 run summaries" not in capsys.readouterr().out
