@@ -1,5 +1,7 @@
 """Gopher and C4 heuristics. All fixture text is written here, never taken from FLORES or a benchmark."""
 
+import unicodedata
+
 import pytest
 
 pytest.importorskip("spacy")  # C4 counts sentences with datatrove's spaCy sentencizer (the ``filters`` extra)
@@ -8,6 +10,7 @@ from bda.filters.heuristics import (
     ENGLISH,
     THRESHOLDS,
     Verdict,
+    _stop_token,
     c4_quality,
     derive_stop_words,
     gopher_quality,
@@ -144,6 +147,21 @@ def test_script_aware_stop_words_ignore_attached_punctuation():
     english = " ".join(["the, (and) river"] * 20)
     assert "stop_words" in gopher_quality(english, ENGLISH).failed
     assert "stop_words" not in gopher_quality(english, script_aware("en", ["the", "and"])).failed
+
+
+def test_stop_token_edge_joiners():
+    assert _stop_token("है\u200d।") == "है"
+    assert _stop_token("है\u200c।") == "है"
+    assert _stop_token("है\u200b।") == "है"
+    assert _stop_token("है।\u200d") == "है"
+    assert _stop_token("\u200c\"शब्द") == "शब्द"
+    assert _stop_token("\"\u200dशब्द") == "शब्द"
+    # a joiner after a virama belongs to the letter: an old-style chillu stays, and so does one inside a word
+    assert _stop_token("അവന്\u200d,") == unicodedata.normalize("NFC", "അവന്\u200d")
+    assert _stop_token("ক্\u200dষ") == unicodedata.normalize("NFC", "ক্\u200dষ")
+    # no punctuation on that side, so nothing is removed
+    assert _stop_token("है\u200d") == "है\u200d"
+    assert _stop_token("\u200d।") == ""
 
 
 @pytest.mark.parametrize(
