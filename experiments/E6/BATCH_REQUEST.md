@@ -45,7 +45,7 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 ## Before E6-1
 
 - [ ] The pools are built (`experiments/E6/run_pools.sh`); `arms/*.yaml` and `results/pools.json` are committed.
-- [ ] The frozen E6 text (arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7.
+- [ ] The frozen E6 text ([frozen.md](frozen.md): arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7.
 - [ ] The kernel is pinned (below).
 - [ ] The dry runs below pass; their output is recorded here.
 
@@ -147,5 +147,7 @@ kaggle kernels output <your username>/bda-e6-session -p data/kaggle/out-e6-E6-1-
 **Then check:** `session_report.json` has no `failed`, `refused`, `stopped` or `deferred` job; `environment.json` says torch `2.11.0+cu130`; copy the run manifests into `experiments/E6/runs/` (username replaced by `KAGGLE_USERNAME`; B0's three from `experiments/M4/runs/` once, as the study's baseline) and run `check_study`; gather the run folders under `data/runs/E6/<arm>/s<seed>`, with B0's three under `data/runs/E6/B0/`. Fill the actual hours in `BUDGET.md` from the quota page.
 
 **B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`. B0 is scored once: a re-pushed pilot takes the points an attached output already has.
+
+**The results**, after E6-3 and again after E6-4: `bash experiments/E6/run.sh` (the comparison, the labels, `top5.json`, the words delivered, the curves and the figure).
 
 **Any re-push of a session** (a job `stopped` or `deferred`, or the session died) **must attach that session's output.** Save it as a private dataset (its own yes, like every dataset) and add it to `dataset_sources`, or attach it in `kernel_sources`, in that session's `kernel-metadata.json`; then push the same folder again. **Without the output the kernel starts from nothing and both runs train again** (about 2.3 h for the pilot's two). With it, a finished run is not run again, one with checkpoints is resumed, and one that has its scores but not its curve points is only scored. A re-run uses hours beyond the estimate: it needs its own yes once the batch's ceiling would be passed.
