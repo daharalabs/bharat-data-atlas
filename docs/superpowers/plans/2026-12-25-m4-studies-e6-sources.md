@@ -15,7 +15,7 @@
 
 ## Owner decisions (25 Dec 2026)
 
-- **Budget:** about 30 free Kaggle GPU-hours a week `estimate`, with Kaggle work running to about 9 Feb 2026-27 (6 weeks, 162 usable session-hours at a 0.9 factor).
+- **Budget:** about 30 free Kaggle GPU-hours a week `estimate`, with Kaggle work running to about 9 Feb 2027 (6 weeks, 162 usable session-hours at a 0.9 factor).
 - **Cuts:** approved: (1) all of Tier 3; (2) A5's 31B leg. Cuts (3)–(5) are held and re-checked after every batch.
 - **Speed lever:** declined. **Task 6 is not executed**; T4 runs keep fp32 Newton–Schulz, as B0 did.
 - **E6 arm set:** as planned. Project Madurai and NPTEL are dropped unless cleared. HPLT, Nemotron, Wikipedia and Wikisource text goes only into private Kaggle datasets. Supreme Court text comes from the CC-BY-4.0 mirror.

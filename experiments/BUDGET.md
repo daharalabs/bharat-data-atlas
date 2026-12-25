@@ -9,3 +9,15 @@ Kaggle GPU session-hours by week, and Modal spend. A batch is logged here with i
 | 1 (23–29 Dec 2026) | 2 | B0, 3 seeds, 2 sessions + same-seed repeat of 1236 on session B's second GPU (no extra hours) | T4 × 2 | ≈ 4.5 `estimate` (12,985 tok/s `measured`) | 6.0 | 4.60 `measured` (A 2.36 + B 2.24, Kaggle quota) | yes, 24 Dec 2026 (owner, in writing) | $0 |
 
 The requests are in [B0/BATCH_REQUEST.md](B0/BATCH_REQUEST.md).
+
+## Plan to 9 Feb
+
+The E6 batches of the M4 plan; none is approved by being listed here, and each is logged as a batch in the table above only after the owner's yes. Session-hours are `estimate`s from 12,985 tok/s `measured` (E0, Tesla T4, fp16); weeks follow the spec's calendar. The budget for all studies to 9 Feb, and what was cut to fit it, is in [the cut decision](../docs/decisions/2026-12-25-kaggle-cut-order.md).
+
+| Week | Batch | What | Session-hours, expected | Session-hours, ceiling to approve |
+|---|---|---|---:|---:|
+| 1 (23–29 Dec 2026) | E6-0 | upload the private dataset `bda-e6-shards` | 0 | 0 |
+| 1 (23–29 Dec 2026) | E6-1 | pilot: one arm, 2 seeds, and B0's curve points | 2.5 | 3.0 |
+| 2 (30 Dec–5 Jan) | E6-2 | the other six Indic-web arms, 2 seeds each | 14.3 | 18.0 |
+| 3 (6–12 Jan) | E6-3 | the other seven arms, 2 seeds each | 16.7 | 21.0 |
+| 3–4 (6–19 Jan) | E6-4 | third seed of the top 5 arms, only while cut 4 is held | 7.1 | 9.0 |
