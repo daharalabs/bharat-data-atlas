@@ -16,7 +16,9 @@ A ``data_files`` path may hold ``{lang}``, filled with the language (or its ``la
 sampled one language at a time. A block with ``fetch: hplt`` or ``pmindia`` is read by ``bda.fetch.extra``.
 
 ``lang_values`` maps our language code to the value the dataset's ``lang_field`` uses (``hi`` to ``Hindi``), and
-``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it.
+``shuffle_buffer`` lowers the number of rows held for shuffling when rows are long; the manifest records it. A sample
+block's ``shuffle_buffer`` is the source's own: the default for it, and a smaller one is refused (a file sorted by year
+must be shuffled whole).
 
 ``datasets`` finds the files and shuffles the stream, but parquet rows are read here, with
 ``ParquetFile.iter_batches(use_threads=False, pre_buffer=False)``. The ``datasets`` parquet reader reads on pyarrow's
@@ -154,9 +156,16 @@ def document(source_id: str, text: str, lang: str | None) -> dict:
 
 
 def documents(
-    rows: Iterable[dict], source_id: str, text_field: str, lang: str | None, max_chars: int, max_docs: int | None = None
+    rows: Iterable[dict],
+    source_id: str,
+    text_field: str,
+    lang: str | None,
+    max_chars: int,
+    max_docs: int | None = None,
+    lang_of: Callable[[dict], str | None] | None = None,
 ) -> Iterator[dict]:
-    """Yield NFC documents, skipping empty ones, until the next one would pass ``max_chars`` or ``max_docs`` is met."""
+    """Yield NFC documents, skipping empty ones, until the next one would pass ``max_chars`` or ``max_docs`` is met.
+    ``lang_of`` reads each row's language; without it they are all ``lang``."""
     chars = count = 0
     for row in rows:
         raw = row[text_field]
@@ -166,7 +175,7 @@ def documents(
         chars += len(text)
         if chars > max_chars:
             return
-        yield document(source_id, text, lang)
+        yield document(source_id, text, lang if lang_of is None else lang_of(row))
         count += 1
         if count == max_docs:
             return
@@ -252,9 +261,12 @@ def sample_source(
     pinned = src.sample.get("revision")
     if pinned is not None and not COMMIT.fullmatch(pinned):
         raise ValueError(f"{src.id}: revision must be a 40-hex commit sha, not {pinned!r}")
+    block_buffer = src.sample.get("shuffle_buffer")
+    if block_buffer is not None and shuffle_buffer is not None and shuffle_buffer < block_buffer:
+        raise ValueError(f"{src.id}: needs a shuffle_buffer of at least {block_buffer}, not {shuffle_buffer}")
     config, split, lang_field = _select(src, lang)
     filled = _for_lang(src, lang)
-    buffer_size = SHUFFLE_BUFFER if shuffle_buffer is None else shuffle_buffer
+    buffer_size = shuffle_buffer if shuffle_buffer is not None else block_buffer or SHUFFLE_BUFFER
     stem = src.id if lang is None else f"{src.id}.{lang}"
     opened: dict = {}
 

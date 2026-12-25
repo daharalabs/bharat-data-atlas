@@ -495,3 +495,13 @@ def test_sources_with_their_own_fetcher_are_not_sampled(tmp_path, fetch):
     src = make({"fetch": fetch, "data_files": "https://example.org/{lang}", "lang_codes": {"hi": "hi"}}, hf_id=None)
     with pytest.raises(ValueError, match="bda.fetch.extra"):
         sample_source(src, tmp_path, lang="hi")
+
+
+def test_the_sample_block_sets_the_shuffle_buffer(tmp_path, no_hub):
+    src = local(tmp_path)
+    src = replace(src, sample={**src.sample, "shuffle_buffer": 150})
+    assert manifest_of(sample_source(src, tmp_path / "default"))["shuffle_buffer"] == 150
+    assert manifest_of(sample_source(src, tmp_path / "more", shuffle_buffer=151))["shuffle_buffer"] == 151
+    with pytest.raises(ValueError, match=r"alpha.*shuffle_buffer of at least 150"):
+        sample_source(src, tmp_path / "less", shuffle_buffer=149)
+    assert not (tmp_path / "less").exists()

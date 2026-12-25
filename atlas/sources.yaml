@@ -995,8 +995,8 @@
     the overthelex/indian-court-decisions mirror (card CC-BY-4.0, from AWS Open Data).
   course_ref: null
   languages: [en]
-  # rows are sorted by year (1950 first): a sample needs a shuffle buffer of all 40,044
-  sample: {config: supreme_court, split: train, text_field: full_text, revision: 30e604222ae94c9881dd42626b2cd07294cf1e56}
+  # rows are sorted by year (1950 first): a sample shuffles all 40,044 rows
+  sample: {config: supreme_court, split: train, text_field: full_text, revision: 30e604222ae94c9881dd42626b2cd07294cf1e56, shuffle_buffer: 40044}
 - id: high-court-judgments
   name: High Court judgments (AWS open data)
   url: https://github.com/vanga/indian-high-court-judgments

@@ -311,3 +311,24 @@ def test_validate_allows_fetch_blocks(changes):
 )
 def test_validate_rejects_bad_fetch_blocks(changes, about):
     assert_one_error(make(**changes), about)
+
+
+@pytest.mark.parametrize(
+    ("changes", "ok"),
+    [
+        ({"sample": {**SAMPLE, "shuffle_buffer": 40_044}}, True),
+        ({"sample": {**SAMPLE, "shuffle_buffer": 0}}, False),
+        ({"sample": {**SAMPLE, "shuffle_buffer": True}}, False),
+        ({"sample": {**SUBSET, "shuffle_buffer": 10}}, False),
+    ],
+)
+def test_validate_shuffle_buffer(changes, ok):
+    if ok:
+        assert validate([make(**changes)]) == []
+    else:
+        assert_one_error(make(**changes), "shuffle_buffer")
+
+
+def test_the_year_sorted_court_split_is_shuffled_whole():
+    (court,) = [s for s in load_registry(REGISTRY) if s.id == "supreme-court-judgments"]
+    assert court.sample["shuffle_buffer"] == 40_044

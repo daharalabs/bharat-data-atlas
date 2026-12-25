@@ -132,6 +132,12 @@ def _same_settings(path: Path, src: Source, max_chars: int) -> bool:
     return record.get("max_chars") == max_chars and (pinned is None or record.get("revision") == pinned)
 
 
+def _same_buffer(manifest: Path, src: Source) -> bool:
+    """Whether a sample was shuffled with at least the buffer its sample block asks for."""
+    needed = src.sample.get("shuffle_buffer")
+    return needed is None or json.loads(manifest.read_text(encoding="utf-8")).get("shuffle_buffer", 0) >= needed
+
+
 def _is_current(done: Path, src: Source, max_chars: int, *, index_complete: bool) -> bool:
     """Whether a finished result can stand: same sample settings and definitions of the measures, and not audited
     against a benchmark index that lacked a set the index now has."""
@@ -150,10 +156,11 @@ def run_one(src: Source, lang: str | None, args: argparse.Namespace) -> int:
     stem = _stem(src.id, lang)
     samples = args.work / "samples"
     parquet, manifest = samples / f"{stem}.parquet", samples / f"{stem}.manifest.json"
-    buffer = SHUFFLE_BUFFERS.get(src.id)
+    buffer = src.sample.get("shuffle_buffer") or SHUFFLE_BUFFERS.get(src.id)
     started = time.monotonic()
     try:
-        if not (parquet.exists() and manifest.exists() and _same_settings(manifest, src, args.max_chars)):
+        if not (parquet.exists() and manifest.exists() and _same_settings(manifest, src, args.max_chars)
+                and _same_buffer(manifest, src)):
             sample_source(src, samples, lang=lang, max_chars=args.max_chars, shuffle_buffer=buffer)
         sampled = time.monotonic()
         audit = audit_sample(parquet, src, NgramIndex.load(args.index))

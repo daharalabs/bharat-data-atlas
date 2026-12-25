@@ -2,6 +2,14 @@
 # issue #7 before batch E6-1. status and licence are the atlas's (atlas/sources.yaml). split: alpha0.3 = E4's alpha 0.3
 # language shares over the arm's languages; natural = the source's own mix; single = one language; pairs = aligned
 # pairs, alpha 0.3 over the covered pairs. fetch: sample (bda.fetch.sample), else bda.fetch.extra.
+#
+# Short languages (ruling R-M4-5, frozen before any data is drawn): when a language in an arm cannot supply its
+# alpha-0.3 share at the 1.1 rule (a pool of at least 1.1 x what a run draws from it), its share is redistributed to
+# the arm's other languages in proportion to their shares. Three cases are known now; need = its share of the arm's
+# 10,999,071 tokens, supply in proxy tokens, both `estimate` (file sizes and characters per token, 2026-12-25):
+#   e6.pmindia          ur  about 0.67M of 1.11M (both sides of its pairs)
+#   e6.wikisource-indic gu  about 0.25M of 1.3M
+#   e6.wikisource-indic pa  about 0.7M of 1.1M
 
 - id: E6-sangraha-verified
   source: sangraha-verified
@@ -98,7 +106,8 @@
   licence: CC0-1.0
   included: true
   reason: >-
-    8 of 104 files, spread over the sorted list, in the source's own language mix.
+    8 of 104 files, spread over the sorted list, in the source's own language mix: each row's language is its
+    pack. Rows labelled en+hi count as hi (ruling R-M4-4): they hold Hindi, and the Indic lane is the point.
 - id: E6-lok-sabha-qa
   source: lok-sabha-qa
   lane: e6.lok-sabha-qa
@@ -123,7 +132,7 @@
   included: true
   reason: >-
     The CC-BY-4.0 mirror overthelex/indian-court-decisions, config supreme_court, split train. Its rows are sorted
-    by year, so sample with a shuffle buffer of the whole split (40,044 rows), not the default 10,000.
+    by year, so the registry's sample block shuffles the whole split (shuffle_buffer 40,044).
 - id: E6-pralekha
   source: pralekha
   lane: e6.pralekha

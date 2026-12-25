@@ -33,7 +33,8 @@ SPDX_IDS = frozenset(
 )
 SAMPLE_REQUIRED = frozenset({"config", "split", "text_field", "revision"})
 SAMPLE_OPTIONAL = frozenset(
-    {"lang_field", "data_files", "lang_configs", "lang_splits", "lang_values", "lang_codes", "fetch", "files"}
+    {"lang_field", "data_files", "lang_configs", "lang_splits", "lang_values", "lang_codes", "fetch", "files",
+     "shuffle_buffer"}
 )
 # How a sample block is read: "sample" (the default) by bda.fetch.sample, the others by bda.fetch.extra. "hplt" and
 # "pmindia" come from their own servers, not the Hub: their block holds a data_files URL and needs no hf_id.
@@ -63,7 +64,7 @@ class Source:
     course_ref: str | None
     languages: tuple[str, ...]
     # config, split, text_field, revision; optional lang_field, data_files, lang_configs, lang_splits, lang_values,
-    # lang_codes, fetch, files (see the module constants)
+    # lang_codes, fetch, files, shuffle_buffer (see the module constants)
     sample: dict | None
 
 
@@ -146,6 +147,11 @@ def _sample_errors(source: Source) -> list[str]:
         errors.append("sample files must be a positive integer")
     if fetch == "hf_files" and "data_files" not in sample:
         errors.append("sample fetch hf_files needs data_files")
+    if "shuffle_buffer" in sample:
+        if fetch != "sample":
+            errors.append("sample shuffle_buffer goes with fetch sample")
+        elif not (type(sample["shuffle_buffer"]) is int and sample["shuffle_buffer"] > 0):
+            errors.append("sample shuffle_buffer must be a positive integer")
     if not hub:
         return errors
     # config is null for a dataset without configs

@@ -1,8 +1,9 @@
 import hashlib
 import json
+import re
 import unicodedata
 from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
 
@@ -16,6 +17,7 @@ from huggingface_hub import HfApi
 from bda.atlas.registry import Source, load_registry
 from bda.fetch import extra
 from bda.fetch.sample import read_sample
+from bda.filters import e5
 from bda.proxy.pools import spread
 
 ROOT = Path(__file__).parents[2]
@@ -160,6 +162,36 @@ def test_hf_file_subset_needs_a_lang_field_to_filter(tmp_path):
                              max_chars=100)
 
 
+def mixed_source(tmp_path) -> Source:
+    """Two files whose language column is Sansad's: en, hi and en+hi."""
+    for i in range(2):
+        language = ["en", "hi", "en+hi", "en+hi"]
+        pq.write_table(pa.table({"text": [f"{i} {lang} {j}" for j, lang in enumerate(language)], "language": language}),
+                       tmp_path / f"mixed-{i}.parquet")
+    sample = {"config": "all", "split": "train", "text_field": "text", "lang_field": "language",
+              "data_files": str(tmp_path / "mixed-*.parquet"), "fetch": "hf_files", "files": 2, "revision": "a" * 40}
+    return Source(id="mixed", name="Mixed", url="https://example.org", hf_id="org/mixed", licence="CC0-1.0",
+                  gated="no", origin="ocr", stages=("PT",), status="green", reason="r", course_ref=None,
+                  languages=("hi", "en"), sample=sample)
+
+
+def test_hf_file_subset_natural_split_keeps_each_rows_language(tmp_path):
+    path = extra.hf_file_subset(mixed_source(tmp_path), tmp_path / "out", files=2, lang=None, max_chars=10**6)
+    table = read_sample(path)
+    assert table.num_rows == 8
+    for text, lang in zip(table["text"].to_pylist(), table["lang"].to_pylist(), strict=True):
+        assert lang == ("en" if text.split()[1] == "en" else "hi"), text  # R-M4-4: en+hi holds Hindi
+    assert manifest_of(path)["lang"] is None
+
+
+@pytest.mark.parametrize(("lang", "values"), [("hi", {"hi", "en+hi"}), ("en", {"en"})])
+def test_hf_file_subset_puts_mixed_rows_with_hindi(tmp_path, lang, values):
+    path = extra.hf_file_subset(mixed_source(tmp_path), tmp_path / "out", files=2, lang=lang, max_chars=10**6)
+    table = read_sample(path)
+    assert {text.split()[1] for text in table["text"].to_pylist()} == values
+    assert set(table["lang"].to_pylist()) == {lang}
+
+
 # ----------------------------------------------------------------------------------------------------------------- HPLT
 
 
@@ -206,6 +238,45 @@ def test_hplt_fewer_files_than_shards(tmp_path):
     path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6, map_url=str(map_file))
     assert len(manifest_of(path)["files"]) == 6
     assert read_sample(path).num_rows == 18
+
+
+def test_hplt_records_each_shard_and_the_shortfall(tmp_path):
+    map_file = hplt_fixture(tmp_path, count=2)
+    size = len("shard 00 doc 0")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=2, max_chars=10 * size, map_url=str(map_file))
+    manifest = manifest_of(path)
+    assert sorted((s["file"], s["rows"], s["chars"]) for s in manifest["shards"]) == [
+        ("00.jsonl.zst", 3, 3 * size), ("01.jsonl.zst", 3, 3 * size)]
+    assert manifest["short_by_chars"] == 4 * size
+
+
+@pytest.mark.parametrize("content", [b"", zstandard.ZstdCompressor().compress(b"")], ids=["no-bytes", "no-lines"])
+def test_hplt_refuses_an_empty_response(tmp_path, content):
+    shard = tmp_path / "00.jsonl.zst"
+    shard.write_bytes(content)
+    (tmp_path / "hin_Deva.map").write_text(f"{shard}\n", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="empty response"):
+        extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=100, map_url=str(tmp_path / "hin_Deva.map"))
+
+
+def test_hplt_refuses_a_map_that_is_not_the_pinned_one(tmp_path, monkeypatch):
+    map_file = hplt_fixture(tmp_path, count=2)
+    digest = hashlib.sha256(map_file.read_bytes()).hexdigest()
+    monkeypatch.setattr(extra, "_zst_lines", lambda url: pytest.fail("no shard should be read"))
+    with pytest.raises(ValueError, match="sha256"):
+        extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=100, map_url=str(map_file), map_sha256="0" * 64)
+    # the server's map is checked against the pin without being asked
+    monkeypatch.setattr(extra, "fetch_bounded", lambda url, max_bytes: map_file.read_bytes())
+    assert digest != extra.HPLT_MAP_SHA256["hin_Deva"]
+    with pytest.raises(ValueError, match="sha256"):
+        extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=100)
+    with pytest.raises(ValueError, match="no pinned map"):
+        extra.hplt_sample("npi_Deva", tmp_path / "out", max_chars=100)
+
+
+def test_every_hplt_language_has_a_pinned_map():
+    assert set(extra.HPLT_MAP_SHA256) == set(extra.HPLT_CODES.values())
+    assert all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in extra.HPLT_MAP_SHA256.values())
 
 
 def test_hplt_reads_every_zstd_frame(tmp_path):
@@ -280,7 +351,8 @@ def fineweb(tmp_path, files: int = 8, rows: int = 6) -> dict:
 
 
 def e5_id(text: str) -> str:
-    return hashlib.sha256(f"fineweb\x00{text}".encode()).hexdigest()[:16]
+    """The id E5 gives the text in its English slices, by E5's own code."""
+    return e5._document("fineweb", text, "en_indian", "en", "web")["doc_id"]
 
 
 def test_indian_english_excludes_e5_ids(tmp_path):
@@ -323,6 +395,18 @@ def test_indian_english_stops_at_the_tokens(tmp_path):
     assert manifest_of(short)["short_by_chars"] > 0
 
 
+def test_indian_english_stops_at_max_bytes(tmp_path):
+    block = fineweb(tmp_path)
+    path = extra.indian_english_docs(tmp_path / "out", exclude_ids=set(), tokens=10**6, block=block, max_bytes=1)
+    manifest = manifest_of(path)
+    assert (manifest["max_bytes"], manifest["rows_scanned"], manifest["rows"]) == (1, 1, 1)
+    assert manifest["bytes_read"] > 0 and manifest["short_by_chars"] > 0
+    assert len(manifest["files"]) == 1
+    whole = extra.indian_english_docs(tmp_path / "all", exclude_ids=set(), tokens=10**6, block=block)
+    assert manifest_of(whole)["max_bytes"] == extra.INDIAN_ENGLISH_MAX_BYTES
+    assert manifest_of(whole)["rows_scanned"] == 24
+
+
 def test_e5_english_ids(tmp_path):
     for name in ("en_global", "en_indian"):
         pq.write_table(pa.table({"doc_id": [f"{name}-1", f"{name}-2"]}), tmp_path / f"{name}.parquet")
@@ -330,6 +414,64 @@ def test_e5_english_ids(tmp_path):
     spare.write_text(json.dumps({"seed": 1, "en_global": ["s1"], "en_indian": ["s2"]}), encoding="utf-8")
     assert extra.e5_english_ids(tmp_path, spare) == {"en_global-1", "en_global-2", "en_indian-1", "en_indian-2",
                                                      "s1", "s2"}
+
+
+# -------------------------------------------------------------------------------------------------------- fetch_bounded
+
+
+class _Server(BaseHTTPRequestHandler):
+    """``/plain`` ignores Range; ``/range`` honours it; ``/short`` promises more than it sends; ``/unsized`` gives no
+    length."""
+
+    body = bytes(range(200))
+
+    def do_GET(self):
+        wanted = self.headers.get("Range")
+        data, status = self.body, 200
+        if self.path == "/range" and wanted:
+            first, last = map(int, wanted.removeprefix("bytes=").split("-"))
+            data, status = self.body[first : last + 1], 206
+        self.send_response(status)
+        if self.path != "/unsized":
+            self.send_header("Content-Length", str(len(data) + (50 if self.path == "/short" else 0)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture
+def server():
+    with ThreadingHTTPServer(("127.0.0.1", 0), _Server) as httpd:
+        Thread(target=httpd.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{httpd.server_address[1]}"
+        httpd.shutdown()
+
+
+def test_fetch_bounded_reads_a_whole_file_within_the_cap(server, tmp_path):
+    for name in ("plain", "unsized"):
+        assert extra.fetch_bounded(f"{server}/{name}", 200) == _Server.body
+    path = tmp_path / "local"
+    path.write_bytes(b"abc")
+    assert extra.fetch_bounded(str(path), 3) == b"abc"
+
+
+@pytest.mark.parametrize(("name", "about"), [("plain", "Content-Length"), ("unsized", "more than")])
+def test_fetch_bounded_refuses_a_file_over_the_cap(server, name, about):
+    with pytest.raises(ValueError, match=about):
+        extra.fetch_bounded(f"{server}/{name}", 199)
+
+
+def test_fetch_bounded_refuses_a_truncated_file(server):
+    with pytest.raises(ValueError, match="truncated"):
+        extra.fetch_bounded(f"{server}/short", 1000)
+
+
+def test_fetch_bounded_prefix_needs_a_206(server):
+    assert extra.fetch_bounded(f"{server}/range", 10, prefix=True) == _Server.body[:10]
+    with pytest.raises(ValueError, match="206"):
+        extra.fetch_bounded(f"{server}/plain", 10, prefix=True)
 
 
 # ------------------------------------------------------------------------------------------------------------- the net
