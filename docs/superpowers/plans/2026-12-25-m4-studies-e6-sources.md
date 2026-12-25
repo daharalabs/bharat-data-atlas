@@ -21,7 +21,7 @@
 - **E6 arm set:** as planned. Project Madurai and NPTEL are dropped unless cleared. HPLT, Nemotron, Wikipedia and Wikisource text goes only into private Kaggle datasets. Supreme Court text comes from the CC-BY-4.0 mirror.
 - **Every Kaggle batch** still needs its own written yes.
 
-**Correction, 25 Dec 2026:** figures recomputed with 14 E6 arms and unrounded sums — Tier 1 124.33, Tier 2 27.67–39.67, Tier 3 9.60–10.60, all 161.60–174.60, after cuts 1+2 147.16–154.16 against 162.0 (session-hours, `estimate`; `python -m bda.proxy.budget`); no speed-lever batches; post the Task 1 PR's issue texts, not the text in Task 1, Step 7.
+**Correction, 25 Dec 2026:** figures recomputed with 14 E6 arms and unrounded sums — Tier 1 124.33, Tier 2 27.67–39.67, Tier 3 9.60–10.60, all 161.60–174.60, after cuts 1+2 147.16–154.16 against 162.0 (session-hours, `estimate`; `python -m bda.proxy.budget`); no speed-lever batches; post the Task 1 PR's issue texts, not the text in Task 1, Step 7. Task 11's re-walk follows the decision doc's re-walk rule (`--used` counts session-hours from 30 Dec only, plus `--done` for runs finished whenever they ran and `--generated` for pools already built).
 
 ## Global Constraints
 
