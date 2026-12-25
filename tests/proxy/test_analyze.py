@@ -529,6 +529,14 @@ def test_setup_line_says_branched_from_for_what_the_parent_did():
     assert "branched from a parent trained with uncommitted changes (commit dddddddddd): X@4272/1" in line
 
 
+def test_setup_line_says_when_the_parents_git_is_unrecorded():
+    runs = [plain("B0", 1), branched("X@4272", 1, manifest={"branch_parent_git": None}), branched("X@4272", 2)]
+    with pytest.warns(RuntimeWarning, match="parent git unrecorded"):
+        line = analyze.setup_line(runs)
+    assert line.endswith("; parent git unrecorded: X@4272/1")
+    assert "unrecorded" not in analyze.setup_line([plain("B0", 1), branched("X@4272", 2)])
+
+
 # ---------------------------------------------------------------------------------- the baseline against delta.json
 def _fixed_delta(tmp_path):
     """A delta.json written from B0's seeds, as ``--fix-delta`` does."""
@@ -591,6 +599,16 @@ def test_branch_baseline_checked_without_schedule(tmp_path):
         analyze.check_baseline([control(grad_clip=0.5)], fixed, "B0@5188")
     with pytest.raises(ValueError, match="B0@5188/9: seed 9"):
         analyze.check_baseline([control(seed=9)], fixed, "B0@5188")
+
+
+@pytest.mark.parametrize("parent_mix", ["mix-X", None], ids=["another arm", "unrecorded"])
+def test_branch_baseline_refuses_a_parent_of_another_mix(tmp_path, parent_mix):
+    fixed = json.loads(_fixed_delta(tmp_path).read_text())
+    # B0's mix and shards, branched off another arm's checkpoint: no control
+    run = branched("B0@5188", 1, step=5188, parent_mix=parent_mix,
+                   manifest={"weights_sha256": "mix-B0", "train_shard_set_sha256": "shards-B0"})
+    with pytest.raises(ValueError, match=f"B0@5188/1: branch_parent_mix_sha256 is {parent_mix!r}"):
+        analyze.check_baseline([run], fixed, "B0@5188")
 
 
 def test_old_delta_without_ns_dtype_still_compares(tmp_path):

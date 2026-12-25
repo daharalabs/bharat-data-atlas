@@ -25,7 +25,8 @@ between arms those may differ, and the setup line gives each arm's own. Code tha
 and its parent, or was not committed is warned about and named in the setup line.
 
 With ``--delta`` the baseline is the runs δ was fixed on, the very scores, or a branch of them such as ``B0@5188``,
-which is held to their settings but not to their schedule or scores (``check_baseline``).
+which is held to their settings and to a parent of their mix, but not to their schedule or scores
+(``check_baseline``).
 
 For every slice, ``indic_mean`` and ``pooled``:
 
@@ -223,7 +224,7 @@ def _check_runs(runs: list[Run]) -> None:
 def check_baseline(runs: list[Run], fixed: dict, baseline: str) -> None:
     """Raise ``ValueError`` unless the runs of ``baseline`` are those δ was fixed on: their seeds, settings and scores
     are in ``fixed`` (the δ file). A branch of them, ``B0@<step>``, has its own schedule and scores, so it is held to
-    their seeds and other settings, and to the step of its name."""
+    their seeds and other settings, to the step of its name and to a parent trained on their mix."""
     branch = re.fullmatch(re.escape(fixed["baseline"]) + r"@(\d+)", baseline)
     if baseline != fixed["baseline"] and not branch:
         raise ValueError(f"baseline {baseline!r}: δ was fixed on {fixed['baseline']}, so the baseline is that or a "
@@ -239,6 +240,11 @@ def check_baseline(runs: list[Run], fixed: dict, baseline: str) -> None:
         if branch:
             if (step := r.manifest.get("branch_parent_step")) != int(branch[1]):
                 raise ValueError(f"{name}: branch_parent_step is {step}, not the {branch[1]} of the baseline's name")
+            # its own mix says nothing of what it was branched off
+            mix, ours = r.manifest.get("branch_parent_mix_sha256"), fixed["baseline_settings"]["weights_sha256"]
+            if mix != ours:
+                raise ValueError(f"{name}: branch_parent_mix_sha256 is {mix!r}, not the mix {ours!r} of the runs δ was "
+                                 f"fixed on: not a control of them")
             continue
         groups, expected = slice_groups(r.docs["slice"]), fixed["bpb_by_seed"]
         if differ := sorted({group for group, _, _ in groups} ^ set(expected)):
@@ -261,7 +267,9 @@ def _code_notes(runs: list[Run]) -> list[str]:
                                  else "resumed with", m["key"]) for m in r.manifest["resume_mismatches"]}):
             found.setdefault(f"{how} another {key}", []).append(name)
         parent = r.manifest.get("branch_parent_git")  # B0's checkpoints, and runs before it was recorded, have none
-        if parent and parent["dirty"]:
+        if step is not None and parent is None:
+            found.setdefault("parent git unrecorded", []).append(name)
+        elif parent and parent["dirty"]:
             found.setdefault(f"branched from a parent trained with uncommitted changes (commit "
                              f"{parent['commit'][:10]})", []).append(name)
         for when, git in (("trained", r.manifest["git"]), ("scored", r.eval_record["git"])):
