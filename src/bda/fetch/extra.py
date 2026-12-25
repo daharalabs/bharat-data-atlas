@@ -3,7 +3,8 @@
 ``hf_file_subset`` reads a few files of a large repo, ``hplt_sample`` reads HPLT 3.0 from its own server,
 ``pmindia_documents`` turns PMIndia's aligned pairs into documents and ``indian_english_docs`` draws FineWeb's pages
 on ``.in`` hosts. The samples have the columns, the manifest and the atomic write of ``bda.fetch.sample``.
-``fetch_bounded`` reads a URL with a cap on its bytes: for probes of a server and for whole small files.
+``fetch_bounded`` reads a URL with a cap on its bytes: for probes of a server and for whole small files, as
+``pmindia_download`` does for PMIndia's TSVs.
 """
 
 import glob
@@ -31,6 +32,7 @@ from bda.proxy.pools import spread
 _SUBSET_BATCH_ROWS = 64  # Sansad's documents are hundreds of kilobytes: a small batch stops the download sooner
 
 _HTTP_TIMEOUT = 120  # seconds without a byte
+PMINDIA_MAX_BYTES = 100_000_000  # the 12 TSVs are about 160 MB together (estimate, 2026-12-25)
 _MAP_MAX_BYTES = 1 << 20  # an HPLT map is a few hundred bytes
 HPLT_MAP = "https://data.hplt-project.org/three/sorted/{lang}.map"
 # our code to HPLT's (the registry's lang_codes)
@@ -134,6 +136,7 @@ def hf_file_subset(
     order = list(chosen)
     random.Random(seed).shuffle(order)
     rows = _round_robin([read(name) for name in order])
+    stats: dict = {}
 
     def record() -> dict:
         return {
@@ -147,10 +150,12 @@ def hf_file_subset(
             "lang": lang,
             "max_chars": max_chars,
             "seed": seed,
+            "capped": stats.get("capped", False),
         }
 
     stem = src.id if lang is None else f"{src.id}.{lang}"
-    picked = documents(rows, src.id, sample["text_field"], lang, max_chars, lang_of=row_lang if field else None)
+    lang_of = row_lang if field else None
+    picked = documents(rows, src.id, sample["text_field"], lang, max_chars, lang_of=lang_of, stats=stats)
     return write_sample(out_dir, stem, picked, record, what=f"{src.id}: sampling files of {src.hf_id} (lang {lang!r})")
 
 
@@ -220,7 +225,9 @@ def hplt_sample(
     (all of them if it is shorter: our languages have six), so not only the best bin is kept. Each gives an equal share
     of ``max_chars``, what one leaves going to the later ones, in an order set by ``seed``; a file is read only as far
     as its share. The server's map must be the pinned one (``HPLT_MAP_SHA256``). The manifest records the map's sha256,
-    the files, each one's rows and characters and ``short_by_chars``, what ``max_chars`` was not filled by.
+    the files, each one's rows and characters. A file that ends before its share is filled (or a stream that is cut) has
+    ``short_by_chars``, what it left of the share; a share that stops before the next document is not short. The draw's
+    own ``short_by_chars`` is what ``max_chars`` was not filled by when the last file ran out, else 0.
     ``map_url`` overrides the server's map (tests), and is then checked only against a ``map_sha256`` passed with it.
     """
     url = map_url or HPLT_MAP.format(lang=lang3_script)
@@ -241,6 +248,7 @@ def hplt_sample(
     lang = next((ours for ours, theirs in HPLT_CODES.items() if theirs == lang3_script), lang3_script)
 
     per_shard: list[dict] = []
+    stats: dict = {}  # of the shard being read, so of the last one once all are
 
     def rows() -> Iterator[dict]:
         used = 0
@@ -248,11 +256,13 @@ def hplt_sample(
             share = (max_chars - used) // (len(order) - number)
             taken = {"file": shard if map_url is None else Path(shard).name, "rows": 0, "chars": 0}
             per_shard.append(taken)
-            for row in documents(_zst_lines(shard), "hplt-3", "text", lang, share):
+            stats.clear()
+            for row in documents(_zst_lines(shard), "hplt-3", "text", lang, share, stats=stats):
                 used += len(row["text"])
                 taken["rows"] += 1
                 taken["chars"] += len(row["text"])
                 yield row
+            taken["short_by_chars"] = 0 if stats.get("capped") else share - taken["chars"]
 
     def record() -> dict:
         return {
@@ -265,11 +275,33 @@ def hplt_sample(
             "lang": lang,
             "max_chars": max_chars,
             "shards": per_shard,
-            "short_by_chars": max_chars - sum(shard["chars"] for shard in per_shard),
+            "short_by_chars": 0 if stats.get("capped") else max_chars - sum(shard["chars"] for shard in per_shard),
             "seed": seed,
         }
 
     return write_sample(out_dir, f"hplt-3.{lang}", rows(), record, what=f"hplt-3: sampling {lang3_script}")
+
+
+def pmindia_download(url: str, out_dir: Path, *, max_bytes: int = PMINDIA_MAX_BYTES) -> tuple[Path, dict]:
+    """Download one of PMIndia's TSVs into ``out_dir`` (``fetch_bounded``); return its path and its record (url, bytes,
+    sha256), which is kept beside it. A file that is there with its recorded sha256 is not fetched again. The server
+    has no revision to pin, so the sha256 is what says which file a pool was built from.
+    """
+    path = Path(out_dir) / url.rsplit("/", 1)[-1]
+    kept = path.with_name(f"{path.name}.manifest.json")
+    recorded = url if url.startswith(("http://", "https://")) else path.name  # no local paths in records
+    if path.is_file() and kept.is_file():
+        record = json.loads(kept.read_text(encoding="utf-8"))
+        if record["url"] == recorded and record["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest():
+            return path, record
+    data = fetch_bounded(url, max_bytes)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+    record = {"source_id": "pmindia", "url": recorded, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    kept.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return path, record
 
 
 def _nfc_side(text: str) -> str:

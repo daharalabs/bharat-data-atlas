@@ -1,0 +1,602 @@
+"""E6's arm pools: for each arm of ``experiments/E6/arms.yaml`` a new sample of its source, screened against B0's eval
+slices and written as ``bda-shard-v1`` shards beside copies of B0's, the arm's mix, and the E6 ``pools.json``.
+
+    python -m bda.proxy.arm_pools --list | --arm <id> | --summary | --check      (experiments/E6/run_pools.sh)
+
+**Size.** A run of B0's length draws 10% of its tokens from the arm's lane, and a pool holds 1.1 times what is drawn
+from it (``arm_need``). The packs are ``<source>.<lang>`` (``<source>`` for one of one language): E4's alpha 0.3 shares
+over the arm's languages, or the source's own mix.
+
+**Short languages (ruling R-M4-5).** A language that cannot supply its share gets none: its share goes to the arm's
+other languages in proportion, and so again for one that cannot supply what it then holds. An arm that loses them all is
+``supply_limited``: it gets no shards and no mix. A sample that ``max_chars`` cut is not a short source: it is drawn
+again, twice as large.
+
+**Screening.** A train document is dropped if it has the text of an eval document (``pools.text_hash``), if it holds at
+least half of some eval document's distinct 8-word shingles, or if the pool has it already. Sansad's documents are
+screened whole, then cut to one window of pages (``page_window``). The built shards are decoded and screened again.
+
+Nothing under ``--out`` is committed. The mixes and the summary (counts and sha256s, no text, no local paths) are.
+"""
+import argparse
+import json
+import math
+import platform
+import random
+import re
+import shutil
+import subprocess
+import sys
+import time
+import unicodedata
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from itertools import batched
+from pathlib import Path
+from types import SimpleNamespace
+
+import pyarrow.parquet as pq
+import yaml
+
+from bda.atlas.registry import Source, load_registry
+from bda.fetch import extra
+from bda.fetch.sample import sample_source
+from bda.proxy import pools
+from bda.proxy.capacity import SUPPLY_MARGIN, required_pool_tokens
+from bda.proxy.kaggle import SHARD_SUFFIXES, load_inputs, verify_inputs
+from bda.proxy.shards import ShardInfo, discover_shards, shard_set_sha256, write_shard
+from bda.tokenizer.e4b import load_proxy_tokenizer
+
+ARM_FRACTION = 0.10  # of a run's tokens
+POOL_MARGIN = SUPPLY_MARGIN
+RUN_TOKENS = 99_991_552  # B0's
+SEED = 1234
+OVERSAMPLE = 1.5  # characters sampled, over what the pool is expected to take
+MAX_REDRAWS = 4
+MIN_FREE_GIB = 15
+# characters per proxy token: the highest of the sources measured on E1's samples (200 documents each, 2026-12-25)
+CHARS_PER_TOKEN = {"hi": 3.4, "bn": 3.65, "mr": 3.6, "te": 3.3, "ta": 4.0, "gu": 3.1, "ur": 3.2, "kn": 3.45, "or": 3.3,
+                   "ml": 3.6, "pa": 3.2, "as": 3.05, "en": 4.5}
+PAGE_WINDOW_CHARS = 50_000
+PAGE_WINDOW_SOURCES = frozenset({"sansad-debates"})
+# Sansad's documents average about 360k characters and give at most PAGE_WINDOW_CHARS each (estimate)
+RAW_FACTOR = {"sansad-debates": 8}
+_PAGE = re.compile(r"<!--\s*page:\s*\d+\s*-->")
+_RECORD_KEYS = ("source_id", "hf_id", "revision", "config", "split", "lang", "url", "map_url", "map_sha256", "files",
+                "files_listed", "seed", "max_chars", "shuffle_buffer", "tokens_wanted", "max_bytes", "bytes_read",
+                "rows_scanned", "excluded", "rows", "chars", "bytes", "short_by_chars", "shards", "sha256")
+
+ARMS = Path("experiments/E6/arms.yaml")
+MIX_DIR = Path("experiments/E6/arms")
+RESULTS = Path("experiments/E6/results/pools.json")
+OUT = Path("data/E6")
+B0_ROOT = Path("data/B0")
+B0_POOLS = Path("experiments/B0/results/pools.json")
+B0_MIX = Path("experiments/B0/mix.yaml")
+REGISTRY = Path("atlas/sources.yaml")
+E4_MANIFEST = Path("experiments/E4/results/manifests/alpha0.3.corpus_manifest.json")
+E5_SLICES = Path("data/E5/slices")
+E5_SPARE_IDS = Path("experiments/E5/results/manifests/spare_ids.json")
+
+Doc = tuple[str, str, str | None]  # (doc_id, text, lang)
+
+
+def require_free_disk(path: Path, min_gib: int = MIN_FREE_GIB) -> None:
+    """Raise ``RuntimeError`` if the volume of ``path`` has less than ``min_gib`` GiB free."""
+    here = next(p for p in (Path(path).absolute(), *Path(path).absolute().parents) if p.exists())
+    if (free := shutil.disk_usage(here).free) < min_gib * 2**30:
+        raise RuntimeError(f"only {free / 2**30:.1f} GiB free: stop below {min_gib} GiB")
+
+
+def load_arms(path: Path = ARMS) -> list[dict]:
+    """The included arms of the arm table, in its order."""
+    return [arm for arm in yaml.safe_load(Path(path).read_text(encoding="utf-8")) if arm["included"]]
+
+
+# --------------------------------------------------------------------------------------------------------------- sizes
+
+
+def arm_need(run_tokens: int = RUN_TOKENS) -> int:
+    """The tokens an arm's pools must hold together: ``POOL_MARGIN`` times ``ARM_FRACTION`` of a run."""
+    return required_pool_tokens(ARM_FRACTION * run_tokens, POOL_MARGIN)
+
+
+def pack_name(arm: dict, lang: str) -> str:
+    return arm["source"] if arm["split"] == "single" else f"{arm['source']}.{lang}"
+
+
+def _renormalised(languages: Iterable[str], shares: Mapping[str, float]) -> dict[str, float]:
+    found = {lang: shares[lang] for lang in languages if shares.get(lang, 0) > 0}
+    total = math.fsum(found.values())
+    return {lang: share / total for lang, share in found.items()}
+
+
+def arm_targets(arm: dict, shares: Mapping[str, float], *, run_tokens: int = RUN_TOKENS) -> dict[str, int]:
+    """Pack -> tokens: the arm's pool split by ``shares``, renormalised over the arm's languages."""
+    return {pack_name(arm, lang): required_pool_tokens(ARM_FRACTION * run_tokens * share, POOL_MARGIN)
+            for lang, share in _renormalised(arm["languages"], shares).items()}
+
+
+def redistribute(arm: dict, shares: Mapping[str, float], available: Mapping[str, int], *,
+                 run_tokens: int = RUN_TOKENS) -> tuple[list[str], list[str]]:
+    """``(kept, short)`` languages by R-M4-5, given the tokens each can supply. A short language's share goes to the
+    others in proportion; dropping one only raises the others' targets, so the order of dropping does not matter.
+    """
+    kept = list(arm["languages"])
+    while kept:
+        targets = arm_targets({**arm, "languages": kept}, shares, run_tokens=run_tokens)
+        short = [lang for lang in kept
+                 if pack_name(arm, lang) not in targets or available.get(lang, 0) < targets[pack_name(arm, lang)]]
+        if not short:
+            break
+        kept = [lang for lang in kept if lang not in short]
+    return kept, [lang for lang in arm["languages"] if lang not in kept]
+
+
+def draw_sizes(arm: dict, shares: Mapping[str, float], *, run_tokens: int = RUN_TOKENS) -> dict[str | None, int]:
+    """What to draw of an arm: language (None for one draw of all the source) -> ``max_chars`` of its sample."""
+    need, factor = arm_need(run_tokens), OVERSAMPLE * RAW_FACTOR.get(arm["source"], 1)
+    if arm["split"] in ("natural", "single"):
+        cpt = (extra.INDIAN_ENGLISH_CHARS_PER_TOKEN if arm["fetch"] == "indian_english"
+               else max(CHARS_PER_TOKEN[lang] for lang in arm["languages"]))
+        return {None: math.ceil(need * cpt * factor)}
+    targets = arm_targets(arm, shares, run_tokens=run_tokens)
+    return {lang: math.ceil(targets[pack_name(arm, lang)] * CHARS_PER_TOKEN[lang] * factor)
+            for lang in arm["languages"] if pack_name(arm, lang) in targets}
+
+
+# --------------------------------------------------------------------------------------------------------------- draws
+
+
+@dataclass
+class Draw:
+    docs: list[Doc]
+    capped: bool  # max_chars stopped it: the source has more
+    short_by_chars: int  # what a fetcher could not fill (HPLT, Indian English)
+    record: dict  # where it came from, for the shard's sources
+
+
+def _read(path: Path, lang: str | None) -> list[Doc]:
+    table = pq.read_table(path, columns=["doc_id", "text", "lang"]).to_pydict()
+    return [(doc_id, text, row_lang or lang)
+            for doc_id, text, row_lang in zip(table["doc_id"], table["text"], table["lang"], strict=True)]
+
+
+def _manifest(path: Path) -> dict:
+    return json.loads(path.with_suffix(".manifest.json").read_text(encoding="utf-8"))
+
+
+def _short_by_chars(manifest: dict) -> int:
+    """What a fetcher could not fill: of the whole draw, or of its files (HPLT)."""
+    return max(manifest.get("short_by_chars", 0), sum(s.get("short_by_chars", 0) for s in manifest.get("shards", [])))
+
+
+def _cached(path: Path, max_chars: int, wanted: dict) -> bool:
+    """Whether the sample at ``path`` has the settings asked for, at least ``max_chars`` large (a run that drew again
+    left a larger one), and is the file its manifest describes."""
+    if not (path.is_file() and path.with_suffix(".manifest.json").is_file()):
+        return False
+    record = _manifest(path)
+    return (all(record.get(key) == value for key, value in wanted.items()) and record.get("max_chars", 0) >= max_chars
+            and record["sha256"] == pools._file_sha256(path))
+
+
+def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callable[[str | None, int], Draw]:
+    """``draw(lang, max_chars)`` of the arm: its source's fetcher, the sample kept under ``folder``."""
+    folder, fetch = Path(folder), arm["fetch"]
+    only = arm["languages"][0] if len(arm["languages"]) == 1 else None
+
+    def sampled(lang: str | None, max_chars: int) -> Path:
+        stem = src.id if lang is None else f"{src.id}.{lang}"
+        if fetch == "hplt":
+            path = folder / f"{stem}.parquet"
+            # a short one is drawn again: its stream may have been cut
+            if _cached(path, max_chars, {"seed": seed}) and not _short_by_chars(_manifest(path)):
+                return path
+            return extra.hplt_sample(src.sample["lang_codes"][lang], folder, max_chars=max_chars, seed=seed)
+        if fetch == "indian_english":
+            path = folder / f"{src.id}.en.parquet"
+            # kept even if short: drawing it again reads gigabytes of FineWeb and stops at the same place
+            tokens = round(max_chars / extra.INDIAN_ENGLISH_CHARS_PER_TOKEN)
+            if path.is_file() and _manifest(path).get("tokens_wanted", 0) >= tokens \
+                    and _manifest(path)["sha256"] == pools._file_sha256(path):
+                return path
+            return extra.indian_english_docs(folder, exclude_ids=extra.e5_english_ids(E5_SLICES, E5_SPARE_IDS),
+                                             tokens=tokens)
+        path = folder / f"{stem}.parquet"
+        if _cached(path, max_chars, {"seed": seed, "revision": src.sample["revision"]}):
+            return path
+        if fetch == "hf_files":
+            return extra.hf_file_subset(src, folder, files=src.sample["files"], lang=lang, max_chars=max_chars,
+                                        seed=seed)
+        return sample_source(src, folder, lang=lang, max_chars=max_chars, seed=seed)
+
+    def draw(lang: str | None, max_chars: int) -> Draw:
+        if fetch == "pmindia":  # whole files: nothing to cap
+            url = src.sample["data_files"].replace("{lang}", src.sample["lang_codes"][lang])
+            tsv, record = extra.pmindia_download(url, folder / "pmindia")
+            return Draw([(doc_id, text, lang) for doc_id, text in extra.pmindia_documents(tsv, lang)], False, 0, record)
+        path = sampled(lang, max_chars)
+        manifest = _manifest(path)
+        record = {key: manifest[key] for key in _RECORD_KEYS if key in manifest}
+        short = _short_by_chars(manifest)
+        if fetch == "hplt":
+            capped = manifest["short_by_chars"] == 0
+        elif fetch == "indian_english":
+            capped = short == 0
+        else:
+            capped = manifest["capped"]
+        return Draw(_read(path, lang if lang is not None else only), capped, short, record)
+
+    return draw
+
+
+# ----------------------------------------------------------------------------------------------------------- screening
+
+
+class EvalScreen:
+    """The eval documents, indexed once, to screen train documents against."""
+
+    def __init__(self, eval_texts: Iterable[str]):
+        by_hash = {pools.text_hash(text): text for text in eval_texts}
+        self.hashes = set(by_hash)
+        self.index = pools.ContainmentIndex(by_hash)
+
+    def screen(self, items: Iterable[tuple], seen: set[str], counts: Counter) -> list[tuple]:
+        """The items, ``(doc_id, text, ...)``, that are not eval text and not in ``seen`` (hashes of those kept
+        before, which the kept ones join); ``counts`` gets what was dropped, each document once."""
+        kept = []
+        for item in items:
+            key = pools.text_hash(item[1])
+            if key in self.hashes:
+                counts["exact"] += 1
+            elif key in seen:
+                counts["duplicate"] += 1
+            elif self.index.held_by(item[1]):
+                counts["contained"] += 1
+            else:
+                seen.add(key)
+                kept.append(item)
+        return kept
+
+
+def screen_against_eval(docs: dict[str, str], eval_texts: Iterable[str]) -> tuple[dict[str, str], dict]:
+    """``docs`` (doc_id -> text) without those that have an eval document's ``text_hash``, that hold at least half of
+    one's distinct 8-word shingles, or that repeat an earlier one of ``docs``; and the counts of each."""
+    counts = Counter(exact=0, contained=0, duplicate=0)
+    kept = EvalScreen(eval_texts).screen(docs.items(), set(), counts)
+    return dict(kept), dict(counts)
+
+
+def page_window(text: str, doc_id: str, *, limit: int = PAGE_WINDOW_CHARS, seed: int = SEED) -> str:
+    """At most ``limit`` characters of ``text``: whole pages (cut at its ``<!-- page: N -->`` anchors, which are left
+    out) that follow one another from a page drawn by ``seed`` and ``doc_id``, so that the window is not always the
+    start. A text that fits is kept whole; a page over the limit is cut at its last space within it.
+    """
+    pages = [page for page in (part.strip() for part in _PAGE.split(text)) if page]
+    if not pages:
+        return ""
+    last, rest = len(pages) - 1, len(pages[-1])
+    while last and rest + 1 + len(pages[last - 1]) <= limit:  # no later start leaves a full window
+        last -= 1
+        rest += 1 + len(pages[last])
+    start = random.Random(f"{seed}:{doc_id}").randrange(last + 1)
+    window = pages[start]
+    for page in pages[start + 1 :]:
+        if len(window) + 1 + len(page) > limit:
+            break
+        window += "\n" + page
+    if len(window) > limit:
+        window = window[: limit + 1].rsplit(maxsplit=1)[0][:limit]
+    return window
+
+
+# -------------------------------------------------------------------------------------------------------------- an arm
+
+
+def _token_counts(docs: list[Doc], tokenizer) -> list[int]:
+    """The tokens of each document, EOS included."""
+    counts = []
+    for batch in batched(docs, 1_000):
+        counts += [len(e.ids) + 1 for e in tokenizer.encode_batch_fast([d[1] for d in batch], add_special_tokens=False)]
+    return counts
+
+
+def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], counts: Counter,
+             page_limit: int | None, seed: int) -> list[Doc]:
+    """A draw screened, cut to page windows where the source has them, and shuffled."""
+    docs = [(doc_id, unicodedata.normalize("NFC", text), of) for doc_id, text, of in drawn.docs if text.strip()]
+    if page_limit is None:
+        docs = screen.screen(docs, seen, counts)
+    else:
+        docs = screen.screen(docs, set(), counts)  # whole documents, before any is cut
+        windows = ((page_window(text, doc_id, limit=page_limit, seed=seed), of) for doc_id, text, of in docs)
+        docs = screen.screen([(pools._doc_id(arm["source"], text), text, of) for text, of in windows if text], seen,
+                             counts)
+    random.Random(f"{seed}:{arm['id']}:{lang}").shuffle(docs)
+    return docs
+
+
+def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
+              draw: Callable[[str | None, int], Draw] | None = None, shares: Mapping[str, float] | None = None,
+              run_tokens: int = RUN_TOKENS, page_limit: int | None = PAGE_WINDOW_CHARS, seed: int = SEED,
+              registry: Path = REGISTRY) -> list[ShardInfo]:
+    """Sample, screen and write the arm's train shards under ``<out>/shards/train``, and its record at
+    ``<out>/records/<id>.json``; return the shards, none for a ``supply_limited`` arm. The arm's earlier shards and
+    record are removed first, so a build that fails leaves neither.
+    """
+    out, started = Path(out), time.monotonic()
+    record_path, train = out / "records" / f"{arm['id']}.json", out / "shards" / "train"
+    record_path.unlink(missing_ok=True)
+    for stale in train.glob(f"{arm['source']}.*"):
+        stale.unlink()
+    if draw is None:
+        source = {s.id: s for s in load_registry(registry)}[arm["source"]]
+        draw = drawer(arm, source, out / "samples", seed=seed)
+    if arm["split"] == "single":
+        shares = {arm["languages"][0]: 1.0}
+    elif arm["split"] != "natural" and shares is None:
+        shares = pools.indic_shares(E4_MANIFEST)
+    page_limit = page_limit if arm["source"] in PAGE_WINDOW_SOURCES else None
+    encoder = pools._tokenizer(tokenizer)
+    screen = EvalScreen(eval_texts)
+    sizes = draw_sizes(arm, shares or {}, run_tokens=run_tokens)
+
+    drawn: dict[str | None, Draw] = {}
+    for attempt in range(MAX_REDRAWS + 1):
+        for unit, size in sizes.items():
+            if unit not in drawn:
+                require_free_disk(out)
+                drawn[unit] = draw(unit, size)
+                print(f"{arm['id']}: drew {len(drawn[unit].docs):,} documents (lang {unit}, max_chars {size:,}), "
+                      f"{time.monotonic() - started:.0f} s", flush=True)
+        counts, seen = Counter(exact=0, contained=0, duplicate=0), set()
+        by_lang: dict[str, list[Doc]] = {lang: [] for lang in arm["languages"]}
+        tokens: dict[str, int] = dict.fromkeys(arm["languages"], 0)
+        for unit in sizes:
+            docs = _prepare(arm, unit, drawn[unit], screen, seen, counts, page_limit, seed)
+            for doc, count in zip(docs, _token_counts(docs, encoder), strict=True):
+                by_lang[doc[2]].append(doc)
+                tokens[doc[2]] += count
+        if arm["split"] == "natural":
+            total = sum(tokens.values())
+            shares = {lang: count / total for lang, count in tokens.items() if count} if total else {}
+        kept, short = redistribute(arm, shares, tokens, run_tokens=run_tokens)
+        # a language short only because max_chars cut its sample is not short. In one draw of all the source the
+        # shares are its own, so only an arm with no language left is short of characters
+        again = [unit for unit in sizes if drawn[unit].capped and (unit in short if unit is not None else not kept)]
+        if not again:
+            break
+        if attempt == MAX_REDRAWS:
+            raise RuntimeError(f"{arm['id']}: the samples of {again} are still cut at max_chars after "
+                               f"{MAX_REDRAWS} draws again; check CHARS_PER_TOKEN")
+        for unit in again:
+            sizes[unit] *= 2
+            del drawn[unit]
+
+    unanchored = None
+    if page_limit is not None:
+        texts = [text for d in drawn.values() for _, text, _ in d.docs]
+        unanchored = sum(not _PAGE.search(text) for text in texts)
+        if unanchored == len(texts):
+            raise ValueError(f"{arm['id']}: no document has a page anchor ({_PAGE.pattern}): the windows would all be "
+                             f"document starts; nothing was written")
+    short_by_chars = sum(d.short_by_chars for d in drawn.values())
+    if short_by_chars and kept:
+        raise ValueError(f"{arm['id']}: the fetch came up short (short_by_chars {short_by_chars:,}) and the arm is not "
+                         f"supply_limited: a source that ran out or a cut stream; nothing was written")
+    targets = arm_targets({**arm, "languages": kept}, shares, run_tokens=run_tokens) if kept else {}
+    shards, rows = [], []
+    for lang in kept:
+        pack, need = pack_name(arm, lang), targets[pack_name(arm, lang)]
+        chosen = list(pools.until_tokens(((doc_id, text) for doc_id, text, _ in by_lang[lang]), encoder, need, pack))
+        words = sum(len(text.split()) for _, text in chosen)
+        unit = lang if lang in drawn else None
+        sources = [{"source": arm["source"], "licence": arm["licence"], "research_only": False,
+                    "status": arm["status"], "need_tokens": need, **drawn[unit].record}]
+        info = write_shard(chosen, tokenizer, train / pack, pack_id=pack, lane=arm["lane"], split="train",
+                           source_id=arm["source"], lang=lang, sources=sources)
+        shards.append(info)
+        rows.append({"split": "train", "name": pack, "lane": arm["lane"], "tokens": info.token_count,
+                     "docs": info.doc_count, "bytes": (train / f"{pack}.bin").stat().st_size,
+                     "manifest_sha256": info.manifest_sha256, "path": f"shards/train/{pack}",
+                     "licence": arm["licence"], "research_only": False, "status": arm["status"], "sources": sources,
+                     "need_tokens": need, "words": words})
+        print(f"{arm['id']}: {pack}: {info.doc_count:,} documents, {info.token_count:,} tokens (target {need:,})",
+              flush=True)
+
+    leaked = Counter(exact=0, contained=0, duplicate=0)
+    screen.screen(((None, text) for text in pools.shard_texts(shards, tokenizer)), set(), leaked)
+    if leaked["exact"] or leaked["contained"]:
+        raise RuntimeError(f"{arm['id']}: the built shards hold eval text: {dict(leaked)}")
+    record = {
+        "id": arm["id"], "source": arm["source"], "lane": arm["lane"], "split": arm["split"],
+        "licence": arm["licence"], "status": "built" if kept else "supply_limited", "atlas_status": arm["status"],
+        "tokenizer_sha256": pools._file_sha256(tokenizer), "need_tokens": arm_need(run_tokens),
+        "available_tokens": sum(tokens.values()), "tokens": sum(row["tokens"] for row in rows),
+        "docs": sum(row["docs"] for row in rows), "words": sum(row["words"] for row in rows),
+        "shares": {pack_name(arm, lang): share for lang, share in _renormalised(kept, shares).items()},
+        "short_languages": short, "short_by_chars": short_by_chars, "screening": dict(counts),
+        "sampled_docs": sum(len(d.docs) for d in drawn.values()), "eval_intersection": 0, "rows": rows,
+    }
+    if unanchored is not None:
+        record["docs_without_page_anchors"] = unanchored
+    record_path.parent.mkdir(parents=True, exist_ok=True)
+    record_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    print(f"{arm['id']}: {record['status']}, {record['tokens']:,} tokens (need {record['need_tokens']:,}, available "
+          f"{record['available_tokens']:,}), short {short}, screened out {dict(counts)}, "
+          f"{time.monotonic() - started:.0f} s", flush=True)
+    return shards
+
+
+# ------------------------------------------------------------------------------------------------------ mix and summary
+
+
+def write_mix(arm: dict, packs: Mapping[str, float], out: Path, *, b0_mix: Path = B0_MIX) -> Path:
+    """Write ``<out>/E6-<source>.yaml``: B0's lanes times 0.9 and the arm's lane at 0.10, B0's pack weights as they
+    are and ``packs``, the arm's pack shares."""
+    b0 = yaml.safe_load(Path(b0_mix).read_text(encoding="utf-8"))
+    mix = {
+        "name": arm["id"],
+        "lanes": {lane: round(weight * (1 - ARM_FRACTION), 6) for lane, weight in b0["lanes"].items()}
+                 | {arm["lane"]: ARM_FRACTION},
+        "exact_lane": b0["exact_lane"],
+        "packs": {**b0["packs"], arm["lane"]: dict(packs)},
+    }
+    path = Path(out) / f"{arm['id']}.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    head = (f"# E6 arm {arm['id']}: B0's mix with every lane x 0.9 and 10% {arm['source']}. Written by\n"
+            f"# bda.proxy.arm_pools (experiments/E6/run_pools.sh); not edited by hand.\n")
+    path.write_text(head + yaml.safe_dump(mix, sort_keys=False), encoding="utf-8")
+    return path
+
+
+def mix_of_record(arm: dict, record: dict, out: Path, *, b0_mix: Path = B0_MIX) -> Path | None:
+    """The arm's mix from its record: written for a built arm; for a ``supply_limited`` one removed and None."""
+    if record["status"] == "built":
+        return write_mix(arm, record["shares"], out, b0_mix=b0_mix)
+    (Path(out) / f"{arm['id']}.yaml").unlink(missing_ok=True)
+    return None
+
+
+def _output(command: list[str]) -> str:
+    try:
+        return subprocess.run(command, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def e6_summary(b0_pools: Path, arms: list[dict], out: Path) -> dict:
+    """Write the E6 ``pools.json`` to ``out`` and return it: B0's shard entries as they are, then every built arm's,
+    from the arms' records. The eval set is B0's."""
+    b0 = json.loads(Path(b0_pools).read_text(encoding="utf-8"))
+    sha = b0["setup"]["tokenizer_sha256"]
+    if other := sorted(record["id"] for record in arms if record["tokenizer_sha256"] != sha):
+        raise ValueError(f"these arms were built with another tokenizer than B0's: {other}")
+    shards = [*b0["shards"], *(row for record in arms for row in record["rows"])]
+    for split in ("train", "eval"):
+        names = Counter(row["name"] for row in shards if row["split"] == split)
+        if twice := sorted(name for name, count in names.items() if count > 1):
+            raise ValueError(f"two {split} shards of one name: {twice}")
+    lanes: Counter = Counter()
+    for row in shards:
+        if row["split"] == "train":
+            lanes[row["lane"]] += row["tokens"]
+    sets = {split: shard_set_sha256([SimpleNamespace(stem=Path(row["name"]), manifest_sha256=row["manifest_sha256"])
+                                     for row in shards if row["split"] == split])
+            for split in ("train", "eval")}
+    if sets["eval"] != b0["shard_set_sha256"]["eval"]:
+        raise ValueError("the eval set is not B0's")
+    summary = {
+        "setup": {
+            "what": "E6 train pools: B0's shards and one pool an arm, with B0's eval slices, as bda-shard-v1",
+            "data": "B0's pools.json entries and new samples of the arms' sources; revisions and sha256s per shard "
+                    "under sources", "tokenizer_sha256": sha, "seed": SEED, "arm_fraction": ARM_FRACTION,
+            "pool_margin": POOL_MARGIN, "run_tokens": RUN_TOKENS,
+            "hardware": _output(["sysctl", "-n", "machdep.cpu.brand_string"]) or platform.machine(),
+            "date": datetime.now(UTC).date().isoformat(), "run": "experiments/E6/run_pools.sh", "tag": "measured",
+        },
+        "train_eval_intersection": b0["train_eval_intersection"] + sum(r["eval_intersection"] for r in arms),
+        "train_tokens_by_lane": dict(lanes),
+        "indic_shares": b0["indic_shares"],
+        "arms": [{key: value for key, value in record.items() if key != "rows"} for record in arms],
+        "shard_set_sha256": sets,
+        "shards": shards,
+    }
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    return summary
+
+
+def copy_b0(b0_root: Path, b0_pools: Path, out: Path) -> None:
+    """Copy B0's train and eval shards, which must be those its ``pools.json`` lists, into ``<out>/shards``."""
+    b0 = json.loads(Path(b0_pools).read_text(encoding="utf-8"))
+    sha = b0["setup"]["tokenizer_sha256"]
+    for split in ("train", "eval"):
+        found = discover_shards(Path(b0_root) / "shards", split, sha)
+        if shard_set_sha256(found) != b0["shard_set_sha256"][split]:
+            raise ValueError(f"{b0_root}: the {split} shards are not those of {b0_pools}")
+        target = Path(out) / "shards" / split
+        require_free_disk(out)
+        target.mkdir(parents=True, exist_ok=True)
+        for info in found:
+            for suffix in SHARD_SUFFIXES:
+                name = info.stem.name + suffix
+                shutil.copyfile(info.stem.with_name(name), target / name)
+
+
+def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
+    """Read every shard under ``out`` back against ``results`` and the mixes (``kaggle.verify_inputs``), then decode
+    them: no train document with an eval document's text, and no arm document that holds half of one. 0 if so."""
+    inputs = load_inputs(out, pools=results, tokenizer=tokenizer)
+    checked = verify_inputs(inputs, mixes)
+    sha = checked["tokenizer_sha256"]
+    summary = json.loads(Path(results).read_text(encoding="utf-8"))
+    arm_lanes = {arm["lane"] for arm in summary["arms"]}
+    evals = list(pools.shard_texts(discover_shards(inputs.shards, "eval", sha), tokenizer))
+    screen = EvalScreen(evals)
+    train = discover_shards(inputs.shards, "train", sha)
+    shared = pools.shard_hashes([s for s in train if s.lane not in arm_lanes], tokenizer) & screen.hashes
+    found = Counter(exact=len(shared), contained=0)
+    arm_texts = pools.shard_texts([s for s in train if s.lane in arm_lanes], tokenizer)
+    counts: Counter = Counter()
+    screen.screen(((None, text) for text in arm_texts), set(), counts)
+    found += counts
+    print(f"checked {checked['train_shards']} train and {checked['eval_shards']} eval shards and {len(mixes)} mixes; "
+          f"train documents with eval text: {found['exact']} exact, {found['contained']} contained")
+    return int(bool(found["exact"] or found["contained"]))
+
+
+# ------------------------------------------------------------------------------------------------------------- the run
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m bda.proxy.arm_pools", description=__doc__.split("\n")[0])
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--list", action="store_true", help="the ids of the included arms")
+    what.add_argument("--arm", help="build the pools and the mix of one arm")
+    what.add_argument("--summary", action="store_true", help="copy B0's shards and write the E6 pools.json")
+    what.add_argument("--check", action="store_true", help="read the shards back and check train against eval")
+    parser.add_argument("--arms", type=Path, default=ARMS)
+    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--b0", type=Path, default=B0_ROOT, help="the folder of B0's shards")
+    parser.add_argument("--mix-dir", type=Path, default=MIX_DIR)
+    parser.add_argument("--results", type=Path, default=RESULTS)
+    parser.add_argument("--tokenizer", type=Path, help="default: the proxy tokenizer of E4b's record")
+    args = parser.parse_args(argv)
+    arms = {arm["id"]: arm for arm in load_arms(args.arms)}
+    if args.list:
+        print("\n".join(arms))
+        return 0
+    tokenizer = args.tokenizer or load_proxy_tokenizer()[0]
+    if args.arm:
+        if args.arm not in arms:
+            parser.error(f"{args.arm!r} is not an included arm of {args.arms}")
+        b0 = json.loads(B0_POOLS.read_text(encoding="utf-8"))
+        evals = discover_shards(args.b0 / "shards", "eval", pools._file_sha256(tokenizer))
+        if shard_set_sha256(evals) != b0["shard_set_sha256"]["eval"]:
+            raise SystemExit(f"{args.b0}: the eval shards are not those of {B0_POOLS}")
+        build_arm(arms[args.arm], args.out, tokenizer, list(pools.shard_texts(evals, tokenizer)))
+        record = json.loads((args.out / "records" / f"{args.arm}.json").read_text(encoding="utf-8"))
+        mix_of_record(arms[args.arm], record, args.mix_dir)
+        return 0
+    mixes = sorted(args.mix_dir.glob("E6-*.yaml"))
+    if args.summary:
+        paths = {name: args.out / "records" / f"{name}.json" for name in arms}
+        if missing := [name for name, path in paths.items() if not path.is_file()]:
+            raise SystemExit(f"these arms are not built: {missing}")
+        records = [json.loads(path.read_text(encoding="utf-8")) for path in paths.values()]
+        copy_b0(args.b0, B0_POOLS, args.out)
+        summary = e6_summary(B0_POOLS, records, args.results)
+        built = sum(record["status"] == "built" for record in records)
+        print(f"{built} arms built, {len(records) - built} supply_limited; {len(summary['shards'])} shards; wrote "
+              f"{args.results}")
+        return 0
+    return check(args.out, args.results, tokenizer, mixes)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

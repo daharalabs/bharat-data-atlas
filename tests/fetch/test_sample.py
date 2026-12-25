@@ -24,7 +24,7 @@ from bda.fetch.sample import read_sample, sample_source
 
 COLUMNS = ["doc_id", "text", "source_id", "lang"]
 MANIFEST_KEYS = {"source_id", "hf_id", "revision", "files", "config", "split", "lang", "max_chars", "max_docs"}
-MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc", "shuffle_buffer", "reader"}
+MANIFEST_KEYS |= {"rows", "chars", "sha256", "seed", "created_utc", "shuffle_buffer", "reader", "capped"}
 REV = "0123456789abcdef0123456789abcdef01234567"
 TEXTS = [f"document number {i:03d}" for i in range(200)]
 
