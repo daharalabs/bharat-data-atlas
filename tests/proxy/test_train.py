@@ -573,6 +573,66 @@ def test_branch_refusals(env, tmp_path, parent):
     assert not (tmp_path / "a" / "metrics.jsonl").exists()
 
 
+def _altered(parent: Path, path: Path, **changes) -> dict:
+    """A copy of ``parent``'s checkpoint at ``path`` with ``changes``; a value of None takes the key away."""
+    ckpt = torch.load(parent, weights_only=True)
+    for key, value in changes.items():
+        if value is None:
+            del ckpt[key]
+        else:
+            ckpt[key] = value
+    torch.save(ckpt, path)
+    return ckpt
+
+
+def test_branch_inherits_parent_mismatches_and_warns(env, tmp_path, parent):
+    inherited = {"step": 10, "key": "code_files_sha256", "files": ["model.py"]}
+    ckpt = _altered(parent, tmp_path / "old.pt", torch="0.0.0", resume_mismatches=[inherited])
+    assert set(ckpt["git"]) == {"commit", "dirty"}
+    with pytest.warns(RuntimeWarning, match="branched from a parent") as warned:
+        m = train.main(branch_argv(env, tmp_path / "b", tmp_path / "old.pt", extra=["--stop-after", "27"]))
+    assert m is None
+    said = [str(w.message) for w in warned if "another" in str(w.message)]
+    assert len(said) == 2 and not any("resuming" in s for s in said)  # once per entry
+    assert "another code_files_sha256" in said[0] and "model.py" in said[0]
+    assert f"another torch: 0.0.0 → {torch.__version__}" in said[1]
+    branch = torch.load(tmp_path / "b" / "ckpt_27.pt", weights_only=True)["branch"]
+    assert branch["parent_torch"] == "0.0.0" and branch["parent_git"] == ckpt["git"]
+    m = train.main(branch_argv(env, tmp_path / "b", tmp_path / "old.pt", extra=["--resume"]))
+    assert m["resume_mismatches"] == [
+        inherited, {"step": 20, "key": "torch", "checkpoint": "0.0.0", "resumed_with": torch.__version__}]
+    assert m["branch_parent_git"] == ckpt["git"]
+    train.main(branch_argv(env, tmp_path / "clean", parent))  # what is recorded changes nothing that is trained
+    assert losses(tmp_path / "b") == losses(tmp_path / "clean")
+    assert_same_weights(tmp_path / "b", tmp_path / "clean")
+
+
+def test_branch_warns_about_a_parent_with_uncommitted_changes(env, tmp_path, parent):
+    git = {"commit": "1" * 40, "dirty": True}
+    _altered(parent, tmp_path / "dirty.pt", git=git)
+    with pytest.warns(RuntimeWarning, match="uncommitted changes"):
+        m = train.main(branch_argv(env, tmp_path / "b", tmp_path / "dirty.pt", steps=12))
+    assert m["branch_parent_git"] == git and m["resume_mismatches"] == []
+
+
+def test_branch_from_old_checkpoint_without_git_warns(env, tmp_path, parent):
+    _altered(parent, tmp_path / "old.pt", git=None)
+    with pytest.warns(RuntimeWarning, match="the parent's git state was not recorded"):
+        m = train.main(branch_argv(env, tmp_path / "b", tmp_path / "old.pt", steps=12))
+    assert m["branch_parent_git"] is None and m["resume_mismatches"] == []
+
+
+def test_resume_from_a_checkpoint_without_git_is_bit_for_bit(env, tmp_path):
+    train.main(argv(env, tmp_path / "straight", steps=8))
+    train.main(argv(env, tmp_path / "split", steps=8, extra=["--stop-after", "4"]))
+    path = tmp_path / "split" / "ckpt_4.pt"
+    _altered(path, path, git=None)
+    m = train.main(argv(env, tmp_path / "split", steps=8, extra=["--resume"]))
+    assert m["resume_mismatches"] == [] and m["branch_parent_git"] is None
+    assert losses(tmp_path / "split") == losses(tmp_path / "straight")
+    assert_same_weights(tmp_path / "split", tmp_path / "straight")
+
+
 # ------------------------------------------------------------------------------------------------------------ mps
 @pytest.mark.skipif(not torch.backends.mps.is_available(), reason="needs an Apple GPU")
 def test_mps_bf16_run_and_resume(env, tmp_path):

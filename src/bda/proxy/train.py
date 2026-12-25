@@ -21,7 +21,9 @@ than the checkpoint's is warned about and recorded in the manifest (``resume_mis
 **Branch.** ``--branch-from <ckpt> --decay-start <step>`` takes the model, optimizers and scaler of a parent run and
 trains ``--tokens`` more on ``--mix``: no warmup, decay from ``--decay-start``. Each pack goes on from the parent's
 cursor; the tokens the parent had drawn but not trained on are dropped and counted. Every paired arm of a study,
-the one that keeps the parent's mix too, goes through this path.
+the one that keeps the parent's mix too, goes through this path. A branch keeps the parent's ``resume_mismatches``,
+adds those between the parent's checkpoint and this process, and records the parent's git state
+(``branch_parent_git``); each is warned about, and so is a parent whose git state is dirty or was not recorded.
 
 **fp16** (a T4 has no bf16 of its own) uses a GradScaler; a step whose gradients overflow moves neither optimizer. The
 run stops after 10 such steps in a row, or when there are more than 5 and more than 1% of the steps (checked at every
@@ -290,9 +292,9 @@ def _code_hashes() -> dict[str, str]:
     return {p.name: _sha256(p) for p in sorted(_HERE.glob("*.py"))}
 
 
-def _resume_mismatches(checkpoint: dict, code: dict[str, str]) -> list[dict]:
-    """What the process that goes on from ``checkpoint`` runs differently from the one that wrote it: warned about and
-    recorded, not refused."""
+def _resume_mismatches(checkpoint: dict, code: dict[str, str], *, warn: bool = True) -> list[dict]:
+    """What the process that goes on from ``checkpoint`` runs differently from the one that wrote it: warned about (by
+    a branch in its own words, ``warn=False``) and recorded, not refused."""
     found = []
     if checkpoint["torch"] != torch.__version__:
         found.append({"step": checkpoint["step"], "key": "torch", "checkpoint": checkpoint["torch"],
@@ -300,10 +302,25 @@ def _resume_mismatches(checkpoint: dict, code: dict[str, str]) -> list[dict]:
     theirs = checkpoint["code_files_sha256"]
     if files := sorted(name for name in theirs.keys() | code.keys() if theirs.get(name) != code.get(name)):
         found.append({"step": checkpoint["step"], "key": "code_files_sha256", "files": files})
-    for mismatch in found:
+    for mismatch in found if warn else []:
         warnings.warn(f"resuming from a checkpoint of another {mismatch['key']}: {mismatch}", RuntimeWarning,
                       stacklevel=2)
     return found
+
+
+def _warn_branch(parent_git: dict | None, mismatches: list[dict]) -> None:
+    """A new branch's warnings: one for each thing its parent's training ran differently, and one if the parent's git
+    state is dirty or unknown."""
+    found = []
+    for m in mismatches:
+        was = f"files {m['files']}" if "files" in m else f"{m['checkpoint']} → {m['resumed_with']}"
+        found.append(f"branched from a parent trained with another {m['key']}: {was} (at step {m['step']})")
+    if parent_git is None:
+        found.append("branched from a parent: the parent's git state was not recorded")
+    elif parent_git["dirty"]:
+        found.append(f"branched from a parent trained with uncommitted changes (commit {parent_git['commit']})")
+    for message in found:
+        warnings.warn(message, RuntimeWarning, stacklevel=3)
 
 
 def git_info() -> dict:
@@ -413,7 +430,7 @@ def main(argv=None) -> dict | None:
     if ckpt is not None and ckpt.get("format") != CKPT_FORMAT:
         raise SystemExit(f"{source}: not a {CKPT_FORMAT} checkpoint")
 
-    code = _code_hashes()  # as loaded: a long run may outlive an edit of the files
+    code, git = _code_hashes(), git_info()  # as loaded: a long run may outlive an edit of the files
     tokenizer_sha256, vocab, eos = _load_tokenizer(a.tokenizer)
     mix = load_mix(a.mix)
     shards = _shards(a.shards, "train", tokenizer_sha256)
@@ -435,7 +452,8 @@ def main(argv=None) -> dict | None:
             raise SystemExit(f"{out}: was not branched from {a.branch_from}")
     elif ckpt is not None:
         branch = {"parent_sha256": _sha256(source), "parent_step": ckpt["step"],
-                  "pending_tokens_dropped": ckpt["sampler_state"]["pending_tokens"]}
+                  "pending_tokens_dropped": ckpt["sampler_state"]["pending_tokens"],
+                  "parent_git": ckpt.get("git"), "parent_torch": ckpt["torch"]}  # B0's checkpoints have no git
         step0 = ckpt["step"]
     else:
         branch = None
@@ -453,6 +471,7 @@ def main(argv=None) -> dict | None:
         schedule = {"total_steps": total, "warmup_steps": 0, "decay_start": decay_start, "checkpoint_steps": []}
     total, named = schedule["total_steps"], schedule["checkpoint_steps"]
 
+    mismatches = []
     if a.resume:
         _check_same(source, ckpt, {**same_run, "mix_sha256": mix.sha256, "shard_set_sha256": shard_set_sha256(shards),
                                    "schedule": schedule})
@@ -465,8 +484,8 @@ def main(argv=None) -> dict | None:
             raise SystemExit(f"{source}: the shards of {differ} are not those the parent trained on, so its cursors "
                              f"mean nothing on them")
         pack_shards = {**parent_packs, **pack_shards}
-    if not a.resume:
-        mismatches = []
+        mismatches = ckpt["resume_mismatches"] + _resume_mismatches(ckpt, code, warn=False)
+        _warn_branch(branch["parent_git"], mismatches)
     stop = total if a.stop_after is None else min(a.stop_after, total)
     if stop <= step0:
         raise SystemExit(f"--stop-after {a.stop_after}: the run is already at step {step0}")
@@ -567,7 +586,7 @@ def main(argv=None) -> dict | None:
                            "shard_set_sha256": shard_set_sha256(shards), "pack_shards": pack_shards,
                            "scaler_skipped_steps": skipped, "scaler_skips_in_a_row": skips_in_a_row,
                            "branch": branch, "torch": str(torch.__version__), "code_files_sha256": code,
-                           "resume_mismatches": mismatches, **same_run}
+                           "resume_mismatches": mismatches, "git": git, **same_run}
                 _write_atomically(out / f"ckpt_{step}.pt", lambda tmp, payload=payload: torch.save(payload, tmp))
                 prune_checkpoints(out, named)
                 t2 = time.time()  # the time to save is not part of the next step
@@ -604,6 +623,7 @@ def main(argv=None) -> dict | None:
         "scaler_skipped_steps": skipped,
         "branch": branch and branch["parent_sha256"], "branch_parent_step": branch and branch["parent_step"],
         "branch_pending_tokens_dropped": branch and branch["pending_tokens_dropped"],
+        "branch_parent_git": branch and branch.get("parent_git"),  # a branch resumed from older code has none
         "pack_epochs": batch.pack_epochs, "first_step_loss": rows[0]["loss"], "final": rows[-1],
         "tokens_per_s_mean": step_tokens * len(steady) / sum(steady) if steady else None,
         "disk": disk, "model_sha256": _sha256(out / "model.pt"), "wall_s": time.time() - t_run,
