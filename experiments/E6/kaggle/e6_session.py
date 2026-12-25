@@ -6,9 +6,10 @@ It stops before training unless torch is 2.11, B0's on Kaggle: another image get
 After a run is scored its two curve checkpoints are scored too and all its checkpoints are deleted; the pilot (E6-1)
 also scores B0's curve points from the attached dataset of B0's runs.
 
-To go on after a session that died, attach its output to the kernel (or save it as a dataset and add that to
-dataset_sources) and push the same BATCH and SESSION again: a finished run is skipped, a partial one resumed. Read
-session_report.json first: the kernel can end normally with a failed or refused run in it.
+Any re-push of a session (a job stopped or deferred, or the session died) needs that session's output attached to the
+kernel (or saved as a dataset and added to dataset_sources): a finished run is then skipped, a partial one resumed.
+Without it every run of the session trains again. Read session_report.json first: the kernel can end normally with a
+failed, stopped or refused run in it.
 """
 import json
 import os
@@ -40,7 +41,10 @@ JOBS = {batch: {"ABCDEFG"[i]: tuple(f"{arm}:{seed}" for seed in SEEDS) for i, ar
 THIRD_BATCH, THIRD_SEED = "E6-4", 1236  # the third seed of the top five, two a session
 
 TOK_S = 12_985  # E0's probe on a T4, measured
-MAX_HOURS = 2.5
+# The driver's cap, setup not counted. The slowest T4 measured (12,422 tok/s) needs about 2.4 h for a run and its curve
+# points; 2.7 h holds a run and its points on one about 11% slower still, and with the setup stays under the push's
+# -t 10800 (the 3.0 h ceiling)
+MAX_HOURS = 2.7
 CURVE_STEPS = "4272,5188"  # the checkpoints a 100M-token run keeps: 70M tokens and the start of the decay
 CURVE_DOCS = 100  # documents of each eval slice at a curve point
 TORCH_PIN = "2.11.0"  # B0's torch on Kaggle (2.11.0+cu130); a study holds one torch minor
@@ -192,7 +196,8 @@ def main():
     if code and not any(any(WORK.glob(pattern)) for pattern in kept):
         raise SystemExit(code)  # nothing to keep: let the version fail
     if code:
-        print("SESSION FAILED: read session_report.json and logs/. The kernel ends normally so that its output is kept.")
+        print("SESSION FAILED: read session_report.json and logs/. The kernel ends normally so that its output is kept. "
+              "Push again only with this output attached.")
 
 
 if __name__ == "__main__":

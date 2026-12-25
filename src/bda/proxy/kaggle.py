@@ -35,16 +35,19 @@ hold one job, a done run is taken, else a trained one, else the one with the fur
 A job that would train and whose mix would wrap a pack (``bda.proxy.capacity``, from the token counts of
 ``pools.json``) is ``refused``: the report names the pack, its pool and the draw, and the other jobs run.
 
-**Curve points** (``--curve-steps``). After its scores, a run's checkpoints of those steps are scored on the first
+**Curve points** (``--curve-steps``, each a checkpoint the run keeps, which is checked before anything trains).
+After its scores, a run's checkpoints of those steps are scored on the first
 ``--curve-docs`` documents of each eval shard into ``<work>/runs/<arm>/s<seed>/eval_curve``, and the run is done only
 with them. ``--prune-after-score`` then deletes a done run's ``ckpt_*.pt``. ``--score-checkpoints ROOT`` scores the
 same points of the finished B0 runs under ``ROOT`` (the attached dataset of B0's runs, never written) into
-``<work>/runs/B0/s<seed>/eval_curve``, after the training jobs; a run is matched to them by arm and seed.
+``<work>/runs/B0/s<seed>/eval_curve``, after the training jobs; a run is matched to them by arm and seed. Points that
+an earlier output under ``--input`` already has are copied, not scored again.
 
 **Hours.** A job is estimated at ``tokens / tok_s / 3600`` (the tokens left, for a resumed run) plus 0.1 h, plus 0.02 h
 for each curve point. No job
 starts if the time passed plus its estimate is over ``max_hours``, and at ``max_hours`` what still runs is stopped,
-so that the session ends by itself and keeps its checkpoints.
+so that the session ends by itself and keeps its checkpoints. A later session takes up only what is attached to it under
+``--input``: without this session's output, its finished runs train again.
 """
 import argparse
 import hashlib
@@ -77,6 +80,7 @@ RUN_OVERHEAD_H = 0.1  # per job: starting, checking the shards, checkpoints and 
 # one curve point, estimate: E0 scored all 9,000 eval documents in 320 to 350 s (measured); a point scores 1,800
 CURVE_H = 0.02
 BASELINE_ARM = "B0"  # the runs --score-checkpoints scores
+SAVE_EVERY = 500  # train.py's default --save-every, which the driver does not change
 GPUS = 2
 TOKENS = 100_000_000
 SHARD_SUFFIXES = (".bin", ".idx.npy", ".docs.parquet", ".json")
@@ -370,6 +374,19 @@ def _refusal(job: Job, inputs: Inputs) -> str | None:
     return None
 
 
+def _check_curve_steps(job: Job, found: Path, curve_steps: tuple[int, ...]) -> None:
+    """Raise ``ValueError`` unless the run ``job`` still has to train will keep a checkpoint of every curve step: one of
+    those ``train.py`` names, or, in a run too short to rotate any out, one ``found`` already holds."""
+    schedule = train.schedule_for(job.tokens)
+    kept = set(schedule["checkpoint_steps"])
+    if schedule["total_steps"] <= SAVE_EVERY:  # no periodic save: what the run holds stays
+        kept |= set(train.find_checkpoints(found))
+    if missing := [step for step in curve_steps if step not in kept]:
+        named = ", ".join(map(str, schedule["checkpoint_steps"])) or "none"
+        raise ValueError(f"{_label(job.arm, job.seed, job.replica)}: --curve-steps {missing} are not checkpoints this "
+                         f"run keeps (a run of {job.tokens:,} tokens names: {named})")
+
+
 def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: float, device: str, model_args: dict,
            tokenizer_sha256: str, dry_run: bool, curve_steps: tuple[int, ...], curve_docs: int) -> dict:
     """What has to be done for ``job``, after copying its earlier run, if there is one, into ``work``."""
@@ -381,6 +398,8 @@ def _entry(job: Job, work: Path, input_root: Path, inputs: Inputs, *, tok_s: flo
     if action in ("done", "curve", "score"):
         _check_job(found, job, tokenizer_sha256)
     reason = _refusal(job, inputs) if action in ("train", "resume") else None
+    if action in ("train", "resume") and not reason:
+        _check_curve_steps(job, found, curve_steps)
     done_tokens = max(train.find_checkpoints(found), default=0) * train.STEP_TOKENS if action == "resume" else 0
     if source is not None and not dry_run:
         _copy_run(source, run_dir)
@@ -416,10 +435,18 @@ def _baseline_runs(root: Path) -> list[tuple[Path, dict]]:
     return [found[seed] for seed in sorted(found)]
 
 
-def _baseline_entries(root: Path, work: Path, inputs: Inputs, *, device: str, tokenizer_sha256: str,
-                      curve_steps: tuple[int, ...], curve_docs: int) -> list[dict]:
-    """One job for each B0 run under ``root``: its curve points, written into ``work``. Everything the scoring would
-    stop at is checked here, before any job starts."""
+def _earlier_points(input_root: Path, seed: int, model_sha256: str, curve_steps: tuple[int, ...],
+                    curve_docs: int) -> Path | None:
+    """A folder under ``input_root`` that holds every curve point of the B0 run of ``seed``; None if there is none."""
+    found = sorted(Path(input_root).rglob(f"runs/{BASELINE_ARM}/s{seed}"))
+    return next((path for path in found if curves_scored(path, model_sha256, curve_steps, curve_docs)), None)
+
+
+def _baseline_entries(root: Path, work: Path, inputs: Inputs, *, input_root: Path, device: str, tokenizer_sha256: str,
+                      curve_steps: tuple[int, ...], curve_docs: int, dry_run: bool) -> list[dict]:
+    """One job for each B0 run under ``root``: its curve points, written into ``work``. Points ``work`` or an earlier
+    output under ``input_root`` already has are not scored again (the earlier ones are copied into ``work``).
+    Everything the scoring would stop at is checked here, before any job starts."""
     eval_set = _read_json(inputs.pools)["shard_set_sha256"]["eval"]
     entries = []
     for source, manifest in _baseline_runs(root):
@@ -430,12 +457,18 @@ def _baseline_entries(root: Path, work: Path, inputs: Inputs, *, device: str, to
             raise ValueError(f"{source}: has no {', '.join(missing)}, so its curve points cannot be scored")
         out = work / "runs" / BASELINE_ARM / f"s{seed}"
         done = curves_scored(out, manifest["model_sha256"], curve_steps, curve_docs)
+        earlier = None if done else _earlier_points(input_root, seed, manifest["model_sha256"], curve_steps,
+                                                    curve_docs)
+        if earlier is not None:
+            done = True
+            if not dry_run:
+                _copy_run(earlier / "eval_curve", out / "eval_curve")
         command = [*_curve_command(source, inputs, device, curve_steps, curve_docs), "--out", str(out / "eval_curve")]
         entries.append({
             "arm": BASELINE_ARM, "mix": None, "seed": seed, "tokens": 0, "replica": None,
             "action": "skip" if done else "curve", "status": "skipped" if done else "planned", "gpu": None,
             "hours_estimated": 0.0 if done else round(len(curve_steps) * CURVE_H, 3), "hours": None, "out": str(out),
-            "from": str(source), "log": str(work / "logs" / f"{BASELINE_ARM}-s{seed}-curve.log"),
+            "from": str(earlier or source), "log": str(work / "logs" / f"{BASELINE_ARM}-s{seed}-curve.log"),
             "commands": [] if done else [command], "baseline_model_sha256": manifest["model_sha256"]})
     return entries
 
@@ -466,8 +499,8 @@ def run_session(jobs: list[Job], *, input_root: Path, work: Path, tok_s: float, 
         raise ValueError(f"jobs listed twice, which would write one folder: {twice} (a repeat needs a tag)")
     checked = verify_inputs(inputs, sorted({job.mix for job in jobs}))
     baseline = [] if score_checkpoints is None else _baseline_entries(
-        score_checkpoints, work, inputs, device=device, tokenizer_sha256=checked["tokenizer_sha256"],
-        curve_steps=curve_steps, curve_docs=curve_docs)
+        score_checkpoints, work, inputs, input_root=input_root, device=device,
+        tokenizer_sha256=checked["tokenizer_sha256"], curve_steps=curve_steps, curve_docs=curve_docs, dry_run=dry_run)
     if both := sorted({_label(j.arm, j.seed, j.replica) for j in jobs for e in baseline
                        if (j.arm, j.folder) == (e["arm"], f"s{e['seed']}")}):
         raise ValueError(f"a job and --score-checkpoints would write one folder: {both}")
@@ -1094,7 +1127,10 @@ def main(argv: list[str] | None = None) -> int:
     line = "SESSION OK" if report["ok"] else "SESSION FAILED"
     if left := [_name(e) for e in report["jobs"] if e["status"] == "deferred"]:
         line += f", {len(left)} JOB(S) DEFERRED ({', '.join(left)})" + (": run another session" if report["ok"] else "")
-    print(f"{line} after {report['elapsed_h']} h", flush=True)
+    again = ""
+    if left or not report["ok"]:
+        again = "; push again only with this session's output attached, or its finished runs train again"
+    print(f"{line} after {report['elapsed_h']} h{again}", flush=True)
     return 0 if report["ok"] else 1
 
 

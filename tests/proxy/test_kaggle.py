@@ -476,6 +476,8 @@ def test_cli_says_when_jobs_are_left(dataset, tmp_path, monkeypatch, capsys, see
                        "--device", "cpu", "--jobs", seeds, "--tok-s", "15000", "--max-hours", "2.5"])
     last = capsys.readouterr().out.strip().splitlines()[-1]
     assert got == code and last.startswith(line), last
+    # a re-push without this session's output would train its runs again
+    assert ("this session's output attached" in last) == (line != "SESSION OK after"), last
 
 
 def test_driver_cpu_end_to_end(dataset, mix, tmp_path):
@@ -927,7 +929,7 @@ def test_a_run_is_done_only_with_its_curve_scores(dataset, mix, tmp_path):
     [only] = entry["commands"]
     assert only[only.index("--curve-steps") + 1] == "2,3" and only[only.index("--curve-docs") + 1] == "100"
 
-    report = session(dataset, tmp_path / "elsewhere", [job], curve_steps=(2, 3), dry_run=True)
+    report = session(dataset, tmp_path / "elsewhere", [job], curve_steps=(4272, 5188), dry_run=True)
     fit, score, curve = report["jobs"][0]["commands"]
     assert "bda.proxy.train" in fit and "--curve-steps" not in score and "--curve-steps" in curve
     assert report["jobs"][0]["hours_estimated"] == pytest.approx(
@@ -1003,6 +1005,29 @@ def test_a_finished_run_carried_from_an_earlier_session_is_pruned_too(dataset, m
     assert train.find_checkpoints(first).keys() == {2}
 
 
+def test_curve_steps_must_be_checkpoints_the_run_will_keep(dataset, mix, tmp_path):
+    def plan(the_jobs, steps, work="work"):
+        return session(dataset, tmp_path / work, the_jobs, curve_steps=steps, dry_run=True)
+
+    whole = jobs(mix, 1234)  # 100M tokens: 4,272 and 5,188 are kept
+    assert plan(whole, (4272, 5188))["jobs"][0]["status"] == "planned"
+    for steps in ((4000,), (4272, 6000), (500,)):
+        with pytest.raises(ValueError, match="4272, 5188"):
+            plan(whole, steps)
+    short = jobs(mix, 1234, tokens=4 * STEP)  # names no checkpoint
+    with pytest.raises(ValueError, match="curve-steps"):
+        plan(short, (2,))
+    ckpt_run(tmp_path / "held" / "runs" / "B0" / "s1234", 2)  # held already, and no later save rotates it out
+    assert plan(short, (2,), "held")["jobs"][0]["action"] == "resume"
+    ckpt_run(tmp_path / "long" / "runs" / "B0" / "s1234", 500)  # later rolling saves would delete it
+    with pytest.raises(ValueError, match="curve-steps"):
+        plan(whole, (500,), "long")
+    assert not (tmp_path / "work").exists()
+    defaults = train.parse_args(["--mix", "m", "--shards", "s", "--seed", "1", "--tokens", "1", "--device", "cpu",
+                                 "--out", "o"])
+    assert kaggle.SAVE_EVERY == defaults.save_every
+
+
 def b0_runs(dataset: Path, root: Path, job_list: list[Job]) -> None:
     """Finished B0 runs with a checkpoint at step 2, as the dataset bda-b0-runs holds them: read-only."""
     for job in job_list:
@@ -1040,6 +1065,37 @@ def test_score_checkpoints_of_the_baseline_runs(dataset, mix, tmp_path):
     assert [j["status"] for j in again["jobs"]] == ["skipped", "skipped"]
 
 
+def test_b0_points_of_an_attached_output_are_not_scored_again(dataset, mix, tmp_path):
+    inputs = tmp_path / "input"
+    shutil.copytree(dataset, inputs / "bda-b0-shards")
+    eval_set = json.loads((dataset / "pools.json").read_text())["shard_set_sha256"]["eval"]
+    for job in jobs(mix, 1234, 1235):
+        run = inputs / "bda-b0-runs" / f"s{job.seed}"
+        finished_run(run, job, dataset)
+        manifest = json.loads((run / "run_manifest.json").read_text())
+        (run / "run_manifest.json").write_text(json.dumps(manifest | {"eval_shard_set_sha256": eval_set}))
+        ckpt_run(run, 2)
+    earlier = inputs / "last-session" / "runs" / "B0"
+    curve_record(earlier / "s1234", 2)
+    folder = earlier / "s1234" / "eval_curve" / "step_2" / "docs.csv"  # Kaggle's folder form of docs.csv.gz
+    folder.mkdir()
+    (folder / "docs.csv.gz.tmp").write_text("slice\n")
+    curve_record(earlier / "s1235", 2, model="e" * 64)  # of another model: not taken
+    work = tmp_path / "work"
+    options = {"score_checkpoints": inputs, "curve_steps": (2,)}
+
+    dry = session(inputs, work, [], dry_run=True, **options)
+    assert [(j["seed"], j["status"]) for j in dry["jobs"]] == [(1234, "skipped"), (1235, "planned")]
+    assert not work.exists()
+    report = session(inputs, work, [], tok_s=1.0, max_hours=0.001, **options)  # nothing fits: only the copy happens
+    assert [j["status"] for j in report["jobs"]] == ["skipped", "deferred"]
+    out = work / "runs" / "B0" / "s1234"
+    assert kaggle.curves_scored(out, "f" * 64, (2,), 100)  # carried on with this session's output
+    assert (out / "eval_curve" / "step_2" / "docs.csv" / "docs.csv.gz.tmp").is_file()
+    assert not (out / "run_manifest.json").exists()
+    assert report["jobs"][0]["from"] == str(earlier / "s1234")
+
+
 def test_score_checkpoints_fails_before_anything_runs(dataset, mix, tmp_path):
     job = jobs(mix, 1234, tokens=4 * STEP)[0]
     run = tmp_path / "root" / "s1234"
@@ -1068,13 +1124,21 @@ def test_score_checkpoints_fails_before_anything_runs(dataset, mix, tmp_path):
         plan()
 
 
-def test_the_pilot_session_fits_its_hours(mix):
-    """The pilot: both seeds of one arm with their curve points, then three B0 runs' curve points, at 12,985 tok/s."""
+def test_the_pilot_session_fits_its_hours(mix, tmp_path, monkeypatch):
+    """The pilot: both seeds of one arm with their curve points, then three B0 runs' curve points. The kernel's cap
+    holds all of it on the slowest T4 measured (B0 seed 1234, 12,422 tok/s); on one 11% slower still, the training runs
+    and B0's first two points fit and the last B0 run's are deferred. All under the push's 3 h."""
+    scope, _ = e6_scope(monkeypatch, tmp_path)
+    cap = scope["MAX_HOURS"]
     two = [Job("E6-x", str(mix), seed, 100_000_000) for seed in (1234, 1235)]
     extra = 2 * kaggle.CURVE_H
-    assert kaggle.plan_session(two, tok_s=12_985, max_hours=2.5, extra_h=extra) == [[two[0]], [two[1]]]
-    per_job = kaggle.estimate_hours(100_000_000, 12_985) + extra
-    assert per_job + 2 * extra <= 2.5  # the GPU that takes two of the three B0 runs
+    assert kaggle.plan_session(two, tok_s=12_985, max_hours=cap, extra_h=extra) == [[two[0]], [two[1]]]
+    slowest, slower = (kaggle.estimate_hours(100_000_000, tok_s) + extra for tok_s in (12_422, 12_422 * 0.89))
+    assert slowest + 2 * extra <= cap  # the GPU that takes two of the three B0 runs
+    assert slower + extra <= cap < slower + 2 * extra
+    assert cap + 0.1 < 10_800 / 3600  # setup included, under -t 10800
+    request = (E6 / "BATCH_REQUEST.md").read_text()
+    assert f"`MAX_HOURS` = {cap} h" in request and f"--max-hours {cap}" in request and "--max-hours 2.5" not in request
     with pytest.raises(ValueError, match="alone"):
         kaggle.plan_session(two, tok_s=12_985, max_hours=2.25, extra_h=extra)
 
@@ -1209,7 +1273,7 @@ def test_e6_kernel_calls_the_driver_as_planned(tmp_path, monkeypatch):
     scope["main"]()  # as committed: the pilot, session A
     args = kaggle.parse_args(driver_args(calls))
     assert args.jobs == "E6-sangraha-verified:1234,E6-sangraha-verified:1235"
-    assert (args.tok_s, args.max_hours, args.input, args.curve_docs) == (12_985, 2.5, "/kaggle/input", 100)
+    assert (args.tok_s, args.max_hours, args.input, args.curve_docs) == (12_985, 2.7, "/kaggle/input", 100)
     assert Path(args.mix_dir) == tmp_path / "clone" / "experiments" / "E6" / "arms"
     assert args.curve_steps == (4272, 5188) == tuple(train.schedule_for(100_000_000)["checkpoint_steps"])
     assert args.prune_after_score and args.score_checkpoints == "/kaggle/input"
@@ -1252,31 +1316,96 @@ def test_e6_jobs_cover_included_arms_once(tmp_path, monkeypatch):
     assert all(len(session_) == 2 for sessions in scope["JOBS"].values() for session_ in sessions.values())
 
 
-def _git(*args) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True, text=True, check=False)
+def _git(repo: Path, *args) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+
+
+# what a session runs or reads: after the pin, none of these may change without a new pin
+PINNED_PATHS = [f"src/bda/proxy/{name}.py" for name in
+                ("kaggle", "train", "eval_bpb", "mixture", "model", "muon", "shards", "capacity", "bench")]
+PINNED_PATHS += ["experiments/E6/arms", "experiments/E6/results/pools.json"]
+
+
+def pin_problems(repo: Path, pin: str, arms: list[str]) -> list[str]:
+    """Why ``pin`` must not be pushed; empty if it may."""
+    if _git(repo, "merge-base", "--is-ancestor", pin, "HEAD").returncode:
+        return [f"{pin} is not a commit of this history"]
+    source = _git(repo, "show", f"{pin}:src/bda/proxy/kaggle.py").stdout
+    problems = [f"the pinned driver has no {flag}" for flag in
+                ("--mix-dir", "--curve-steps", "--prune-after-score", "--score-checkpoints") if flag not in source]
+    # B0@<step> controls need the parent's mix in the manifest (read from the file: main's shas differ by merge)
+    if "branch_parent_mix_sha256" not in _git(repo, "show", f"{pin}:src/bda/proxy/train.py").stdout:
+        problems.append("the pinned train.py does not record the parent's mix")
+    if _git(repo, "cat-file", "-e", f"{pin}:experiments/E6/results/pools.json").returncode:
+        problems.append("the pinned tree has no experiments/E6/results/pools.json")
+    listed = _git(repo, "ls-tree", "--name-only", pin, "experiments/E6/arms/").stdout.split()
+    if missing := [arm for arm in arms if f"experiments/E6/arms/{arm}.yaml" not in listed]:
+        problems.append(f"the pinned tree has no mix for {missing}")
+    changed = _git(repo, "diff", "--name-only", pin, "HEAD", "--", *PINNED_PATHS)
+    if changed.returncode or changed.stdout.strip():
+        problems.append(f"changed since the pin: {changed.stdout.split() or changed.stderr}")
+    return problems
+
+
+def kernel_arms() -> list[str]:
+    scope = {"__name__": "kernel_under_test"}
+    exec(compile(E6_SCRIPT.read_text(), str(E6_SCRIPT), "exec"), scope)  # noqa: S102
+    return [arm for arms in scope["ARMS"].values() for arm in arms]
 
 
 def test_e6_pin_is_in_git_history():
-    """The pin is set at PR time. Until then the placeholder passes, except with BDA_RELEASE=1, the check before a
-    push (experiments/E6/BATCH_REQUEST.md): then the pin must be a commit of this history that holds what the kernel
-    runs."""
+    """The pin is set at PR time. Until then this skips, except with BDA_RELEASE=1, the check before a push
+    (experiments/E6/BATCH_REQUEST.md): then the pin must be a commit of this history that holds what the kernel runs,
+    and nothing a session runs or reads may have changed since."""
     [pin] = re.findall(r'^COMMIT = "([0-9a-f]{40})"', E6_SCRIPT.read_text(), re.MULTILINE)
     release = os.environ.get("BDA_RELEASE") == "1"
     if pin == PLACEHOLDER:
         assert not release, "COMMIT in experiments/E6/kaggle/e6_session.py is still the placeholder"
-        return
-    if _git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        pytest.skip("COMMIT is the placeholder")
+    if _git(REPO, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
         assert not release, "a release check needs the full history"
         pytest.skip("shallow clone: the history is not here")
-    assert _git("merge-base", "--is-ancestor", pin, "HEAD").returncode == 0, f"{pin} is not in this history"
-    source = _git("show", f"{pin}:src/bda/proxy/kaggle.py").stdout
-    for flag in ("--mix-dir", "--curve-steps", "--prune-after-score", "--score-checkpoints"):
-        assert flag in source, f"the pinned code has no {flag}"
-    # B0@<step> controls need the parent's mix in the manifest (read from the file: main's shas differ by merge)
-    assert "branch_parent_mix_sha256" in _git("show", f"{pin}:src/bda/proxy/train.py").stdout
-    assert _git("cat-file", "-e", f"{pin}:experiments/E6/results/pools.json").returncode == 0
-    mixes = _git("ls-tree", "--name-only", pin, "experiments/E6/arms/").stdout.split()
-    assert "experiments/E6/arms/E6-sangraha-verified.yaml" in mixes
+    if release:
+        assert pin_problems(REPO, pin, kernel_arms()) == []
+    else:
+        assert _git(REPO, "merge-base", "--is-ancestor", pin, "HEAD").returncode == 0, f"{pin} is not in this history"
+
+
+def test_the_release_check_of_a_pin(tmp_path):
+    def git(*args):
+        done = _git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false",
+                    *args)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
+    def put(name: str, text: str):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text(text)
+
+    def commit() -> str:
+        git("add", "-A")
+        git("commit", "-q", "-m", "x")
+        return git("rev-parse", "HEAD")
+
+    git("init", "-q")
+    put("src/bda/proxy/kaggle.py", "--mix-dir --curve-steps --prune-after-score --score-checkpoints\n")
+    put("src/bda/proxy/train.py", "branch_parent_mix_sha256\n")
+    put("experiments/E6/results/pools.json", "{}\n")
+    put("experiments/E6/arms/E6-a.yaml", "name: E6-a\n")
+    pin = commit()
+    assert pin_problems(tmp_path, pin, ["E6-a"]) == []
+    assert "E6-b" in pin_problems(tmp_path, pin, ["E6-a", "E6-b"])[0]
+    put("experiments/E6/kaggle/e6_session.py", "COMMIT\n")  # the pin itself, and later analysis code, may change
+    put("src/bda/proxy/e6.py", "x\n")
+    after = commit()
+    assert pin_problems(tmp_path, pin, ["E6-a"]) == []
+    for changed in ("src/bda/proxy/mixture.py", "experiments/E6/arms/E6-a.yaml", "experiments/E6/results/pools.json"):
+        put(changed, "changed\n")
+        commit()
+        [problem] = pin_problems(tmp_path, pin, ["E6-a"])
+        assert "changed since the pin" in problem and changed in problem
+        git("reset", "-q", "--hard", after)
+    assert "not a commit" in pin_problems(tmp_path, "1" * 40, ["E6-a"])[0]
 
 
 def test_the_e6_batch_request_edits_lines_that_are_in_the_files():

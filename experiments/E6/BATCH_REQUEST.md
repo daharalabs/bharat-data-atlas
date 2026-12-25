@@ -7,8 +7,12 @@
 Every hour is an `estimate`. What: proxy LM, 58,466,816 parameters, 100M tokens a run, fp16 with Muon's Newton–Schulz in fp32 (the speed lever was declined, so this is B0's setup). Data: the E6 `pools.json`. Tokenizer: sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Hardware: Tesla T4 × 2, torch 2.11.0+cu130 (B0's). Rate: 12,985 tok/s a GPU `measured` (E0). Date: 2026-12-25.
 
 - A run: 100,000,000 / 12,985 / 3600 + 0.1 (start, checks, checkpoints, scoring) + 2 × 0.02 (its two curve points; E0 scored 9,000 documents in 320–350 s `measured`, a point scores 1,800) = **2.28 h**.
-- A session: two runs side by side, plus 0.1 h of setup = **2.38 h**. The driver stops itself at `MAX_HOURS` = 2.5 h (setup not counted); each push has the ceiling `-t 10800` (3.0 h).
+- A session: two runs side by side, plus 0.1 h of setup = **2.38 h**. The driver stops itself at `MAX_HOURS` = 2.7 h (setup not counted); each push has the ceiling `-t 10800` (3.0 h).
 - The pilot also scores the curve points of B0's three seeds (6 points, after the two training runs): 2.46 h.
+
+**Margin under the cap.** The slowest T4 measured trained at 12,422 tok/s `measured` (B0 seed 1234's mean). At that rate a run and its curve points take 2.38 h of driver time `estimate`, and the pilot's GPU that also scores two B0 seeds 2.46 h. 2.7 h still holds both training runs and their curve points on a GPU about 11% slower than that (2.65 h `estimate`); the pilot's last B0 run's points would then be `deferred`, and nothing of them is lost. With the setup it is 2.8 h, under the 3.0 h of `-t 10800`.
+
+**At the cap** the driver kills what still runs and marks it `stopped`; the kernel ends normally, so its output is kept. A checkpoint is written every 500 steps, so at most about 11 minutes of training are lost a run (500 steps at 12,422 tok/s `estimate`). The run is resumed by pushing the session again **with that output attached** ("Any re-push", below).
 
 ## The batches
 
@@ -61,12 +65,12 @@ The last line fails on the placeholder, on a pin that is not in the history, and
 
 ### Dry runs on the Mac (not run yet: they need `data/E6`)
 
-Nothing is written and nothing uploaded. Expected: one pair of runs a session, every session ≤ 2.5 h, no `REFUSED` line (the command exits 1 if a mix would wrap a pack).
+Nothing is written and nothing uploaded. Expected: one pair of runs a session, every session ≤ 2.7 h, no `REFUSED` line (the command exits 1 if a mix would wrap a pack).
 
 ```bash
 dry() {
   .venv/bin/python -m bda.proxy.kaggle --dry-run --input data/E6 --mix-dir experiments/E6/arms \
-    --tok-s 12985 --max-hours 2.5 --curve-steps 4272,5188 --prune-after-score --jobs "$@"
+    --tok-s 12985 --max-hours 2.7 --curve-steps 4272,5188 --prune-after-score --jobs "$@"
 }
 pairs() { for arm in "$@"; do printf 'E6-%s:1234,E6-%s:1235,' "$arm" "$arm"; done | sed 's/,$//'; }
 dry "$(pairs sangraha-verified)" --score-checkpoints data/runs/B0          # E6-1
@@ -142,6 +146,6 @@ kaggle kernels output <your username>/bda-e6-session -p data/kaggle/out-e6-E6-1-
 
 **Then check:** `session_report.json` has no `failed`, `refused`, `stopped` or `deferred` job; `environment.json` says torch `2.11.0+cu130`; copy the run manifests into `experiments/E6/runs/` (username replaced by `KAGGLE_USERNAME`; B0's three from `experiments/M4/runs/` once, as the study's baseline) and run `check_study`; gather the run folders under `data/runs/E6/<arm>/s<seed>`, with B0's three under `data/runs/E6/B0/`. Fill the actual hours in `BUDGET.md` from the quota page.
 
-**B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`.
+**B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`. B0 is scored once: a re-pushed pilot takes the points an attached output already has.
 
-**If a session dies:** save its output as a private dataset (or attach it in `kernel_sources`), add it to `dataset_sources` in that session's `kernel-metadata.json` and push the same folder again. A finished run is not run again and one with checkpoints is resumed. A run that has its scores but not its curve points is only scored. A re-run uses hours beyond the estimate: it needs its own yes once the batch's ceiling would be passed.
+**Any re-push of a session** (a job `stopped` or `deferred`, or the session died) **must attach that session's output.** Save it as a private dataset (its own yes, like every dataset) and add it to `dataset_sources`, or attach it in `kernel_sources`, in that session's `kernel-metadata.json`; then push the same folder again. **Without the output the kernel starts from nothing and both runs train again** (about 2.3 h for the pilot's two). With it, a finished run is not run again, one with checkpoints is resumed, and one that has its scores but not its curve points is only scored. A re-run uses hours beyond the estimate: it needs its own yes once the batch's ceiling would be passed.
