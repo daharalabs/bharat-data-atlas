@@ -13,7 +13,9 @@ documents are not independent, so its interval is too narrow) and ``pooled`` (wh
 reported beside the label, and an arm that earns while ``agentic_json`` is worse is labelled as flagged.
 
 **Top five.** The five arms with the lowest target delta, ties by the ``pooled`` delta, from the runs of seeds 1234 and
-1235 only, so that it is the same before and after the third seeds run. It is written once every built arm has both.
+1235 only, so that it is the same before and after the third seeds run. A built arm that has not run is left out and
+listed (``missing_arms``); while an arm that did run lacks one of the two seeds there is no ``top5.json``, and one an
+earlier call wrote is removed.
 
 **Words.** Arms swap tokens, not words: tokens a run drew from each pack of its arm's lane (``composition.jsonl``)
 times that pack's words per token (``words / tokens`` of ``pools.json``), the mean over the arm's seeds.
@@ -28,7 +30,7 @@ it and exits non-zero. A point that is there and is not this run's is refused.
 import argparse
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 import pandas as pd
@@ -54,12 +56,13 @@ TOP_RULE = (f"the {TOP} arms with the lowest target delta_mean, ties by pooled d
 
 
 # ----------------------------------------------------------------------------------------------------------- the rule
-def label_arms(table: pd.DataFrame, targets: Mapping[str, str]) -> pd.DataFrame:
-    """One row per arm of ``table`` (``analyze.compare``'s), in the order of ``targets`` (arm -> target slice)."""
+def label_arms(table: pd.DataFrame, targets: Mapping[str, str], *, slices: Iterable[str]) -> pd.DataFrame:
+    """One row per arm of ``table`` (``analyze.compare``'s), in the order of ``targets`` (arm -> target slice).
+    ``slices`` are those of the δ file: each of them has to be there for every arm, or it could not veto."""
     arms = set(table["arm"])
     if unknown := sorted(arms - set(targets)):
         raise ValueError(f"no target slice for {unknown}: not arms of the arm table")
-    every = set(table["slice"])
+    every = set(table["slice"]) | set(slices)
     rows = []
     for arm in (a for a in targets if a in arms):
         of_arm = table[table["arm"] == arm]
@@ -250,6 +253,8 @@ def main(argv: list[str] | None = None) -> None:
         if missing := missing_points(pd.read_csv(a.results / "curves.csv")):
             raise SystemExit(f"missing curve points, left out of the curve figure: {', '.join(missing)}")
         return
+    top_path = a.results / "top5.json"
+    top_path.unlink(missing_ok=True)  # rewritten below or not at all: never one of other runs
 
     fixed = json.loads(a.delta.read_text(encoding="utf-8"))
     comparison = json.loads((a.results / "compare.json").read_text(encoding="utf-8"))
@@ -264,23 +269,27 @@ def main(argv: list[str] | None = None) -> None:
     analyze.check_baseline(runs, fixed, BASELINE)
     _check_table(table, runs)
 
-    labels = label_arms(table, targets)
+    labels = label_arms(table, targets, slices=fixed["delta"])
     labels.to_csv(a.results / "labels.csv", index=False)
     print(labels[["arm", "target", "target_delta", "worse_rows", "seeds", "label"]].to_string(index=False))
 
     built = [arm["id"] for arm in pools["arms"] if arm["status"] == "built"]
+    ran = {r.arm for r in runs}
+    not_run = [arm for arm in built if arm not in ran]
     two = [r for r in runs if r.seed in TOP_SEEDS]
     have = {(r.arm, r.seed) for r in two}
-    if missing := [f"{arm}/{seed}" for arm in built for seed in TOP_SEEDS if (arm, seed) not in have]:
-        print(f"top5.json not written: it needs both seeds of every built arm, and lacks {', '.join(missing)}")
+    if short := [f"{arm}/{seed}" for arm in sorted(ran - {BASELINE}) for seed in TOP_SEEDS if (arm, seed) not in have]:
+        print(f"top5.json not written: it needs both seeds of every arm that ran, and lacks {', '.join(short)}")
     else:
         both = analyze.compare(two, baseline=BASELINE, delta=fixed["delta"], n_boot=analyze.MIN_BOOT)
-        ranked = label_arms(both, targets)  # its intervals are not used: the ranking is of means
+        ranked = label_arms(both, targets, slices=fixed["delta"])  # its intervals are not used: the ranking is of means
         top = top_five(ranked, both)
-        _write_json(a.results / "top5.json", {
+        _write_json(top_path, {
             "tag": "measured", "setup": analyze.setup_line(two), "rule": TOP_RULE, "seeds": list(TOP_SEEDS),
-            "top5": top, "arms": ranked[["arm", "target", "target_delta", "pooled_delta"]].to_dict("records")})
+            "top5": top, "missing_arms": not_run, "arms": ranked[["arm", "target", "target_delta", "pooled_delta"]].to_dict("records")})
         print(f"top {TOP} (seeds {TOP_SEEDS[0]} and {TOP_SEEDS[1]}): {', '.join(top)}")
+        if not_run:
+            print(f"built arms that have not run, not in the ranking: {', '.join(not_run)}")
 
     words = words_table(runs, pools, {arm["id"]: arm["lane"] for arm in arms})
     words.to_csv(a.results / "words.csv", index=False)

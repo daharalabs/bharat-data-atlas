@@ -35,8 +35,12 @@ def table(arm, changes=None, *, seeds=2, band=0.005):
     return pd.DataFrame(rows, columns=analyze.COLUMNS)
 
 
+def labelled(frame, targets):
+    return e6.label_arms(frame, targets, slices=ROWS)
+
+
 def label(changes, target="indic_mean"):
-    [row] = e6.label_arms(table("X", changes), {"X": target}).to_dict("records")
+    [row] = labelled(table("X", changes), {"X": target}).to_dict("records")
     return row
 
 
@@ -84,23 +88,40 @@ def test_better_needs_both_ci_and_delta():
     assert (row["target_verdict"], row["label"]) == ("no difference", "no gain")
 
 
+@pytest.mark.parametrize(("mean", "low", "high"), [
+    (0.02, -0.001, 0.04),  # past δ, but the CI spans 0
+    (0.005, 0.004, 0.006),  # exactly +δ, the CI above 0
+    (-0.005, -0.006, -0.004),  # exactly -δ, the CI below 0
+    (0.02, 0.0, 0.04),  # past δ, the CI touches 0 from above
+    (-0.02, -0.04, 0.0),  # past -δ, the CI touches 0 from below
+])
+def test_verdict_boundaries_are_no_difference(mean, low, high):
+    assert analyze.verdict(mean, low, high, 0.005) == "no difference"
+
+
+def test_label_refuses_a_veto_slice_of_the_delta_file_that_no_arm_has():
+    frame = table("X", {"indic_mean": -0.02})
+    with pytest.raises(ValueError, match="math"):
+        labelled(frame[frame["slice"] != "math"], {"X": "indic_mean"})
+
+
 def test_labels_keep_the_order_of_the_arm_table():
     both = pd.concat([table("B", {"indic_mean": -0.02}), table("A", {"math": 0.02})])
-    found = e6.label_arms(both, {"A": "indic_mean", "C": "math", "B": "indic_mean"})
+    found = labelled(both, {"A": "indic_mean", "C": "math", "B": "indic_mean"})
     assert list(found["arm"]) == ["A", "B"] and list(found.columns) == e6.LABEL_COLUMNS
 
 
 def test_label_refuses_an_unknown_arm_and_a_missing_row():
     with pytest.raises(ValueError, match="no target slice"):
-        e6.label_arms(table("X"), {"Y": "math"})
+        labelled(table("X"), {"Y": "math"})
     for name in ("math", "indic_mean", "agentic_json", "pooled"):
         short = table("X")
         short = short[short["slice"] != name]
         both = pd.concat([short, table("Y")])  # another arm has the row, so its absence shows
         with pytest.raises(ValueError, match=name):
-            e6.label_arms(both, {"X": "en_indian", "Y": "en_indian"})
+            labelled(both, {"X": "en_indian", "Y": "en_indian"})
     with pytest.raises(ValueError, match="twice"):
-        e6.label_arms(pd.concat([table("X"), table("X")]), {"X": "math"})
+        labelled(pd.concat([table("X"), table("X")]), {"X": "math"})
 
 
 # ------------------------------------------------------------------------------------------------------------ top five
@@ -108,16 +129,16 @@ def test_top_five_order_and_ties():
     deltas = {"a": (-0.01, 0.0), "b": (-0.05, 0.0), "c": (-0.02, 0.001), "d": (-0.02, -0.001), "e": (0.02, -0.1),
               "f": (-0.03, 0.0), "g": (-0.005, 0.0)}
     both = pd.concat([table(arm, {"indic_mean": mean, "pooled": pooled}) for arm, (mean, pooled) in deltas.items()])
-    labels = e6.label_arms(both, dict.fromkeys(deltas, "indic_mean"))
+    labels = labelled(both, dict.fromkeys(deltas, "indic_mean"))
     assert e6.top_five(labels, both) == ["b", "f", "d", "c", "a"]
 
 
 def test_top_five_of_fewer_arms_and_of_two_seeds_only():
     one = table("X", {"indic_mean": -0.02})
-    assert e6.top_five(e6.label_arms(one, {"X": "indic_mean"}), one) == ["X"]
+    assert e6.top_five(labelled(one, {"X": "indic_mean"}), one) == ["X"]
     three = table("X", {"indic_mean": -0.02}, seeds=3)
     with pytest.raises(ValueError, match="before any third seed"):
-        e6.top_five(e6.label_arms(three, {"X": "indic_mean"}), three)
+        e6.top_five(labelled(three, {"X": "indic_mean"}), three)
 
 
 # --------------------------------------------------------------------------------------------------------------- words
@@ -429,14 +450,38 @@ def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):
     assert json.loads((results / "top5.json").read_text())["arms"] == before
 
 
-def test_main_writes_no_top_five_before_every_built_arm_has_both_seeds(study, tmp_path, capsys):
+def test_main_ranks_the_arms_that_ran_and_lists_the_built_ones_that_did_not(study, tmp_path, capsys):
     results = copied(study, tmp_path, "results")
     pools = json.loads((results / "pools.json").read_text())
     pools["arms"].append({"id": "E6-z", "status": "built", "lane": "e6.z"})
     (results / "pools.json").write_text(json.dumps(pools))
     run_main(study, study / "runs", results)
+    top = json.loads((results / "top5.json").read_text())
+    assert (top["top5"], top["missing_arms"]) == ([ARM], ["E6-z"])
+    assert "E6-z" in capsys.readouterr().out
+
+
+def test_main_removes_a_stale_top_five_it_cannot_rewrite(study, tmp_path, capsys):
+    """An arm with one seed of the two cannot be ranked, and leaving it out would rank without it."""
+    runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
+    run_main(study, runs, results)
+    assert (results / "top5.json").is_file()
+    shutil.rmtree(runs / ARM / "s1235")
+    analyze.main(["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out",
+                  str(results / "compare.csv"), "--n-boot", "1000"])
+    run_main(study, runs, results)
     assert not (results / "top5.json").exists() and (results / "labels.csv").exists()
-    assert "lacks E6-z/1234, E6-z/1235" in capsys.readouterr().out
+    assert f"lacks {ARM}/1235" in capsys.readouterr().out
+
+
+def test_main_holds_the_baseline_to_the_delta_file(study, tmp_path):
+    """B0's scores are those δ was fixed on: one rescored is refused, whatever compare.csv says."""
+    runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
+    packed = runs / "B0" / "s1234" / "eval" / "docs.csv.gz"
+    docs = pd.read_csv(packed, dtype={"doc_id": str})
+    docs.assign(bits=docs["bits"] * 1.01).to_csv(packed, index=False, compression="gzip")
+    with pytest.raises(ValueError, match="not the run δ came from"):
+        run_main(study, runs, results)
 
 
 def test_main_refuses_another_delta_file(study, tmp_path):

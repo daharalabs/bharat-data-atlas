@@ -40,7 +40,7 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 **Gates.** Each row is approved on its own, after the row above has landed and been read.
 
 - **E6-2 only after the pilot passes:** both runs `done`; `python -m bda.proxy.check_study experiments` passes with the pilot's manifests in `experiments/E6/runs/`; the `e6.sangraha-verified` lane share in `composition.jsonl` is 0.100 ± 0.002 over the run; no arm pack wrapped (`pack_epochs` 0); `analyze --delta` runs end to end.
-- **E6-4 only while the budget re-walk still holds cut 4** (`python -m bda.proxy.budget … --used <actual so far>`); if it does not, propose cut 4 instead. The top 5 come from `results/top5.json`.
+- **E6-4 only while the budget re-walk still holds cut 4** (`python -m bda.proxy.budget … --used <actual so far>`); if it does not, propose cut 4 instead. The top 5 come from `results/top5.json`; read its `missing_arms` first (built arms that have not run are not ranked).
 
 ## Before E6-1
 

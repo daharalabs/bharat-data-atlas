@@ -19,7 +19,7 @@ def results(tmp_path):
                          "verdict": analyze.verdict(mean, mean - 0.001, mean + 0.001, 0.005)})
     table = pd.DataFrame(rows, columns=analyze.COLUMNS)
     table.to_csv(tmp_path / "compare.csv", index=False)
-    e6.label_arms(table, TARGETS).to_csv(tmp_path / "labels.csv", index=False)
+    e6.label_arms(table, TARGETS, slices=sorted(set(table["slice"]))).to_csv(tmp_path / "labels.csv", index=False)
     return tmp_path / "compare.csv", tmp_path / "labels.csv"
 
 
@@ -47,3 +47,22 @@ def test_figure_refuses_a_missing_row_and_an_unknown_slice(tmp_path):
     table.assign(slice=table["slice"].replace("indic.hi", "new")).to_csv(compare, index=False)
     with pytest.raises(ValueError, match="no place"):
         source_value.draw(compare, labels, tmp_path / "figures")
+
+
+@pytest.mark.parametrize(("sign", "verdict", "pole"), [(-1, "better", 0), (1, "worse", 2)])
+def test_figure_colours_lower_bpb_as_better_and_higher_as_worse(tmp_path, sign, verdict, pole):
+    """Every cell and the target dot past the clip: only that direction's pole is painted."""
+    compare, labels = results(tmp_path)
+    table = pd.read_csv(compare, keep_default_na=False)
+    table = table.assign(delta_mean=sign * 0.04, ci_low=sign * 0.04 - 0.001, ci_high=sign * 0.04 + 0.001,
+                         verdict=verdict)
+    table.to_csv(compare, index=False)
+    e6.label_arms(table, TARGETS, slices=sorted(set(table["slice"]))).to_csv(labels, index=False)
+    paths = source_value.draw(compare, labels, tmp_path / "figures")
+    for mode, path in zip(("light", "dark"), paths, strict=False):
+        svg = path.read_text()
+        assert source_value.POLES[mode][pole] in svg
+        assert source_value.POLES[mode][2 - pole] not in svg
+    # the poles themselves: blue for better, red for worse
+    for better, _, worse in source_value.POLES.values():
+        assert int(better[5:7], 16) > int(better[1:3], 16) and int(worse[1:3], 16) > int(worse[5:7], 16)
