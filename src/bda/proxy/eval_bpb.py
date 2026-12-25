@@ -24,8 +24,15 @@ and only runs scored with the same ones are paired.
 ``bda.proxy.train`` starts from with the same ``--seed`` and model size. Written to ``--out``: ``docs.csv.gz``
 (``slice, doc_id, bits, bytes, tokens``), ``slices.csv`` (``slice, bpb, docs, tokens, bytes``, then ``indic_mean`` and
 ``pooled``) and, last, ``eval.json`` (what was scored, with what).
+
+**Curve points.** ``--run`` with ``--curve-steps 4272,5188`` scores the run's checkpoints of those steps on the first
+``--curve-docs`` (100) documents of each eval shard, in shard order, into ``<run>/eval_curve/step_<step>/`` (``--out``
+replaces ``<run>/eval_curve``; the run folder is only read then). Their ``eval.json`` names the run (arm, seed,
+replica, the sha256 of its final model), the checkpoint and the sha256 of the document ids; ``model_sha256`` is null,
+since these are not the scores of ``model.pt``.
 """
 import argparse
+import hashlib
 import json
 import math
 from datetime import UTC, datetime
@@ -43,6 +50,7 @@ from bda.proxy.shards import ShardInfo, open_shard, shard_set_sha256
 LN2 = math.log(2)
 INDIC_PREFIX = "indic."
 MAX_BATCH_TOKENS = 16_384
+CURVE_DOCS = 100  # documents of each eval shard at a curve point
 
 
 # ---------------------------------------------------------------------------------------------------- windows
@@ -141,15 +149,17 @@ def slice_table(docs: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _shard_docs(shard: ShardInfo, seq_len: int, bos_id: int):
-    """``(rows, windows, owner)`` of one shard: a row (without bits) per document, and each window's document."""
+def _shard_docs(shard: ShardInfo, seq_len: int, bos_id: int, limit: int | None = None):
+    """``(rows, windows, owner)`` of one shard: a row (without bits) per document, and each window's document. With
+    ``limit``, of its first ``limit`` documents only."""
     tokens, offsets = open_shard(shard)
     meta = pq.read_table(f"{shard.stem}.docs.parquet", columns=["doc_id", "n_tokens", "n_bytes"]).to_pandas()
     if not np.array_equal(meta["n_tokens"].to_numpy(), np.diff(offsets)):
         raise ValueError(f"{shard.stem}: docs.parquet does not match idx.npy")
     name = shard.slice or shard.stem.name
     rows, windows, owner = [], [], []
-    for j, (doc_id, n_bytes) in enumerate(zip(meta["doc_id"], meta["n_bytes"], strict=True)):
+    taken = meta if limit is None else meta.head(limit)
+    for j, (doc_id, n_bytes) in enumerate(zip(taken["doc_id"], taken["n_bytes"], strict=True)):
         document = np.asarray(tokens[offsets[j]:offsets[j + 1]], dtype=np.int64)
         found = doc_windows(document, seq_len, bos_id)
         scored = sum(int((targets != -100).sum()) for _, targets in found)
@@ -162,10 +172,13 @@ def _shard_docs(shard: ShardInfo, seq_len: int, bos_id: int):
 
 
 def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: int, device: str, precision: str,
-                 out_dir: Path, step: int | None = None, model_sha256: str | None = None) -> pd.DataFrame:
+                 out_dir: Path, step: int | None = None, model_sha256: str | None = None,
+                 docs_per_slice: int | None = None, extra: dict | None = None) -> pd.DataFrame:
     """Score every document of ``eval_shards``, write the three files into ``out_dir`` and return the document rows.
 
-    ``step`` and ``model_sha256`` say which model this is; they go into ``eval.json`` (``score_run`` gives both)."""
+    ``step`` and ``model_sha256`` say which model this is; they go into ``eval.json`` (``score_run`` gives both), as
+    does ``extra``. With ``docs_per_slice`` only the first documents of each shard are scored, and ``eval.json`` records
+    the number and the sha256 of the lines ``slice<TAB>doc_id`` of those scored."""
     if not eval_shards:
         raise ValueError("no eval shards to score")
     if len(tokenizers := {s.tokenizer_sha256 for s in eval_shards}) > 1:
@@ -177,7 +190,7 @@ def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: i
     stride = default_stride(seq_len)
     rows = []
     for shard in sorted(eval_shards, key=lambda s: s.stem.name):
-        docs, windows, owner = _shard_docs(shard, seq_len, bos_id)
+        docs, windows, owner = _shard_docs(shard, seq_len, bos_id, docs_per_slice)
         # an id past the embedding is not an error on every device
         if windows and (top := max(int(max(x.max(), y.max())) for x, y in windows)) >= model.c.vocab_size:
             raise ValueError(f"{shard.stem}: token id {top} is outside the model's vocabulary of {model.c.vocab_size}")
@@ -197,6 +210,10 @@ def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: i
         "tokens": int(frame["tokens"].sum()), "bytes": int(frame["bytes"].sum()), "git": train.git_info(),
         "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
     }
+    if docs_per_slice is not None:
+        listed = "".join(f"{name}\t{doc_id}\n" for name, doc_id in zip(frame["slice"], frame["doc_id"], strict=True))
+        record |= {"docs_per_slice": docs_per_slice, "doc_ids_sha256": hashlib.sha256(listed.encode()).hexdigest()}
+    record |= extra or {}
     train._write_atomically(out / "docs.csv.gz", lambda tmp: frame.to_csv(
         tmp, index=False, compression={"method": "gzip", "mtime": 0}))
     train._write_atomically(out / "slices.csv", lambda tmp: slice_table(frame).to_csv(tmp, index=False))
@@ -206,29 +223,91 @@ def score_slices(model, eval_shards: list[ShardInfo], *, seq_len: int, bos_id: i
 
 
 # ------------------------------------------------------------------------------------------------------ models
+def _finished_manifest(run_dir: Path) -> dict:
+    if not (run_dir / "run_manifest.json").is_file():
+        raise SystemExit(f"{run_dir}: not a finished run (no run_manifest.json)")
+    return json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+
+
+def _run_shards(manifest: dict, shards_root: Path) -> list[ShardInfo]:
+    """The eval shards under ``shards_root``, which must be those the run of ``manifest`` recorded."""
+    shards = eval_shards(shards_root, manifest["tokenizer_sha256"])
+    recorded = manifest["eval_shard_set_sha256"]
+    if recorded is not None and recorded != shard_set_sha256(shards):
+        raise SystemExit(f"{shards_root}: not the eval shards the run recorded ({recorded})")
+    return shards
+
+
+def _run_precision(manifest: dict, device: str, precision: str | None) -> str:
+    """The precision asked for, else the run's own on its own kind of device, else ``auto``."""
+    return precision or (manifest["precision"] if device == manifest["device"] else "auto")
+
+
 def score_run(run_dir: Path, shards_root: Path, *, device: str, precision: str | None = None,
               out_dir: Path | None = None) -> pd.DataFrame:
     """Score the final model of the finished run in ``run_dir`` into ``out_dir`` (``<run>/eval``), with the run's
     context length and, on its own kind of device, its precision."""
     run_dir = Path(run_dir).expanduser().resolve()
-    if not (run_dir / "run_manifest.json").is_file():
-        raise SystemExit(f"{run_dir}: not a finished run (no run_manifest.json)")
-    manifest = json.loads((run_dir / "run_manifest.json").read_text(encoding="utf-8"))
+    manifest = _finished_manifest(run_dir)
     model_sha256 = train._sha256(run_dir / "model.pt")
     if model_sha256 != manifest["model_sha256"]:
         raise SystemExit(f"{run_dir}: model.pt is not the one the manifest names")
-    shards = eval_shards(shards_root, manifest["tokenizer_sha256"])
-    recorded = manifest["eval_shard_set_sha256"]
-    if recorded is not None and recorded != shard_set_sha256(shards):
-        raise SystemExit(f"{shards_root}: not the eval shards the run recorded ({recorded})")
+    shards = _run_shards(manifest, shards_root)
     saved = torch.load(run_dir / "model.pt", map_location="cpu", weights_only=True)
     model = ProxyLM(ModelConfig(**saved["config"]))
     model.load_state_dict(saved["state_dict"])
-    if precision is None:
-        precision = manifest["precision"] if device == manifest["device"] else "auto"
     return score_slices(model, shards, seq_len=manifest["args"]["seq_len"], bos_id=manifest["bos_id"], device=device,
-                        precision=precision, out_dir=out_dir or run_dir / "eval", step=manifest["steps"],
-                        model_sha256=model_sha256)
+                        precision=_run_precision(manifest, device, precision), out_dir=out_dir or run_dir / "eval",
+                        step=manifest["steps"], model_sha256=model_sha256)
+
+
+def curve_dir(run_dir: Path, step: int) -> Path:
+    """Where the scores of a run's checkpoint of ``step`` go."""
+    return Path(run_dir) / "eval_curve" / f"step_{step}"
+
+
+def score_checkpoint(run_dir: Path, step: int, shards_root: Path, *, device: str, docs_per_slice: int = CURVE_DOCS,
+                     out_dir: Path | None = None, precision: str | None = None) -> pd.DataFrame:
+    """Score the model of ``ckpt_<step>.pt`` of the finished run in ``run_dir`` on the first ``docs_per_slice``
+    documents of each eval shard, into ``out_dir`` (``<run>/eval_curve/step_<step>``; give one for a run folder that
+    cannot be written)."""
+    if docs_per_slice < 1:
+        raise ValueError(f"docs_per_slice {docs_per_slice} is not 1 or more")
+    run_dir = Path(run_dir).expanduser().resolve()
+    manifest = _finished_manifest(run_dir)
+    path = run_dir / f"ckpt_{step}.pt"
+    if not path.is_file():
+        raise SystemExit(f"{run_dir}: no checkpoint of step {step} (pruned, or not a step the run kept)")
+    shards = _run_shards(manifest, shards_root)
+    saved = torch.load(path, map_location="cpu", weights_only=True)
+    if saved.get("format") != train.CKPT_FORMAT:
+        raise SystemExit(f"{path}: not a {train.CKPT_FORMAT} checkpoint")
+    if saved["step"] != step:
+        raise SystemExit(f"{path}: is of step {saved['step']}")
+    for key, value, recorded in (("seed", saved["seed"], manifest["seed"]),
+                                 ("mix", saved["mix_sha256"], manifest["weights_sha256"]),
+                                 ("tokenizer", saved["tokenizer_sha256"], manifest["tokenizer_sha256"])):
+        if value != recorded:
+            raise SystemExit(f"{path}: its {key} is {value!r}, not the run's ({recorded!r})")
+    model = ProxyLM(ModelConfig(**saved["model_config"]))
+    model.load_state_dict(saved["model"])
+    extra = {"arm": manifest["arm"], "seed": manifest["seed"], "replica": manifest.get("replica"),
+             "run_model_sha256": manifest["model_sha256"], "checkpoint_sha256": train._sha256(path)}
+    return score_slices(model, shards, seq_len=manifest["args"]["seq_len"], bos_id=manifest["bos_id"], device=device,
+                        precision=_run_precision(manifest, device, precision),
+                        out_dir=out_dir or curve_dir(run_dir, step), step=step, docs_per_slice=docs_per_slice,
+                        extra=extra)
+
+
+def steps_list(text: str) -> tuple[int, ...]:
+    """``4272,5188`` as a tuple of steps (an argparse type)."""
+    try:
+        steps = tuple(int(item) for item in text.split(","))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a list of steps such as 4272,5188") from None
+    if any(step < 1 for step in steps) or len(set(steps)) != len(steps):
+        raise argparse.ArgumentTypeError(f"{text!r}: each step is 1 or more, and listed once")
+    return steps
 
 
 def parse_args(argv=None):
@@ -238,7 +317,10 @@ def parse_args(argv=None):
     what.add_argument("--run", help="folder of a finished run: score its model.pt")
     what.add_argument("--step", type=int, choices=[0], help="0: score the untrained model of --seed")
     p.add_argument("--eval-shards", required=True, help="folder holding the eval shards (searched recursively)")
-    p.add_argument("--out", help="folder of the scores (with --run: <run>/eval)")
+    p.add_argument("--out", help="folder of the scores (with --run: <run>/eval, or <run>/eval_curve)")
+    p.add_argument("--curve-steps", type=steps_list, help="with --run: score these checkpoints instead of model.pt")
+    p.add_argument("--curve-docs", type=int, default=CURVE_DOCS,
+                   help=f"with --curve-steps: documents of each eval shard (default {CURVE_DOCS})")
     p.add_argument("--device", choices=["mps", "cuda", "cpu"], required=True)
     p.add_argument("--precision", choices=["auto", "bf16", "fp16", "fp32"], help="default: the run's, else auto")
     p.add_argument("--seed", type=int, help="with --step 0: the training seed")
@@ -251,11 +333,22 @@ def parse_args(argv=None):
         p.error("--step 0 needs --seed and --out")
     if a.run and (a.seed is not None or a.tokenizer or a.seq_len):
         p.error("--seed, --tokenizer and --seq-len come from the run's manifest with --run")
+    if a.curve_steps and not a.run:
+        p.error("--curve-steps needs --run")
+    if a.curve_docs < 1:
+        p.error("--curve-docs is 1 or more")
     return a
 
 
 def main(argv=None) -> pd.DataFrame:
     a = parse_args(argv)
+    if a.curve_steps:
+        for step in a.curve_steps:
+            out = Path(a.out) / f"step_{step}" if a.out else curve_dir(a.run, step)
+            docs = score_checkpoint(a.run, step, a.eval_shards, device=a.device, precision=a.precision,
+                                    docs_per_slice=a.curve_docs, out_dir=out)
+            print(f"step {step}: {len(docs):,} documents, wrote {out}", flush=True)
+        return docs
     if a.run:
         out = Path(a.out) if a.out else Path(a.run) / "eval"
         docs = score_run(a.run, a.eval_shards, device=a.device, precision=a.precision, out_dir=out)
