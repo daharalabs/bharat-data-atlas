@@ -1,8 +1,11 @@
 """E6's analysis: the frozen rule, the top five, words delivered, the curve points and the results CLI."""
 import hashlib
 import json
+import os
 import random
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -335,8 +338,7 @@ def test_curves_refuse_missing_and_foreign_points(study, tmp_path):
     kept = (point / "eval.json").read_text()
 
     for changes, match in (({"run_model_sha256": "0" * 64}, "another run"), ({"docs_per_slice": 3}, "3 documents"),
-                           ({"precision": "bf16"}, "precision"), ({"doc_ids_sha256": "0" * 64}, "documents"),
-                           ({"seed": 9}, "no curve point")):
+                           ({"precision": "bf16"}, "precision"), ({"seed": 9}, "no run here")):
         _edit(point / "eval.json", **changes)
         with pytest.raises(ValueError, match=match):
             e6.curves(runs)
@@ -349,9 +351,66 @@ def test_curves_refuse_missing_and_foreign_points(study, tmp_path):
     with pytest.raises(ValueError, match="no run here"):
         e6.curves(runs)
     shutil.rmtree(runs / "again")
-    shutil.rmtree(point)
-    with pytest.raises(ValueError, match=f"no curve point.*B0/1236 step {first}"):
+    docs = pd.read_csv(point / "docs.csv.gz", dtype={"doc_id": str})
+    docs.assign(doc_id=docs["doc_id"] + "x").to_csv(point / "docs.csv.gz", index=False, compression="gzip")
+    with pytest.raises(ValueError, match="not the first"):
         e6.curves(runs)
+
+
+def test_curves_mark_a_missing_point(study, tmp_path):
+    runs = copied(study, tmp_path)
+    whole = e6.curves(runs)
+    assert set(whole["point"]) == {"scored"}
+    shutil.rmtree(runs / "B0" / "s1236" / "eval_curve" / "step_7")
+    found = e6.curves(runs)
+    gone = (found["arm"] == "B0") & (found["seed"] == 1236) & (found["step"] == 7)
+    assert gone.sum() == len(EVAL) + 2 and set(found.loc[gone, "point"]) == {"missing"}
+    assert found.loc[gone, "bpb"].isna().all() and (found.loc[gone, "docs"] == 0).all()
+    pd.testing.assert_frame_equal(found[~gone], whole[~gone])
+    # a run without any point still has its last step, from its full scoring
+    for folder in runs.rglob("eval_curve"):
+        shutil.rmtree(folder)
+    none = e6.curves(runs)
+    pd.testing.assert_frame_equal(none[none["step"] == 10], whole[whole["step"] == 10])
+    assert set(none.loc[none["step"] != 10, "point"]) == {"missing"}
+
+
+def run_sh(study, runs, tmp_path):
+    env = os.environ | {"PYTHON": sys.executable, "RUNS": str(runs), "RESULTS": str(tmp_path / "results"),
+                        "FIGURES": str(tmp_path / "figures"), "DELTA": str(study / "delta.json"),
+                        "ARMS": str(study / "arms.yaml")}
+    return subprocess.run(["bash", str(ROOT / "experiments" / "E6" / "run.sh")], env=env, capture_output=True,
+                          text=True, check=False)
+
+
+MAIN_OUTPUTS = ("results/compare.csv", "results/labels.csv", "results/top5.json", "results/words.csv",
+                "results/curves.csv", "figures/e6_source_value_light.svg", "figures/e6_source_value.png",
+                "figures/e6_curves_light.svg", "figures/e6_curves_dark.svg")
+
+
+@pytest.mark.parametrize("missing", [False, True])
+def test_run_sh_makes_every_result_and_then_fails_for_a_missing_point(study, tmp_path, missing):
+    runs = copied(study, tmp_path)
+    copied(study, tmp_path, "results")  # for its pools.json
+    for name in ("compare.csv", "compare.json"):
+        (tmp_path / "results" / name).unlink()
+    for name in ("labels.csv", "top5.json", "words.csv", "curves.csv", "e6.json"):
+        (tmp_path / "results" / name).unlink(missing_ok=True)
+    if missing:
+        shutil.rmtree(runs / "B0" / "s1236" / "eval_curve" / "step_7")
+        shutil.rmtree(runs / ARM / "s1234" / "eval_curve" / "step_8")
+
+    done = run_sh(study, runs, tmp_path)
+
+    assert [name for name in MAIN_OUTPUTS if not (tmp_path / name).is_file()] == [], done.stderr
+    svg = (tmp_path / "figures" / "e6_curves_light.svg").read_text()
+    if missing:
+        assert done.returncode != 0
+        for point in (f"{ARM}/1234 step 8", "B0/1236 step 7"):
+            assert point in done.stderr.splitlines()[-1] and point in svg
+    else:
+        assert done.returncode == 0, done.stderr
+        assert "Missing" not in svg
 
 
 def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):

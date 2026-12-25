@@ -20,7 +20,10 @@ times that pack's words per token (``words / tokens`` of ``pools.json``), the me
 
 **Curves.** bpb at each checkpoint step and at the last step, on the documents the curve points scored (the first 100 of
 each eval slice); the last step's come from the run's full scoring. A curve point belongs to the run its ``eval.json``
-names (arm, seed, model sha256), wherever it lies under ``--runs-dir``: B0's were scored from its attached runs.
+names (arm, seed, model sha256), wherever it lies under ``--runs-dir``: B0's were scored from its attached runs. A
+point that is not there stops nothing: ``curves.csv`` marks it (``point`` is ``missing``), the curve figure
+(``bda.figures.source_curves``) leaves it out and says so, and ``--check-curves``, the last step of ``run.sh``, lists
+it and exits non-zero. A point that is there and is not this run's is refused.
 """
 import argparse
 import hashlib
@@ -43,7 +46,7 @@ BASELINE = "B0"
 LABEL_COLUMNS = ["arm", "target", "target_delta", "target_ci_low", "target_ci_high", "target_verdict", "worse_rows",
                  "seeds", "label", "agentic_delta", "agentic_verdict", "pooled_delta", "pooled_verdict"]
 WORD_COLUMNS = ["arm", "lane", "seeds", "tokens", "words", "words_per_token"]
-CURVE_COLUMNS = ["arm", "seed", "step", "slice", "bpb", "docs"]
+CURVE_COLUMNS = ["arm", "seed", "step", "slice", "bpb", "docs", "point"]  # point: scored or missing
 RULE = ("earns: target row better (95% CI below 0 and -delta_mean > δ) and no veto row worse; the veto is every slice "
         "except agentic_json, and indic_mean; agentic_json and pooled are reported and do not veto")
 TOP_RULE = (f"the {TOP} arms with the lowest target delta_mean, ties by pooled delta_mean, from seeds "
@@ -160,47 +163,60 @@ def _curve_points(runs_root: Path) -> dict[tuple[str, int, int], tuple[Path, dic
 
 
 def curves(runs_root: Path) -> pd.DataFrame:
-    """bpb of every run under ``runs_root`` at its checkpoint steps and its last, on the curve documents."""
+    """bpb of every run under ``runs_root`` at its checkpoint steps and its last, on the curve documents. A step without
+    a curve point has its rows all the same, with no bpb and ``point`` ``missing``."""
     runs = analyze.primary(analyze.load_runs(runs_root))
+    analyze.check_same_docs(runs)
     points = _curve_points(runs_root)
-    wanted = {(r.arm, r.seed, step): r for r in runs for step in r.manifest["schedule"]["checkpoint_steps"]
+    wanted = {(r.arm, r.seed, step) for r in runs for step in r.manifest["schedule"]["checkpoint_steps"]
               if step < r.manifest["steps"]}
-    if missing := [f"{arm}/{seed} step {step}" for arm, seed, step in sorted(set(wanted) - set(points))]:
-        raise ValueError(f"no curve point (eval_curve) of {', '.join(missing)} under {runs_root}")
     if stray := [f"{arm}/{seed} step {step} ({points[arm, seed, step][0]})"
-                 for arm, seed, step in sorted(set(points) - set(wanted))]:
+                 for arm, seed, step in sorted(set(points) - wanted)]:
         raise ValueError(f"curve points of no run here: {', '.join(stray)}")
-    documents, scored = None, {}
-    for (arm, seed, step), run in sorted(wanted.items()):
-        folder, record = points[arm, seed, step]
-        if record["run_model_sha256"] != run.manifest["model_sha256"]:
-            raise ValueError(f"{folder}: a curve point of another run of {arm}/{seed} (model sha256 "
-                             f"{record['run_model_sha256']}, the run's is {run.manifest['model_sha256']})")
-        if record["docs_per_slice"] != CURVE_DOCS:
-            raise ValueError(f"{folder}: {record['docs_per_slice']} documents a slice, not {CURVE_DOCS}")
-        for key in analyze.SAME_SCORING:
-            if record[key] != run.eval_record[key]:
-                raise ValueError(f"{folder}: {key} is {record[key]!r}, that of the run's scores is "
-                                 f"{run.eval_record[key]!r}")
-        documents = documents or record["doc_ids_sha256"]
-        if record["doc_ids_sha256"] != documents:
-            raise ValueError(f"{folder}: its documents are not those of the other curve points")
-        scored[arm, seed, step] = analyze.read_docs(analyze.find_docs(folder), record)
 
     rows = []
     for run in sorted(runs, key=lambda r: (r.arm, r.seed)):
-        own = [(step, docs) for (arm, seed, step), docs in scored.items() if (arm, seed) == (run.arm, run.seed)]
-        if not own:
-            raise ValueError(f"{run.arm}/{run.seed}: no checkpoint step before its last")
-        same = ["slice", "doc_id", "bytes", "tokens"]
-        final = own[0][1][same].merge(run.docs, how="left", on=same, validate="one_to_one")
-        if final["bits"].isna().any():
-            raise ValueError(f"{run.path}: its full scoring lacks documents of its curve points")
-        for step, docs in [*sorted(own, key=lambda item: item[0]), (run.manifest["steps"], final)]:
-            for name, members, agg in slice_groups(docs["slice"]):
+        # the documents of a curve point: the first of each eval shard, so of each slice as the full scoring lists them
+        final = run.docs.groupby("slice", sort=False).head(CURVE_DOCS)
+        groups = slice_groups(final["slice"])
+        for step in sorted(step for arm, seed, step in wanted if (arm, seed) == (run.arm, run.seed)):
+            point = points.get((run.arm, run.seed, step))
+            docs = None if point is None else _point_docs(*point, run, final)
+            for name, members, agg in groups:
                 rows.append({"arm": run.arm, "seed": run.seed, "step": step, "slice": name,
-                             "bpb": group_value(docs, members, agg), "docs": int(docs["slice"].isin(members).sum())})
-    return pd.DataFrame(rows, columns=CURVE_COLUMNS)
+                             "bpb": None if docs is None else group_value(docs, members, agg),
+                             "docs": 0 if docs is None else int(docs["slice"].isin(members).sum()),
+                             "point": "missing" if docs is None else "scored"})
+        for name, members, agg in groups:
+            rows.append({"arm": run.arm, "seed": run.seed, "step": run.manifest["steps"], "slice": name,
+                         "bpb": group_value(final, members, agg), "docs": int(final["slice"].isin(members).sum()),
+                         "point": "scored"})
+    return pd.DataFrame(rows, columns=CURVE_COLUMNS).astype({"bpb": float})
+
+
+def _point_docs(folder: Path, record: dict, run, expected: pd.DataFrame) -> pd.DataFrame:
+    """The document scores of the curve point in ``folder``, which must be of ``run``, scored as the run was and on
+    ``expected``'s documents."""
+    if record["run_model_sha256"] != run.manifest["model_sha256"]:
+        raise ValueError(f"{folder}: a curve point of another run of {run.arm}/{run.seed} (model sha256 "
+                         f"{record['run_model_sha256']}, the run's is {run.manifest['model_sha256']})")
+    if record["docs_per_slice"] != CURVE_DOCS:
+        raise ValueError(f"{folder}: {record['docs_per_slice']} documents a slice, not {CURVE_DOCS}")
+    for key in analyze.SAME_SCORING:
+        if record[key] != run.eval_record[key]:
+            raise ValueError(f"{folder}: {key} is {record[key]!r}, that of the run's scores is "
+                             f"{run.eval_record[key]!r}")
+    docs = analyze.read_docs(analyze.find_docs(folder), record)
+    same = ["slice", "doc_id", "bytes", "tokens"]
+    if not docs[same].reset_index(drop=True).equals(expected[same].reset_index(drop=True)):
+        raise ValueError(f"{folder}: its documents are not the first {CURVE_DOCS} of each slice of the run's scoring")
+    return docs
+
+
+def missing_points(table: pd.DataFrame) -> list[str]:
+    """``arm/seed step N`` of every curve point that ``curves.csv`` marks as missing."""
+    gone = table.loc[table["point"] == "missing", ["arm", "seed", "step"]].drop_duplicates()
+    return [f"{arm}/{seed} step {step}" for arm, seed, step in gone.itertuples(index=False)]
 
 
 # ---------------------------------------------------------------------------------------------------------------- CLI
@@ -227,7 +243,13 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--results", type=Path, default=Path("experiments/E6/results"))
     parser.add_argument("--delta", type=Path, default=Path("experiments/B0/results/delta.json"))
     parser.add_argument("--arms", type=Path, default=Path("experiments/E6/arms.yaml"))
+    parser.add_argument("--check-curves", action="store_true",
+                        help="only: exit non-zero if curves.csv in --results marks a missing curve point")
     a = parser.parse_args(argv)
+    if a.check_curves:
+        if missing := missing_points(pd.read_csv(a.results / "curves.csv")):
+            raise SystemExit(f"missing curve points, left out of the curve figure: {', '.join(missing)}")
+        return
 
     fixed = json.loads(a.delta.read_text(encoding="utf-8"))
     comparison = json.loads((a.results / "compare.json").read_text(encoding="utf-8"))
@@ -263,12 +285,15 @@ def main(argv: list[str] | None = None) -> None:
     words = words_table(runs, pools, {arm["id"]: arm["lane"] for arm in arms})
     words.to_csv(a.results / "words.csv", index=False)
     print(words.to_string(index=False))
-    curves(a.runs_dir).to_csv(a.results / "curves.csv", index=False)
+    points = curves(a.runs_dir)
+    points.to_csv(a.results / "curves.csv", index=False)
+    if missing := missing_points(points):
+        print(f"missing curve points: {', '.join(missing)}")
     _write_json(a.results / "e6.json", {
         "tag": "measured", "setup": comparison["setup"], "rule": RULE,
         "words": "tokens drawn from the arm's lane (composition.jsonl) x words per token of each pack (pools.json), "
                  "the mean over seeds; arms swap tokens, not words",
-        "curves": f"bpb on the first {CURVE_DOCS} documents of each eval slice"})
+        "curves": f"bpb on the first {CURVE_DOCS} documents of each eval slice", "missing_curve_points": missing})
 
 
 if __name__ == "__main__":

@@ -148,6 +148,6 @@ kaggle kernels output <your username>/bda-e6-session -p data/kaggle/out-e6-E6-1-
 
 **B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`. B0 is scored once: a re-pushed pilot takes the points an attached output already has.
 
-**The results**, after E6-3 and again after E6-4: `bash experiments/E6/run.sh` (the comparison, the labels, `top5.json`, the words delivered, the curves and the figure).
+**The results**, after E6-3 and again after E6-4: `bash experiments/E6/run.sh` (the comparison, the labels, `top5.json`, the words delivered, the curves and the two figures). With a curve point missing it still makes all of them, then lists it and exits non-zero.
 
 **Any re-push of a session** (a job `stopped` or `deferred`, or the session died) **must attach that session's output.** Save it as a private dataset (its own yes, like every dataset) and add it to `dataset_sources`, or attach it in `kernel_sources`, in that session's `kernel-metadata.json`; then push the same folder again. **Without the output the kernel starts from nothing and both runs train again** (about 2.3 h for the pilot's two). With it, a finished run is not run again, one with checkpoints is resumed, and one that has its scores but not its curve points is only scored. A re-run uses hours beyond the estimate: it needs its own yes once the batch's ceiling would be passed.
