@@ -9,7 +9,7 @@
 # 10,999,071 tokens, supply in proxy tokens, both `estimate` (file sizes and characters per token, 2026-12-25):
 #   e6.pmindia          ur  about 0.67M of 1.11M (both sides of its pairs)
 #   e6.wikisource-indic gu  about 0.25M of 1.3M
-#   e6.wikisource-indic pa  about 0.7M of 1.1M
+#   e6.wikisource-indic pa  about 0.8M of 1.1M
 
 - id: E6-sangraha-verified
   source: sangraha-verified
