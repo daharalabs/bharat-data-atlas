@@ -525,13 +525,14 @@ def test_draw_goes_through_the_file_subset_for_sansad(tmp_path, monkeypatch):
     assert seen == {"files": 8, "lang": None, "max_chars": 1000}
 
 
-@pytest.mark.parametrize(("top", "shard", "capped", "short"), [(0, 0, True, 0), (5, 2, False, 5), (0, 3, True, 3)])
+# a file that ran out and was made up by another is recorded, not short
+@pytest.mark.parametrize(("top", "shard", "capped", "short"), [(0, 0, True, 0), (5, 2, False, 5), (0, 3, True, 0)])
 def test_draw_reads_hplts_shortfall(tmp_path, monkeypatch, top, shard, capped, short):
     def hplt(code, folder, *, max_chars, seed):
         assert code == "hin_Deva"
         return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
                           {"max_chars": max_chars, "seed": seed, "short_by_chars": top,
-                           "shards": [{"short_by_chars": shard}, {"short_by_chars": 0}]})
+                           "shards": [{"short_by_chars": shard, "tries": 2}, {"short_by_chars": 0, "tries": 1}]})
 
     monkeypatch.setattr(extra, "hplt_sample", hplt)
     entry = arm("hplt-3", languages=["hi"], fetch="hplt")
@@ -629,6 +630,25 @@ def test_the_hplt_sample_is_reused_only_with_the_same_map_and_file_count(tmp_pat
     draw("hi", 10)
     draw("hi", 10)
     assert len(calls) == 3
+
+
+def test_an_hplt_sample_with_a_short_file_never_read_twice_is_drawn_again(tmp_path, monkeypatch):
+    """A sample written before R-M4-13 does not say whether its short file was cut."""
+    calls = []
+
+    def hplt(code, folder, *, max_chars, seed):
+        calls.append(max_chars)
+        shard = {"short_by_chars": 9} if len(calls) == 1 else {"short_by_chars": 9, "tries": 2}
+        return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
+                          {"max_chars": max_chars, "seed": seed, "short_by_chars": 0, "shards": [shard],
+                           "map_sha256": extra.HPLT_MAP_SHA256[code], "files_wanted": extra.HPLT_SHARDS})
+
+    monkeypatch.setattr(extra, "hplt_sample", hplt)
+    entry = arm("hplt-3", languages=["hi"], fetch="hplt")
+    draw = arm_pools.drawer(entry, source("hplt-3", {"lang_codes": {"hi": "hin_Deva"}}, None), tmp_path)
+    for _ in range(3):
+        draw("hi", 10)
+    assert calls == [10, 10]
 
 
 @pytest.mark.parametrize("name", ["E6-pralekha", "E6-wikisource-indic", "E6-supreme-court-judgments"])

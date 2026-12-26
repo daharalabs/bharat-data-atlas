@@ -9,6 +9,7 @@ on ``.in`` hosts. The samples have the columns, the manifest and the atomic writ
 
 import glob
 import hashlib
+import http.client
 import io
 import json
 import random
@@ -16,7 +17,7 @@ import unicodedata
 import urllib.request
 from collections import Counter
 from collections.abc import Iterator
-from itertools import batched
+from itertools import batched, islice
 from pathlib import Path
 from typing import BinaryIO
 
@@ -201,16 +202,58 @@ def fetch_bounded(url: str, max_bytes: int, *, prefix: bool = False) -> bytes:
     return data
 
 
+class _Counted:
+    """A binary stream that counts what was read of it."""
+
+    def __init__(self, raw: BinaryIO):
+        self.raw, self.count = raw, 0
+
+    def read(self, size: int = -1) -> bytes:
+        data = self.raw.read(size)
+        self.count += len(data)
+        return data
+
+
 def _zst_lines(url: str) -> Iterator[dict]:
     """The JSON lines of a ``.jsonl.zst`` file, streamed: an early stop leaves the rest unfetched. A response with no
-    line at all is an error."""
+    line at all is an error, and so is one read to its end that brought less than its ``Content-Length``: a cut stream,
+    which ``http.client`` would end without saying so.
+    """
     empty = True
-    with _open_url(url) as raw, zstandard.ZstdDecompressor().stream_reader(raw, read_across_frames=True) as stream:
-        for line in io.TextIOWrapper(stream, encoding="utf-8"):
-            empty = False
-            yield json.loads(line)
+    with _open_url(url) as raw:
+        counted = _Counted(raw)
+        with zstandard.ZstdDecompressor().stream_reader(counted, read_across_frames=True) as stream:
+            for line in io.TextIOWrapper(stream, encoding="utf-8"):
+                empty = False
+                yield json.loads(line)
+        length = raw.headers.get("Content-Length") if hasattr(raw, "headers") else None
+        if length is not None and counted.count < int(length):
+            raise ValueError(f"{url}: cut stream: {counted.count:,} of {int(length):,} bytes")
     if empty:
         raise ValueError(f"{url}: empty response")
+
+
+# what a stream that was cut raises: a short line, a zstd frame, the connection
+_CUT_ERRORS = (ValueError, OSError, zstandard.ZstdError, http.client.HTTPException)
+
+
+def _hplt_read(shard: str, lang: str, share: int, skip: int) -> tuple[list[dict], bool, int]:
+    """``(documents, capped, tries)`` of one file, from its document ``skip`` on, up to ``share`` characters. A file
+    that fails or ends before its share is read once more (a stream can be cut); the second reading is the one kept,
+    and its error is raised.
+    """
+    for tries in (1, 2):
+        stats: dict = {}
+        rows = (row for row in _zst_lines(shard) if (row["text"] or "").strip())
+        try:
+            taken = list(documents(islice(rows, skip, None), "hplt-3", "text", lang, share, stats=stats))
+        except _CUT_ERRORS:
+            if tries == 2:
+                raise
+            continue
+        if stats.get("capped") or tries == 2:
+            break
+    return taken, stats.get("capped", False), tries
 
 
 def hplt_sample(
@@ -228,10 +271,14 @@ def hplt_sample(
     The language's ``.map`` lists its files, sorted by quality bin; ``shards`` of them, ``pools.spread`` over the list
     (all of them if it is shorter: our languages have six), so not only the best bin is kept. Each gives an equal share
     of ``max_chars``, what one leaves going to the later ones, in an order set by ``seed``; a file is read only as far
-    as its share. The server's map must be the pinned one (``HPLT_MAP_SHA256``). The manifest records the map's sha256,
-    the files, each one's rows and characters. A file that ends before its share is filled (or a stream that is cut) has
-    ``short_by_chars``, what it left of the share; a share that stops before the next document is not short. The draw's
-    own ``short_by_chars`` is what ``max_chars`` was not filled by when the last file ran out, else 0.
+    as its share. The server's map must be the pinned one (``HPLT_MAP_SHA256``).
+
+    A file that ends before its share is read twice (``_hplt_read``): a share that stops before the next document is
+    not short, a file that ran out is. What the later files cannot make up, because the last one ran out, is drawn from
+    one more file at a time, in the seeded order: those not chosen first, then those that stopped at their share, read
+    on from there (ruling R-M4-13). The manifest records each reading (``shards``), the files in the order they were
+    used (``shards_used``), each file that ran out and what made it up (``replacements``) and ``short_by_chars``, what
+    ``max_chars`` was not filled by when no file could make it up.
     ``map_url`` overrides the server's map (tests), and is then checked only against a ``map_sha256`` passed with it.
     """
     url = map_url or HPLT_MAP.format(lang=lang3_script)
@@ -247,40 +294,59 @@ def hplt_sample(
     if not listed:
         raise ValueError(f"{url}: the map lists no files")
     chosen = spread(listed, min(shards, len(listed)))
-    order = list(chosen)
-    random.Random(seed).shuffle(order)
+    order, unread = list(chosen), [shard for shard in listed if shard not in chosen]
+    for files in (order, unread):
+        random.Random(seed).shuffle(files)
     lang = next((ours for ours, theirs in HPLT_CODES.items() if theirs == lang3_script), lang3_script)
 
+    def name(shard: str) -> str:
+        return shard if map_url is None else Path(shard).name
+
     per_shard: list[dict] = []
-    stats: dict = {}  # of the shard being read, so of the last one once all are
+    taken_rows: Counter = Counter()  # by file: where to read on from
+    left = {"chars": max_chars, "capped": True}
+
+    def read(shard: str, share: int) -> list[dict]:
+        rows, capped, tries = _hplt_read(shard, lang, share, taken_rows[shard])
+        chars = sum(len(row["text"]) for row in rows)
+        per_shard.append({"file": name(shard), "rows": len(rows), "chars": chars,
+                          "short_by_chars": 0 if capped else share - chars, "tries": tries})
+        taken_rows[shard] += len(rows)
+        left["chars"] -= chars
+        left["capped"] = capped
+        return rows
 
     def rows() -> Iterator[dict]:
-        used = 0
+        capped: list[str] = []
         for number, shard in enumerate(order):
-            share = (max_chars - used) // (len(order) - number)
-            taken = {"file": shard if map_url is None else Path(shard).name, "rows": 0, "chars": 0}
-            per_shard.append(taken)
-            stats.clear()
-            for row in documents(_zst_lines(shard), "hplt-3", "text", lang, share, stats=stats):
-                used += len(row["text"])
-                taken["rows"] += 1
-                taken["chars"] += len(row["text"])
-                yield row
-            taken["short_by_chars"] = 0 if stats.get("capped") else share - taken["chars"]
+            yield from read(shard, left["chars"] // (len(order) - number))
+            if left["capped"]:
+                capped.append(shard)
+        for shard in [*unread, *capped]:  # only when the last file ran out
+            if left["capped"] or not left["chars"]:
+                return
+            yield from read(shard, left["chars"])
 
     def record() -> dict:
+        short = 0 if left["capped"] else left["chars"]
         return {
             "source_id": "hplt-3",
             "map_url": url if map_url is None else Path(url).name,
             "map_sha256": digest,
-            "files": [shard if map_url is None else Path(shard).name for shard in chosen],
+            "files": [name(shard) for shard in chosen],
             "files_wanted": shards,
             "files_listed": len(listed),
             "reader": "jsonl-zst/1",
             "lang": lang,
             "max_chars": max_chars,
             "shards": per_shard,
-            "short_by_chars": 0 if stats.get("capped") else max_chars - sum(shard["chars"] for shard in per_shard),
+            "shards_used": [entry["file"] for entry in per_shard],
+            "replacements": [
+                {"file": entry["file"], "short_by_chars": entry["short_by_chars"],
+                 "reason": "the file ran out (read twice)",
+                 "made_up_by": [] if short else [later["file"] for later in per_shard[number + 1:] if later["rows"]]}
+                for number, entry in enumerate(per_shard) if entry["short_by_chars"]],
+            "short_by_chars": short,
             "seed": seed,
         }
 

@@ -71,7 +71,7 @@ _PAGE = re.compile(r"<!--\s*page:\s*\d+\s*-->")
 _RECORD_KEYS = ("source_id", "hf_id", "revision", "config", "split", "lang", "url", "map_url", "map_sha256",
                 "data_files", "files", "files_wanted", "files_listed", "seed", "max_chars", "shuffle_buffer",
                 "tokens_wanted", "max_bytes", "bytes_read", "rows_scanned", "excluded", "exclude_ids_sha256", "rows",
-                "chars", "bytes", "short_by_chars", "shards", "sha256")
+                "chars", "bytes", "short_by_chars", "shards", "shards_used", "replacements", "sha256")
 
 ARMS = Path("experiments/E6/arms.yaml")
 MIX_DIR = Path("experiments/E6/arms")
@@ -187,9 +187,9 @@ def _manifest(path: Path) -> dict:
     return json.loads(path.with_suffix(".manifest.json").read_text(encoding="utf-8"))
 
 
-def _short_by_chars(manifest: dict) -> int:
-    """What a fetcher could not fill: of the whole draw, or of its files (HPLT)."""
-    return max(manifest.get("short_by_chars", 0), sum(s.get("short_by_chars", 0) for s in manifest.get("shards", [])))
+def _unretried(manifest: dict) -> bool:
+    """Whether an HPLT sample has a file that ran out and was not read a second time (one drawn before R-M4-13)."""
+    return any(s.get("short_by_chars") and s.get("tries", 1) < 2 for s in manifest.get("shards", []))
 
 
 def _cached(path: Path, wanted: dict, size_key: str, sizes: set[int]) -> bool:
@@ -221,8 +221,9 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
             path = folder / f"{stem}.parquet"
             wanted = {"seed": seed, "map_sha256": extra.HPLT_MAP_SHA256.get(src.sample["lang_codes"][lang]),
                       "files_wanted": extra.HPLT_SHARDS}
-            # a short one is drawn again: its stream may have been cut
-            if _cached(path, wanted, "max_chars", set(redraws)) and not _short_by_chars(_manifest(path)):
+            # drawn again if it is short, or has a short file never read twice: a stream may have been cut
+            if (_cached(path, wanted, "max_chars", set(redraws)) and not _manifest(path)["short_by_chars"]
+                    and not _unretried(_manifest(path))):
                 return path
             return extra.hplt_sample(src.sample["lang_codes"][lang], folder, max_chars=max_chars, seed=seed)
         if fetch == "indian_english":
@@ -257,13 +258,8 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
         path = sampled(lang, max_chars)
         manifest = _manifest(path)
         record = {key: manifest[key] for key in _RECORD_KEYS if key in manifest}
-        short = _short_by_chars(manifest)
-        if fetch == "hplt":
-            capped = manifest["short_by_chars"] == 0
-        elif fetch == "indian_english":
-            capped = short == 0
-        else:
-            capped = manifest["capped"]
+        short = manifest.get("short_by_chars", 0)  # a file that another made up is recorded, not short
+        capped = short == 0 if fetch in ("hplt", "indian_english") else manifest["capped"]
         return Draw(_read(path, lang if lang is not None else only), capped, short, record)
 
     return draw
