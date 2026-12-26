@@ -45,7 +45,7 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 ## Before E6-1
 
 - [x] The pools are built (`experiments/E6/run_pools.sh`); `arms/*.yaml` and `results/pools.json` are committed. All 14 arms built; none is `supply_limited`.
-- [ ] The frozen E6 text ([frozen.md](frozen.md): arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7.
+- [x] The frozen E6 text ([frozen.md](frozen.md): arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7 (https://github.com/daharalabs/bharat-data-atlas/issues/7#issuecomment-8088723142, 26 Dec 2026).
 - [x] The kernel is pinned (below).
 - [x] The dry runs below pass; their output is recorded here (26 December 2026).
 
