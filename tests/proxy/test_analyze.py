@@ -671,3 +671,57 @@ def test_committed_b0_summaries_are_the_runs_of_the_committed_delta():
         manifest = json.loads(Path(f"experiments/M4/runs/b0-s{seed}.json").read_text(encoding="utf-8"))
         assert {k: manifest[k] for k in analyze.SAME_IN_ARM} == fixed["baseline_settings"]
         assert manifest["ns_dtype"] == analyze.BEFORE_NS_DTYPE["training ns_dtype"]
+
+
+# ------------------------------------------------------- the packs a run's mix reads (ruling R-M4-19, 27 Dec 2026)
+LANES = {"en": "english", "x": "e6.x", "x.b": "e6.x", "ctl": "e6.ctl"}
+EARLIER = {"en": "1" * 64, "x": "2" * 64}
+
+
+def x_run(seed, shards=EARLIER, set_sha="earlier", arm="X"):
+    return make_run(arm, seed, manifest={"train_shard_manifests_sha256": dict(shards), "weights_sha256": "mix-X",
+                                         "train_shard_set_sha256": set_sha,
+                                         "lane_weights": {"english": 0.9, "e6.x": 0.1}})
+
+
+def test_seeds_on_a_dataset_with_more_unread_packs_are_compared():
+    arm = [x_run(1), x_run(2, EARLIER | {"ctl": "3" * 64}, "later")]
+    table = analyze.compare([*b0(), *arm], delta=DELTA, n_boot=10, lanes=LANES)
+    assert set(table["seeds"]) == {2}
+    with pytest.raises(ValueError, match="X/2: train_shard_set_sha256"):
+        analyze.compare([*b0(), *arm], delta=DELTA, n_boot=10)  # without the lanes, the whole set
+
+
+@pytest.mark.parametrize("later", [EARLIER | {"x.b": "3" * 64}, EARLIER | {"new": "3" * 64}],
+                         ids=["another pack read", "a pack of no known lane"])
+def test_seeds_that_may_have_read_other_packs_are_refused(later):
+    with pytest.raises(ValueError, match="X/2: train_shard_set_sha256"):
+        analyze.compare([*b0(), x_run(1), x_run(2, later, "later")], delta=DELTA, n_boot=10, lanes=LANES)
+
+
+@pytest.mark.parametrize("lanes", [None, LANES], ids=["whole set", "packs read"])
+def test_a_pack_name_with_two_hashes_is_refused(lanes):
+    changed = EARLIER | {"en": "9" * 64}
+    # within an arm, even where the shard set sha says they agree
+    with pytest.raises(ValueError, match="train shard 'en'"):
+        analyze.compare([*b0(), x_run(1), x_run(2, changed)], delta=DELTA, n_boot=10, lanes=lanes)
+    # and between arms
+    other = x_run(1, changed, arm="Y")
+    with pytest.raises(ValueError, match="train shard 'en'"):
+        analyze.compare([*b0(), x_run(1), other], delta=DELTA, n_boot=10, lanes=lanes)
+
+
+def test_cli_compare_takes_the_lanes_from_pools(tmp_path):
+    delta = _fixed_delta(tmp_path)
+    runs = [*b0(noise=0.01), x_run(1), x_run(2, EARLIER | {"ctl": "3" * 64}, "later")]
+    pools = tmp_path / "pools.json"
+    pools.write_text(json.dumps({"shards": [{"split": "train", "name": n, "lane": v} for n, v in LANES.items()]}))
+    with pytest.raises(ValueError, match="train_shard_set_sha256"):
+        _compare_cli(tmp_path, delta, runs)
+    folder = tmp_path / "again"
+    for run in runs:
+        save_run(folder, run)
+    out = tmp_path / "with_pools.csv"
+    analyze.main(["--runs-dir", str(folder), "--delta", str(delta), "--pools", str(pools), "--out", str(out),
+                  "--n-boot", "1000"])
+    assert out.is_file()

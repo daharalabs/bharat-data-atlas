@@ -20,7 +20,9 @@ A run is a folder with ``run_manifest.json`` (from ``bda.proxy.train``) and ``ev
 (from ``bda.proxy.eval_bpb``). Kaggle unpacks an uploaded ``docs.csv.gz``, so ``find_docs`` also takes what it leaves;
 a file without the documents and tokens of ``eval.json`` is refused. Runs are paired only if they were trained and
 scored the same way (``SAME_TRAINING``, ``SAME_SCORING``: one GPU type and one precision in a study) on the same
-documents. The seeds of one arm also share its mix, train shards, schedule and optimizer settings (``SAME_IN_ARM``);
+documents. A train pack name that two runs both have must be one file. The seeds of one arm also share its mix, train
+shards, schedule and optimizer settings (``SAME_IN_ARM``; with ``--pools``, seeds whose datasets differ only in packs
+the mix does not read share their train shards, ruling R-M4-19);
 between arms those may differ, and the setup line gives each arm's own. Code that changed on a resume, between a branch
 and its parent, or was not committed is warned about and named in the setup line.
 
@@ -67,6 +69,7 @@ import numpy as np
 import pandas as pd
 
 from bda.proxy import train
+from bda.proxy.check_study import SHARD_SET, SHARDS, pack_lanes, same_packs_read
 from bda.proxy.eval_bpb import group_value, slice_groups
 
 DELTA_FLOOR = 0.005  # bpb
@@ -211,13 +214,30 @@ def _check_setup(expected: dict, run: Run, other: str) -> None:
                              f"these cannot be paired")
 
 
-def _check_runs(runs: list[Run]) -> None:
+def _check_packs(runs: list[Run]) -> None:
+    """Raise ``ValueError`` if a train pack name stands for two files in ``runs``: a changed pack."""
+    seen: dict[str, tuple[str, str]] = {}
+    for r in runs:
+        name = _name(r.arm, r.seed, r.replica)
+        for pack, sha256 in (r.manifest.get(SHARDS) or {}).items():
+            first, of = seen.setdefault(pack, (sha256, name))
+            if sha256 != first:
+                raise ValueError(f"{name}: train shard {pack!r} is {sha256}, that of {of} is {first}; a pack changed, "
+                                 f"these cannot be compared")
+
+
+def _check_runs(runs: list[Run], lanes: dict[str, str] | None = None) -> None:
+    """Raise ``ValueError`` unless ``runs`` can be paired. With ``lanes`` (train pack -> lane), seeds of one arm whose
+    train shard sets differ are still one arm if their mix read the same packs (``check_study.read_packs``)."""
+    _check_packs(runs)
     first, of_arm = runs[0], {}
     for r in runs:
         _check_setup(comparable(first), r, f"{first.arm}/{first.seed}")
         other = of_arm.setdefault(r.arm, r)
         for key in SAME_IN_ARM:
             if r.manifest[key] != other.manifest[key]:
+                if key == SHARD_SET and same_packs_read([other.manifest, r.manifest], lanes):
+                    continue
                 raise ValueError(f"{r.arm}/{r.seed}: {key} is {r.manifest[key]!r}, that of {other.arm}/{other.seed} is "
                                  f"{other.manifest[key]!r}; these are not seeds of one arm")
     check_same_docs(runs)
@@ -420,7 +440,7 @@ def _note(name: str, members: list[str]) -> str:
 
 
 def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n_boot: int = 10_000,
-            seed: int = 0) -> pd.DataFrame:
+            seed: int = 0, lanes: dict[str, str] | None = None) -> pd.DataFrame:
     """One row per arm and slice or group. ``seeds`` is how many seeds the arm shares with the baseline."""
     runs = primary(runs)
     by_arm: dict[str, dict[int, Run]] = {}
@@ -431,7 +451,7 @@ def compare(runs: list[Run], *, baseline: str = "B0", delta: dict[str, float], n
     arms = sorted(set(by_arm) - {baseline})
     if not arms:
         raise ValueError(f"no arm to compare with {baseline}")
-    _check_runs(runs)
+    _check_runs(runs, lanes)
     base = by_arm[baseline]
     check_branches(runs, [base[k] for k in sorted(base)])
     shared = {a: sorted(set(by_arm[a]) & set(base)) for a in arms}
@@ -612,7 +632,8 @@ def _write_comparison(a, out: Path) -> None:
     for r in runs:
         _check_setup(assumed | fixed["comparable"], r, "the runs δ was fixed on")
     check_baseline(runs, fixed, a.baseline)
-    table = compare(runs, baseline=a.baseline, delta=fixed["delta"], n_boot=a.n_boot, seed=a.seed)
+    lanes = pack_lanes(json.loads(Path(a.pools).read_text(encoding="utf-8"))) if a.pools else None
+    table = compare(runs, baseline=a.baseline, delta=fixed["delta"], n_boot=a.n_boot, seed=a.seed, lanes=lanes)
     record = {"tag": "measured", "setup": setup_line(runs, (a.n_boot, a.seed)), "baseline": a.baseline, "n_boot": a.n_boot,
               "bootstrap_seed": a.seed, "delta_from": fixed["baseline"], "delta_sha256": hashlib.sha256(delta_path.read_bytes()).hexdigest(),
               "flags": FLAGS}
@@ -637,6 +658,8 @@ def main(argv=None) -> None:
     mode.add_argument("--repeat-diff", action="store_true", help="bpb of a replica minus that of its run")
     p.add_argument("--out", help="with --fix-delta: delta.json; with --delta: the .csv of the comparison; with "
                                  "--repeat-diff: a .json, optional")
+    p.add_argument("--pools", help="with --delta: the study's pools.json; seeds of one arm whose train shard sets differ "
+                                   "only in packs their mix does not read are then compared")
     p.add_argument("--arm", help="with --repeat-diff: the arm of the run")
     p.add_argument("--n-boot", type=int, default=10_000, help=f"bootstrap resamples, at least {MIN_BOOT:,}")
     p.add_argument("--seed", type=int, help="bootstrap seed (default 0); with --repeat-diff: the seed of the run")

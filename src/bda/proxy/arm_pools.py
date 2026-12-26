@@ -25,6 +25,11 @@ screened whole, then cut to one window of pages (``page_window``). The built sha
 A document most of whose own shingles lie in one eval document is dropped too (a ``fragment``, ruling R-M4-6), and an
 arm that promises it (``screens_near_duplicates``) keeps one of each pair of near duplicates (R-M4-7).
 
+**The dilution control (ruling R-M4-18, 26 Dec 2026).** The arm of ``role: control`` is more of B0's own Indic lane: the
+same source, revision and alpha 0.3 shares, drawn with its own ``seed`` into its own packs (``pack``:
+``control-fineweb2.<lang>``), so B0's are untouched. Before the screens above it also loses every document that B0
+trains on (by id or text, ``b0_train``) or that E5 held out of FineWeb-2 (``e5_held_out``).
+
 Nothing under ``--out`` is committed. The mixes and the summary (counts and sha256s, no text, no local paths) are.
 """
 import argparse
@@ -56,7 +61,7 @@ from bda.audit.script import script_counts, script_profile
 from bda.audit.text import words
 from bda.fetch import extra
 from bda.fetch.sample import SHUFFLE_BUFFER, sample_source
-from bda.proxy import pools
+from bda.proxy import CONTROL_ROLE, pools
 from bda.proxy.capacity import SUPPLY_MARGIN, required_pool_tokens
 from bda.proxy.kaggle import SHARD_SUFFIXES, load_inputs, verify_inputs
 from bda.proxy.shards import ShardInfo, discover_shards, shard_set_sha256, write_shard
@@ -105,6 +110,8 @@ REGISTRY = Path("atlas/sources.yaml")
 E4_MANIFEST = Path("experiments/E4/results/manifests/alpha0.3.corpus_manifest.json")
 E5_SLICES = Path("data/E5/slices")
 E5_SPARE_IDS = Path("experiments/E5/results/manifests/spare_ids.json")
+# E5's FineWeb-2 documents, which B0's eval slices leave out too (experiments/B0/pools.yaml)
+E5_HELD_OUT = ("indic_web.*.parquet", "stopwords.*.parquet")
 
 Doc = tuple[str, str, str | None]  # (doc_id, text, lang)
 
@@ -129,8 +136,13 @@ def arm_need(run_tokens: int = RUN_TOKENS) -> int:
     return required_pool_tokens(ARM_FRACTION * run_tokens, POOL_MARGIN)
 
 
+def pack_prefix(arm: dict) -> str:
+    """The name of the arm's packs: its source, or ``pack`` where B0 has packs of that source already."""
+    return arm.get("pack", arm["source"])
+
+
 def pack_name(arm: dict, lang: str) -> str:
-    return arm["source"] if arm["split"] == "single" else f"{arm['source']}.{lang}"
+    return pack_prefix(arm) if arm["split"] == "single" else f"{pack_prefix(arm)}.{lang}"
 
 
 def _renormalised(languages: Iterable[str], shares: Mapping[str, float]) -> dict[str, float]:
@@ -404,12 +416,39 @@ def _token_counts(docs: list[Doc], tokenizer) -> list[int]:
     return counts
 
 
+def control_exclusions(b0_root: Path, b0_pools: Path, tokenizer: Path,
+                       e5_slices: Path = E5_SLICES) -> dict[str, tuple[set[str], set[str]]]:
+    """What the control arm may not draw: name -> (doc ids, text hashes). ``b0_train`` is every document of B0's train
+    shards, which must be those of its ``pools.json``; ``e5_held_out`` the FineWeb-2 documents of E5's slices."""
+    frozen = json.loads(Path(b0_pools).read_text(encoding="utf-8"))
+    train = discover_shards(Path(b0_root) / "shards", "train", pools._file_sha256(tokenizer))
+    if shard_set_sha256(train) != frozen["shard_set_sha256"]["train"]:
+        raise ValueError(f"{b0_root}: the train shards are not those of {b0_pools}")
+    ids: set[str] = set()
+    for shard in train:
+        ids.update(pq.read_table(shard.stem.with_name(f"{shard.stem.name}.docs.parquet"),
+                                 columns=["doc_id"])["doc_id"].to_pylist())
+    held_out: set[str] = set()
+    for pattern in E5_HELD_OUT:
+        if not (files := sorted(Path(e5_slices).glob(pattern))):
+            raise FileNotFoundError(f"{e5_slices}: no {pattern}: E5's held-out documents (experiments/E5/run.sh)")
+        for path in files:
+            held_out.update(map(pools.text_hash, pq.read_table(path, columns=["text"])["text"].to_pylist()))
+    return {"b0_train": (ids, pools.shard_hashes(train, tokenizer)), "e5_held_out": (set(), held_out)}
+
+
 def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], near: NearDupIndex | None,
-             counts: Counter, page_limit: int | None, seed: int) -> list[Doc]:
+             counts: Counter, page_limit: int | None, seed: int,
+             excluded: Mapping[str, tuple[set[str], set[str]]]) -> list[Doc]:
     """A draw screened, cut to page windows where the source has them, without the near duplicates of a document of
     ``near`` (of this or an earlier draw of the arm), and shuffled. An arm of ``SCRIPT_FILTER`` loses the documents not
-    in its declared script first, and one of ``GARBLE_FILTER`` then its garbled ones."""
+    in its declared script first, and one of ``GARBLE_FILTER`` then its garbled ones. The documents of ``excluded``
+    (``control_exclusions``) go before all of these."""
     docs = [(doc_id, unicodedata.normalize("NFC", text), of) for doc_id, text, of in drawn.docs if text.strip()]
+    for name, (ids, hashes) in excluded.items():
+        kept = [doc for doc in docs if doc[0] not in ids and pools.text_hash(doc[1]) not in hashes]
+        counts[name] += len(docs) - len(kept)
+        docs = kept
     if (minimum := SCRIPT_FILTER.get(arm["source"])) is not None:
         scripts = declared_scripts(arm)
         in_script = [doc for doc in docs
@@ -438,19 +477,25 @@ def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen:
 def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
               draw: Callable[[str | None, int], Draw] | None = None, shares: Mapping[str, float] | None = None,
               run_tokens: int = RUN_TOKENS, page_limit: int | None = PAGE_WINDOW_CHARS, seed: int = SEED,
-              registry: Path = REGISTRY) -> list[ShardInfo]:
+              registry: Path = REGISTRY,
+              excluded: Mapping[str, tuple[set[str], set[str]]] | None = None) -> list[ShardInfo]:
     """Sample, screen and write the arm's train shards under ``<out>/shards/train``, and its record at
     ``<out>/records/<id>.json``; return the shards, none for a ``supply_limited`` arm. The arm's earlier shards and
-    record are removed first, so a build that fails leaves neither.
+    record are removed first, so a build that fails leaves neither. The control arm needs ``excluded``
+    (``control_exclusions``).
     """
+    control = arm.get("role") == CONTROL_ROLE
+    if control and excluded is None:
+        raise ValueError(f"{arm['id']}: the control arm is built only with its exclusions (control_exclusions)")
+    excluded = excluded or {}
     out, started = Path(out), time.monotonic()
     record_path, train = out / "records" / f"{arm['id']}.json", out / "shards" / "train"
     record_path.unlink(missing_ok=True)
-    for stale in train.glob(f"{arm['source']}.*"):
+    for stale in train.glob(f"{pack_prefix(arm)}.*"):
         stale.unlink()
     if draw is None:
         source = {s.id: s for s in load_registry(registry)}[arm["source"]]
-        draw = drawer(arm, source, out / "samples", seed=seed)
+        draw = drawer(arm, source, out / "samples", seed=arm.get("seed", seed))
     if arm["split"] == "single":
         shares = {arm["languages"][0]: 1.0}
     elif arm["split"] != "natural" and shares is None:
@@ -470,14 +515,15 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
                       f"{time.monotonic() - started:.0f} s", flush=True)
         counts, seen = _no_counts(), set()
         filters = {"wrong_script": SCRIPT_FILTER, "garbled": GARBLE_FILTER}
-        counts = Counter({name: 0 for name, sources in filters.items() if arm["source"] in sources} | dict(counts))
+        counts = Counter({name: 0 for name, sources in filters.items() if arm["source"] in sources}
+                         | dict.fromkeys(excluded, 0) | dict(counts))
         near = NearDupIndex() if screens_near_duplicates(arm) else None
         if near is not None:
             counts["near_duplicate"] = 0
         by_lang: dict[str, list[Doc]] = {lang: [] for lang in arm["languages"]}
         tokens: dict[str, int] = dict.fromkeys(arm["languages"], 0)
         for unit in sizes:
-            docs = _prepare(arm, unit, drawn[unit], screen, seen, near, counts, page_limit, seed)
+            docs = _prepare(arm, unit, drawn[unit], screen, seen, near, counts, page_limit, seed, excluded)
             for doc, count in zip(docs, _token_counts(docs, encoder), strict=True):
                 by_lang[doc[2]].append(doc)
                 tokens[doc[2]] += count
@@ -534,7 +580,7 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
     leaked = _no_counts()
     screen.screen(((None, text) for text in pools.shard_texts(shards, tokenizer)), set(), leaked)
     if _eval_text(leaked):
-        for stale in train.glob(f"{arm['source']}.*"):
+        for stale in train.glob(f"{pack_prefix(arm)}.*"):
             stale.unlink()
         raise RuntimeError(f"{arm['id']}: the built shards hold eval text: {dict(leaked)}; they were removed")
     record = {
@@ -547,6 +593,8 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
         "short_languages": short, "short_by_chars": short_by_chars, "screening": dict(counts),
         "sampled_docs": sum(len(d.docs) for d in drawn.values()), "eval_intersection": 0, "rows": rows,
     }
+    if control:
+        record["role"] = CONTROL_ROLE
     if unanchored is not None:
         record["docs_without_page_anchors"] = unanchored
     record_path.parent.mkdir(parents=True, exist_ok=True)
@@ -657,7 +705,8 @@ def copy_b0(b0_root: Path, b0_pools: Path, out: Path) -> None:
 def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     """Read every shard under ``out`` back against ``results`` and the mixes (``kaggle.verify_inputs``), then decode
     them: no train document with an eval document's text, and no arm document that holds half of one or has half of its
-    own shingles in one. B0's shards, built and frozen before, are compared by text only. 0 if so."""
+    own shingles in one, and no control document with the text of one of B0's train documents. B0's shards, built and
+    frozen before, are compared by text only. 0 if so."""
     inputs = load_inputs(out, pools=results, tokenizer=tokenizer)
     checked = verify_inputs(inputs, mixes)
     sha = checked["tokenizer_sha256"]
@@ -666,7 +715,11 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     evals = list(pools.shard_texts(discover_shards(inputs.shards, "eval", sha), tokenizer))
     screen = EvalScreen(evals)
     train = discover_shards(inputs.shards, "train", sha)
-    shared = pools.shard_hashes([s for s in train if s.lane not in arm_lanes], tokenizer) & screen.hashes
+    frozen = pools.shard_hashes([s for s in train if s.lane not in arm_lanes], tokenizer)
+    shared = frozen & screen.hashes
+    control_lanes = {arm["lane"] for arm in summary["arms"] if arm.get("role") == CONTROL_ROLE}
+    in_b0 = sum(pools.text_hash(text) in frozen
+                for text in pools.shard_texts([s for s in train if s.lane in control_lanes], tokenizer))
     found = _no_counts()
     arm_texts = pools.shard_texts([s for s in train if s.lane in arm_lanes], tokenizer)
     screen.screen(((None, text) for text in arm_texts), set(), found)
@@ -674,7 +727,9 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     print(f"checked {checked['train_shards']} train and {checked['eval_shards']} eval shards and {len(mixes)} mixes; "
           f"train documents with eval text: {found['exact']} exact, {found['contained']} contained, "
           f"{found['fragment']} fragments")
-    return int(bool(_eval_text(found)))
+    if control_lanes:
+        print(f"control train documents that B0 trains on: {in_b0}")
+    return int(bool(_eval_text(found) or in_b0))
 
 
 def pack_scripts(shard: ShardInfo, tokenizer: Path, *, declared: set[str] | None = None) -> dict:
@@ -729,6 +784,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arms", type=Path, default=ARMS)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--b0", type=Path, default=B0_ROOT, help="the folder of B0's shards")
+    parser.add_argument("--e5", type=Path, default=E5_SLICES, help="E5's slices, which the control arm leaves out")
     parser.add_argument("--mix-dir", type=Path, default=MIX_DIR)
     parser.add_argument("--results", type=Path, default=RESULTS)
     parser.add_argument("--tokenizer", type=Path, help="default: the proxy tokenizer of E4b's record")
@@ -745,7 +801,9 @@ def main(argv: list[str] | None = None) -> int:
         evals = discover_shards(args.b0 / "shards", "eval", pools._file_sha256(tokenizer))
         if shard_set_sha256(evals) != b0["shard_set_sha256"]["eval"]:
             raise SystemExit(f"{args.b0}: the eval shards are not those of {B0_POOLS}")
-        build_arm(arms[args.arm], args.out, tokenizer, list(pools.shard_texts(evals, tokenizer)))
+        excluded = (control_exclusions(args.b0, B0_POOLS, tokenizer, args.e5)
+                    if arms[args.arm].get("role") == CONTROL_ROLE else None)
+        build_arm(arms[args.arm], args.out, tokenizer, list(pools.shard_texts(evals, tokenizer)), excluded=excluded)
         record = json.loads((args.out / "records" / f"{args.arm}.json").read_text(encoding="utf-8"))
         mix_of_record(arms[args.arm], record, args.mix_dir)
         return 0

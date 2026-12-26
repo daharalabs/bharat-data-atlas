@@ -22,8 +22,9 @@ def results(tmp_path, missing=()):
                              "bpb": None if gone else 1.0 + shift, "docs": 0 if gone else 100,
                              "point": "missing" if gone else "scored"})
     pd.DataFrame(rows, columns=e6.CURVE_COLUMNS).to_csv(tmp_path / "curves.csv", index=False)
-    pd.DataFrame([{"arm": arm, "target": target, "target_delta": shift} for arm, (target, shift) in ARMS.items()]
-                 ).to_csv(tmp_path / "labels.csv", index=False)
+    # target_delta is against the control (bda.proxy.e6), here in the other order than against B0
+    pd.DataFrame([{"arm": arm, "target": target, "target_delta": -shift, "b0_target_delta": shift}
+                  for arm, (target, shift) in ARMS.items()]).to_csv(tmp_path / "labels.csv", index=False)
     return tmp_path / "curves.csv", tmp_path / "labels.csv"
 
 
@@ -56,6 +57,12 @@ def test_figure_renders_from_a_fixture(tmp_path):
         assert "Missing" not in svg and "@font-face" not in svg
     assert light != dark
     assert [p.read_text() for p in source_curves.draw(curves, labels, tmp_path / "again")] == [light, dark]
+
+
+def test_figure_orders_its_panels_by_what_it_plots_the_delta_against_b0(tmp_path):
+    curves, labels = results(tmp_path)
+    light = source_curves.draw(curves, labels, tmp_path / "figures")[0].read_text()
+    assert light.index("alpha") < light.index("beta")  # -0.01 before +0.02 against B0
 
 
 def test_figure_names_the_missing_points(tmp_path):

@@ -17,6 +17,7 @@ from bda.proxy.shards import write_shard
 from bda.tokenizer.train_bpe import save, train_raw
 
 ROOT = Path(__file__).resolve().parents[2]
+POSTED_SHA256 = "71b4db0a9c83cf4429cb7b8cb3d0c382216f46fd17e2bc858a3fb2bb89e9de09"
 SLICES = ("agentic_json", "code", "en_global", "en_indian", "india_knowledge", "indic.as", "indic.bn", "indic.gu",
           "indic.hi", "indic.kn", "indic.ml", "indic.mr", "indic.or", "indic.pa", "indic.ta", "indic.te", "indic.ur",
           "math")
@@ -201,8 +202,11 @@ _TEXT = ["the quick brown fox jumps over the lazy dog, again and again", "আম
 EVAL = {"en_global": "english", "indic.hi": "indic", "indic.bn": "indic", "agentic_json": "agentic"}
 B0_PACKS = {"en-a": "english", "code-a": "code", "fineweb-2.hi": "indic"}
 ARM, LANE, PACK = "E6-x", "e6.x", "x.hi"
+CONTROL, CONTROL_LANE, CONTROL_PACK = "E6-c", "e6.c", "c.hi"
 B0_MIX = "name: B0\nlanes: {english: 0.5, code: 0.35, indic: 0.15}\nexact_lane: indic\n"
 ARM_MIX = (f"name: {ARM}\nlanes: {{english: 0.45, code: 0.315, indic: 0.135, {LANE}: 0.1}}\nexact_lane: indic\n")
+CONTROL_MIX = (f"name: {CONTROL}\nlanes: {{english: 0.45, code: 0.315, indic: 0.135, {CONTROL_LANE}: 0.1}}\n"
+               f"exact_lane: indic\n")
 
 
 def _docs(name, n, rng, words):
@@ -226,7 +230,8 @@ def train_and_score(d, mix, shards, seed, out):
 
 @pytest.fixture(scope="module")
 def study(tmp_path_factory):
-    """B0 (three seeds) and one arm (two), trained and scored with their curve points, δ fixed and compared."""
+    """B0 (three seeds), one arm and the control (two each), trained and scored with their curve points, δ fixed and
+    compared with B0."""
     d = tmp_path_factory.mktemp("e6_study")
     tokenizer = train_raw(_TEXT * 20, 298, 2)
     tokenizer.add_special_tokens(["<|endoftext|>", "<|pad|>"])
@@ -236,20 +241,22 @@ def study(tmp_path_factory):
         write_shard(_docs(name, 105, rng, (2, 5)), tok, d / "eval" / name, pack_id=name, lane=lane, split="eval",
                     source_id=name, lang=None, slice_name=name)
     packs = {}
-    for name, lane in (B0_PACKS | {PACK: LANE}).items():
+    for name, lane in (B0_PACKS | {PACK: LANE, CONTROL_PACK: CONTROL_LANE}).items():
         docs = _docs(name, 200, rng, (3, 40))
-        folders = [d / "train_e6", *([d / "train_b0"] if lane != LANE else [])]
+        folders = [d / "train_e6", *([d / "train_b0"] if name in B0_PACKS else [])]
         for folder in folders:
             info = write_shard(docs, tok, folder / name, pack_id=name, lane=lane, split="train", source_id=name,
                                lang=None)
         packs[name] = {"split": "train", "name": name, "lane": lane, "tokens": info.token_count,
                        "manifest_sha256": info.manifest_sha256} | (
-            {"words": sum(len(text.split()) for _, text in docs)} if lane == LANE else {})
+            {"words": sum(len(text.split()) for _, text in docs)} if name not in B0_PACKS else {})
     (d / "B0.yaml").write_text(B0_MIX)
     (d / f"{ARM}.yaml").write_text(ARM_MIX)
+    (d / f"{CONTROL}.yaml").write_text(CONTROL_MIX)
     runs = d / "runs"
     for arm, mix, shards, seeds in (("B0", "B0.yaml", "train_b0", (1234, 1235, 1236)),
-                                    (ARM, f"{ARM}.yaml", "train_e6", (1234, 1235))):
+                                    (ARM, f"{ARM}.yaml", "train_e6", (1234, 1235)),
+                                    (CONTROL, f"{CONTROL}.yaml", "train_e6", (1234, 1235))):
         for seed in seeds:
             train_and_score(d, mix, shards, seed, runs / arm / f"s{seed}")
 
@@ -258,11 +265,14 @@ def study(tmp_path_factory):
     analyze.main(["--runs-dir", str(runs), "--delta", str(d / "delta.json"), "--out", str(results / "compare.csv"),
                   "--n-boot", "1000"])
     (results / "pools.json").write_text(json.dumps(
-        {"shards": list(packs.values()), "arms": [{"id": ARM, "status": "built", "lane": LANE},
-                                                  {"id": "E6-y", "status": "supply_limited", "lane": "e6.y"}]}))
+        {"shards": list(packs.values()),
+         "arms": [{"id": ARM, "status": "built", "lane": LANE},
+                  {"id": "E6-y", "status": "supply_limited", "lane": "e6.y"},
+                  {"id": CONTROL, "status": "built", "lane": CONTROL_LANE, "role": "control"}]}))
     (d / "arms.yaml").write_text(yaml.safe_dump(
         [{"id": ARM, "lane": LANE, "target_slice": "indic_mean"},
-         {"id": "E6-y", "lane": "e6.y", "target_slice": "indic_mean"}]))
+         {"id": "E6-y", "lane": "e6.y", "target_slice": "indic_mean"},
+         {"id": CONTROL, "role": "control", "lane": CONTROL_LANE, "target_slice": None}]))
     return d
 
 
@@ -292,7 +302,8 @@ def test_main_writes_every_result(study, tmp_path):
     assert (top["top5"], top["seeds"], top["tag"]) == ([ARM], [1234, 1235], "measured")
     assert top["setup"].startswith("measured:") and top["arms"][0]["arm"] == ARM
 
-    [words] = pd.read_csv(results / "words.csv").to_dict("records")
+    words, of_control = pd.read_csv(results / "words.csv").to_dict("records")
+    assert (of_control["arm"], of_control["lane"], of_control["seeds"]) == (CONTROL, CONTROL_LANE, 2)
     assert (words["arm"], words["lane"], words["seeds"]) == (ARM, LANE, 2)
     pool = {row["name"]: row for row in json.loads((results / "pools.json").read_text())["shards"]}[PACK]
     drawn = [sum(json.loads(line)["pack_tokens"].get(PACK, 0) for line in
@@ -305,7 +316,7 @@ def test_main_writes_every_result(study, tmp_path):
     curves = pd.read_csv(results / "curves.csv")
     assert list(curves.columns) == e6.CURVE_COLUMNS
     assert sorted(set(curves["step"])) == steps
-    assert len(curves) == 5 * len(steps) * (len(EVAL) + 2)  # five runs; four slices, indic_mean and pooled
+    assert len(curves) == 7 * len(steps) * (len(EVAL) + 2)  # seven runs; four slices, indic_mean and pooled
     assert set(curves.loc[curves["slice"] == "en_global", "docs"]) == {100}
     assert set(curves.loc[curves["slice"] == "pooled", "docs"]) == {400}
     assert json.loads((results / "e6.json").read_text())["setup"] == json.loads(
@@ -404,7 +415,7 @@ def run_sh(study, runs, tmp_path):
                           text=True, check=False)
 
 
-MAIN_OUTPUTS = ("results/compare.csv", "results/labels.csv", "results/top5.json", "results/words.csv",
+MAIN_OUTPUTS = ("results/compare.csv", "results/compare_control.csv", "results/control.csv", "results/labels.csv", "results/top5.json", "results/words.csv",
                 "results/curves.csv", "figures/e6_source_value_light.svg", "figures/e6_source_value.png",
                 "figures/e6_curves_light.svg", "figures/e6_curves_dark.svg")
 
@@ -415,7 +426,8 @@ def test_run_sh_makes_every_result_and_then_fails_for_a_missing_point(study, tmp
     copied(study, tmp_path, "results")  # for its pools.json
     for name in ("compare.csv", "compare.json"):
         (tmp_path / "results" / name).unlink()
-    for name in ("labels.csv", "top5.json", "words.csv", "curves.csv", "e6.json"):
+    for name in ("labels.csv", "compare_control.csv", "control.csv", "top5.json", "words.csv", "curves.csv",
+                 "e6.json"):
         (tmp_path / "results" / name).unlink(missing_ok=True)
     if missing:
         shutil.rmtree(runs / "B0" / "s1236" / "eval_curve" / "step_7")
@@ -434,6 +446,84 @@ def test_run_sh_makes_every_result_and_then_fails_for_a_missing_point(study, tmp
         assert "Missing" not in svg
 
 
+# ----------------------------------------------------------------------- the dilution control (amendment of 26 Dec)
+def test_labels_are_against_the_control_with_b0_beside():
+    # against B0 the arm pays the 10% it took from B0's lanes (a trade-off); against the control, which pays it too,
+    # it earns
+    against_b0 = pd.concat([table("X", {"indic_mean": -0.05, "math": 0.012}),
+                            table("C", {"math": 0.012, "indic_mean": -0.001})])
+    against_control = table("X", {"indic_mean": -0.049})
+    [row] = e6.label_study(against_control, against_b0, {"X": "indic_mean"}, slices=ROWS).to_dict("records")
+    assert (row["arm"], row["label"], row["worse_rows"], row["target_delta"]) == ("X", "earns", "", -0.049)
+    assert (row["b0_label"], row["b0_worse_rows"], row["b0_target_delta"]) == ("trade-off", "math", -0.05)
+    assert (row["b0_target_verdict"], row["b0_seeds"]) == ("better", 2)
+
+
+def scores(study, arm, seed, name):
+    docs = pd.read_csv(study / "runs" / arm / f"s{seed}" / "eval" / "docs.csv.gz")
+    docs = docs if name == "pooled" else docs[docs["slice"] == name]
+    return docs["bits"].sum() / docs["bytes"].sum()
+
+
+def test_main_labels_each_arm_against_the_control(study, tmp_path):
+    results = copied(study, tmp_path, "results")
+    run_main(study, study / "runs", results)
+    labels = pd.read_csv(results / "labels.csv", keep_default_na=False)
+    assert list(labels["arm"]) == [ARM] and list(labels.columns) == e6.STUDY_COLUMNS
+    [row] = labels.to_dict("records")
+
+    control = pd.read_csv(results / "compare_control.csv", keep_default_na=False)
+    assert set(control["arm"]) == {ARM}  # B0 is not compared with the control, and the control is the baseline
+    b0 = pd.read_csv(results / "compare.csv", keep_default_na=False)
+    for name in ("en_global", "pooled"):  # paired by seed
+        for found, other in ((control, CONTROL), (b0, "B0")):
+            [mean] = found[(found["arm"] == ARM) & (found["slice"] == name)]["delta_mean"]
+            assert mean == pytest.approx(sum(scores(study, ARM, s, name) - scores(study, other, s, name)
+                                             for s in (1234, 1235)) / 2)
+    by_slice = control.set_index("slice")
+    assert row["target_delta"] == by_slice.loc["indic_mean", "delta_mean"]
+    assert row["pooled_delta"] == by_slice.loc["pooled", "delta_mean"]
+    assert row["b0_pooled_delta"] == b0[(b0["arm"] == ARM) & (b0["slice"] == "pooled")]["delta_mean"].item()
+
+    # the control: its dilution cost against B0, no label, no rank
+    cost = pd.read_csv(results / "control.csv", keep_default_na=False)
+    pd.testing.assert_frame_equal(cost, b0[b0["arm"] == CONTROL].reset_index(drop=True))
+    top = json.loads((results / "top5.json").read_text())
+    assert (top["top5"], top["against"], top["missing_arms"]) == ([ARM], CONTROL, [])
+    assert [a["arm"] for a in top["arms"]] == [ARM]
+    assert top["arms"][0]["target_delta"] == pytest.approx(row["target_delta"])
+    record = json.loads((results / "e6.json").read_text())
+    assert record["against"] == CONTROL and CONTROL in record["compare_control_setup"]
+
+
+@pytest.mark.parametrize(("gone", "says"), [
+    ((CONTROL,), f"the control {CONTROL} has no runs"),
+    ((f"{CONTROL}/s1235",), f"the control {CONTROL} has no run of seed 1235"),
+])
+def test_main_refuses_without_the_control_runs(study, tmp_path, gone, says):
+    runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
+    run_main(study, runs, results)
+    for name in gone:
+        shutil.rmtree(runs / name)
+    analyze.main(["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out",
+                  str(results / "compare.csv"), "--n-boot", "1000"])
+    for name in ("labels.csv", "compare_control.csv"):
+        (results / name).unlink()
+    with pytest.raises(SystemExit, match=says):
+        run_main(study, runs, results)
+    assert not [name for name in ("labels.csv", "top5.json", "compare_control.csv") if (results / name).exists()]
+
+
+def test_main_refuses_an_arm_table_without_one_control(study, tmp_path):
+    results = copied(study, tmp_path, "results")
+    arms = yaml.safe_load((study / "arms.yaml").read_text())
+    for listed in ([a for a in arms if a["id"] != CONTROL], [*arms, arms[-1] | {"id": "E6-d"}]):
+        (tmp_path / "arms.yaml").write_text(yaml.safe_dump(listed))
+        with pytest.raises(SystemExit, match="one arm of role control"):
+            e6.main(["--runs-dir", str(study / "runs"), "--results", str(results), "--delta",
+                     str(study / "delta.json"), "--arms", str(tmp_path / "arms.yaml")])
+
+
 def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):
     """A third seed, once run, does not change the ranking it was chosen from."""
     runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
@@ -445,9 +535,39 @@ def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):
         run_main(study, runs, results)
     analyze.main(["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out",
                   str(results / "compare.csv"), "--n-boot", "1000"])
+    with pytest.raises(SystemExit, match="no run of seed 1236"):  # the control needs the third seed too
+        run_main(study, runs, results)
+    train_and_score(study, f"{CONTROL}.yaml", "train_e6", 1236, runs / CONTROL / "s1236")
+    analyze.main(["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out",
+                  str(results / "compare.csv"), "--n-boot", "1000"])
     run_main(study, runs, results)
     assert pd.read_csv(results / "labels.csv")["seeds"].tolist() == [3]
     assert json.loads((results / "top5.json").read_text())["arms"] == before
+
+
+@pytest.mark.parametrize("later", [1235, 1236], ids=["the second seed, of the top five's two", "the third seed"])
+def test_a_seed_on_a_dataset_with_one_more_pack_is_still_that_arm(study, tmp_path, later):
+    """A seed run after the dataset gained a pack that no mix here reads is of the arm that ran before (R-M4-19):
+    for the labels, and for the top five, which compare two seeds only."""
+    runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
+    more = copied(study, tmp_path, "train_e6")
+    info = write_shard(_docs("z.hi", 50, random.Random(2), (3, 40)), study / "tokenizer.json", more / "z.hi",
+                       pack_id="z.hi", lane="e6.z", split="train", source_id="z", lang=None)
+    pools = json.loads((results / "pools.json").read_text())
+    pools["shards"].append({"split": "train", "name": "z.hi", "lane": "e6.z", "tokens": info.token_count,
+                            "manifest_sha256": info.manifest_sha256})
+    (results / "pools.json").write_text(json.dumps(pools))
+    for arm in (ARM, CONTROL):
+        shutil.rmtree(runs / arm / f"s{later}", ignore_errors=True)
+        train_and_score(study, f"{arm}.yaml", more, later, runs / arm / f"s{later}")
+    command = ["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out", str(results / "compare.csv"),
+               "--n-boot", "1000"]
+    with pytest.raises(ValueError, match="train_shard_set_sha256"):
+        analyze.main(command)
+    analyze.main([*command, "--pools", str(results / "pools.json")])
+    run_main(study, runs, results)
+    assert pd.read_csv(results / "labels.csv")["seeds"].tolist() == [3 if later == 1236 else 2]
+    assert json.loads((results / "top5.json").read_text())["top5"] == [ARM]
 
 
 def test_main_ranks_the_arms_that_ran_and_lists_the_built_ones_that_did_not(study, tmp_path, capsys):
@@ -500,7 +620,17 @@ def test_frozen_text_states_the_rule_of_the_code():
     arms = yaml.safe_load((ROOT / "experiments" / "E6" / "arms.yaml").read_text(encoding="utf-8"))
     listed = {target: line for line in text.splitlines() for target in ("indic_mean", "india_knowledge", "en_indian")
               if line.startswith(f"  - `{target}`:")}
-    for arm in (a for a in arms if a["included"]):
+    for arm in (a for a in arms if a["included"] and a.get("role") != e6.CONTROL_ROLE):
         assert arm["source"] in listed[arm["target_slice"]]
     delta = ROOT / "experiments" / "B0" / "results" / "delta.json"
     assert hashlib.sha256(delta.read_bytes()).hexdigest() in text
+
+
+def test_the_amendment_is_dated_and_leaves_the_frozen_text_as_posted():
+    text = (ROOT / "experiments" / "E6" / "frozen.md").read_text(encoding="utf-8")
+    posted, heading, amendment = text.partition("\n## Amended 26 Dec 2026")
+    # the rules as posted on issue #7 before E6-1, byte for byte
+    assert hashlib.sha256(posted.encode()).hexdigest() == POSTED_SHA256
+    assert heading and "after the E6-1 pilot and before any other arm ran" in amendment
+    for stated in ("E6-control-fineweb2", "R-M4-18", "−0.0537", "−0.0384", "0.007", "0.015", "1236"):
+        assert stated in amendment, stated

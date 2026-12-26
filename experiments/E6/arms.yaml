@@ -1,5 +1,6 @@
 # E6 arm table: one arm per source, B0 with 10% of its tokens swapped to it (lane e6.<source>). Frozen and posted on
-# issue #7 before batch E6-1. status and licence are the atlas's (atlas/sources.yaml). split: alpha0.3 = E4's alpha 0.3
+# issue #7 before batch E6-1; the control arm at the end was added after the pilot (ruling R-M4-18, frozen.md's
+# amendment of 26 Dec 2026). status and licence are the atlas's (atlas/sources.yaml). split: alpha0.3 = E4's alpha 0.3
 # language shares over the arm's languages; natural = the source's own mix; single = one language; pairs = aligned
 # pairs, alpha 0.3 over the covered pairs. fetch: sample (bda.fetch.sample), else bda.fetch.extra.
 #
@@ -214,3 +215,20 @@
   reason: >-
     The Hub repo is gated speech-translation data with audio, and the NPTEL site terms are unverified. Excluded
     unless the owner clears it.
+- id: E6-control-fineweb2
+  role: control
+  source: fineweb-2
+  pack: control-fineweb2
+  lane: e6.control-fineweb2
+  split: alpha0.3
+  languages: [hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as]
+  target_slice: null
+  fetch: sample
+  seed: 2345
+  status: green
+  licence: ODC-By-1.0
+  included: true
+  reason: >-
+    Dilution control (ruling R-M4-18), not a source: more of B0's own Indic lane, FineWeb-2 at B0's revision in B0's
+    alpha 0.3 shares, so that the 10% taken from B0's lanes is the same in it and in every arm. Drawn with its own
+    seed, without the documents B0 trains on or E5 held out.

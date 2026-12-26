@@ -407,3 +407,15 @@ def test_segments_never_cross_documents(make_sampler, shards, eos):
                 continued += 1
         assert batch.docs_started == int((inputs[starts] == eos).sum())
     assert continued > 20 and started > 20
+
+
+def test_packs_the_mix_does_not_read_do_not_change_the_batches(make_sampler, shards, mix, tiny_tokenizer, tmp_path):
+    """Why runs on datasets that differ only in unread packs are one arm (ruling R-M4-19)."""
+    sha = shards[0].tokenizer_sha256
+    write_shard([(f"u{i}", "quick brown fox " * 5) for i in range(20)], tiny_tokenizer, tmp_path / "unread",
+                pack_id="unread", lane="e6.other", split="train", source_id="unread", lang=None)
+    more = [*shards, *discover_shards(tmp_path, "train", sha)]
+    assert len(more) == len(shards) + 1
+    alone, beside = make_sampler(), make_sampler(pool=more)
+    for _ in range(20):
+        assert same(alone.next_batch(), beside.next_batch())

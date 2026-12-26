@@ -587,7 +587,7 @@ def test_every_included_arm_has_a_draw_size():
 def test_cli_lists_the_included_arms(capsys):
     assert arm_pools.main(["--list", "--arms", str(ARMS)]) == 0
     listed = capsys.readouterr().out.split()
-    assert len(listed) == 14 and "E6-nptel" not in listed
+    assert len(listed) == 15 and "E6-nptel" not in listed
 
 
 def test_a_short_hplt_sample_is_drawn_again_on_a_rerun(tmp_path, monkeypatch):
@@ -1028,3 +1028,117 @@ def test_scripts_report_unknown_code_points_and_documents_off_the_declared_scrip
                         pack_id="x", lane="e6.x", split="train", source_id="x", lang="en")
     found = arm_pools.pack_scripts(shard, tiny_tokenizer, declared={"Latin"})
     assert (found["unknown"], found["visible"], found["docs_off_declared"]) == (1, 16, 1)
+
+
+# ---------------------------------------------------------------------------- the dilution control (ruling R-M4-18)
+CONTROL = "E6-control-fineweb2"
+
+
+def control_arm(languages=("hi", "bn", "ta")) -> dict:
+    return arm("fineweb-2", languages=languages) | {"id": CONTROL, "role": "control", "pack": "control-fineweb2",
+                                                    "lane": "e6.control-fineweb2", "target_slice": None}
+
+
+def test_the_control_arm_is_b0s_indic_source_in_its_own_packs():
+    entry = arms_table()[CONTROL]
+    b0 = yaml.safe_load((ROOT / "experiments" / "B0" / "pools.yaml").read_text(encoding="utf-8"))
+    indic = b0["train"]["indic"]
+    assert (entry["role"], entry["included"], entry["target_slice"]) == ("control", True, None)
+    assert (entry["source"], entry["licence"], entry["fetch"]) == (indic["source"], indic["licence"], "sample")
+    assert (entry["pack"], entry["lane"], entry["split"]) == ("control-fineweb2", "e6.control-fineweb2", "alpha0.3")
+    assert set(entry["languages"]) == set(INDIC)
+    assert arm_pools.pack_name(entry, "hi") == "control-fineweb2.hi"
+    # the pinned revision and atlas status are B0's
+    source = {s.id: s for s in load_registry(ROOT / "atlas" / "sources.yaml")}["fineweb-2"]
+    frozen = json.loads((ROOT / "experiments" / "B0" / "results" / "pools.json").read_text(encoding="utf-8"))
+    rows = [row for row in frozen["shards"] if row["split"] == "train" and row["lane"] == "indic"]
+    assert {row["sources"][0]["revision"] for row in rows} == {source.sample["revision"]}
+    assert {entry["status"]} == {row["status"] for row in rows}
+    # not the stream E4's pool, and so B0, was read from
+    assert entry["seed"] not in (arm_pools.SEED, b0["seed"])
+    assert not arm_pools.screens_near_duplicates(entry)  # B0's indic lane is not screened for them
+    assert list(arm_pools.load_arms(ARMS))[-1]["id"] == CONTROL
+
+
+def test_the_control_excludes_b0s_and_e5s_documents_and_leaves_b0s_shards(tmp_path, tiny_tokenizer):
+    entry = control_arm(languages=["hi"])
+    out = tmp_path / "e6"
+    frozen = out / "shards" / "train" / "fineweb-2.hi.bin"  # B0's copy, of the same source
+    frozen.parent.mkdir(parents=True)
+    frozen.write_bytes(b"b0")
+    items = docs("fineweb-2", "hi", texts("hi", 200))
+    by_id, by_hash, held_out = items[0], items[1], items[2]
+    excluded = {"b0_train": ({by_id[0]}, {pools.text_hash(by_hash[1])}),
+                "e5_held_out": (set(), {pools.text_hash(held_out[1])})}
+    (shard,) = arm_pools.build_arm(entry, out, tiny_tokenizer, [], draw=fake_draw({"hi": items}), run_tokens=4_000,
+                                   shares={"hi": 1.0}, excluded=excluded)
+    assert shard.stem.name == "control-fineweb2.hi" and frozen.read_bytes() == b"b0"
+    taken = set(decoded([shard], tiny_tokenizer))
+    assert not taken & {by_id[1], by_hash[1], held_out[1]}
+    record = record_of(out, entry)
+    assert (record["screening"]["b0_train"], record["screening"]["e5_held_out"]) == (2, 1)
+    assert (record["role"], record["source"], record["lane"]) == ("control", "fineweb-2", "e6.control-fineweb2")
+    (row,) = record["rows"]
+    assert (row["name"], row["sources"][0]["source"]) == ("control-fineweb2.hi", "fineweb-2")
+
+
+def test_the_control_is_not_built_without_its_exclusions(tmp_path, tiny_tokenizer):
+    entry = control_arm(languages=["hi"])
+    with pytest.raises(ValueError, match="exclusions"):
+        build(entry, tmp_path / "e6", tiny_tokenizer, {"hi": docs("fineweb-2", "hi", texts("hi", 200))},
+              shares={"hi": 1.0})
+    assert not list((tmp_path / "e6").rglob("*.bin"))
+
+
+def test_control_exclusions_are_b0s_train_documents_and_e5s(tmp_path, tiny_tokenizer):
+    base = make_b0(tmp_path, tiny_tokenizer, count=20)
+    slices = tmp_path / "e5"
+    slices.mkdir()
+    for name, text in (("indic_web.hi", "held out web"), ("stopwords.as", "held out stop words"),
+                       ("pralekha.hi", "another source")):
+        pq.write_table(pa.table({"doc_id": ["a"], "text": [text]}), slices / f"{name}.parquet")
+    found = arm_pools.control_exclusions(base.root, base.pools, tiny_tokenizer, slices)
+    ids, hashes = found["b0_train"]
+    train = discover_shards(base.root / "shards", "train", base.tokenizer_sha256)
+    assert hashes == pools.shard_hashes(train, tiny_tokenizer) and len(ids) >= 20 * len(train) / 2
+    assert found["e5_held_out"] == (set(), {pools.text_hash("held out web"), pools.text_hash("held out stop words")})
+
+    (base.root / "shards" / "train" / "code.bin").unlink()
+    with pytest.raises((ValueError, FileNotFoundError)):
+        arm_pools.control_exclusions(base.root, base.pools, tiny_tokenizer, slices)
+
+
+def test_control_exclusions_refuse_a_folder_without_e5s_documents(tmp_path, tiny_tokenizer):
+    base = make_b0(tmp_path, tiny_tokenizer, count=20)
+    with pytest.raises(FileNotFoundError, match="E5"):
+        arm_pools.control_exclusions(base.root, base.pools, tiny_tokenizer, tmp_path / "nothing")
+
+
+def test_check_finds_a_control_document_that_b0_trains_on(tmp_path, tiny_tokenizer):
+    base = make_b0(tmp_path, tiny_tokenizer, count=20)
+    b0_train = discover_shards(base.root / "shards", "train", base.tokenizer_sha256)
+    leaked = next(iter(pools.shard_texts(b0_train, tiny_tokenizer)))
+    for name, items, status in (("clean", texts("fresh", 50), 0), ("leak", [leaked], 1)):
+        out = tmp_path / name
+        entry = control_arm(languages=["hi"])
+        arm_pools.build_arm(entry, out, tiny_tokenizer, [], draw=fake_draw({"hi": docs("fineweb-2", "hi", items)}),
+                            run_tokens=400 if name == "clean" else 4, shares={"hi": 1.0},
+                            excluded={"b0_train": (set(), set())})
+        path = tmp_path / f"{name}.json"
+        arm_pools.e6_summary(base.pools, [record_of(out, entry)], path)
+        arm_pools.copy_b0(base.root, base.pools, out)
+        assert arm_pools.check(out, path, tiny_tokenizer, []) == status
+
+
+def test_the_draw_takes_the_arms_own_seed(tmp_path, tiny_tokenizer, monkeypatch):
+    seeds = []
+
+    def drawer(entry, src, folder, *, seed):
+        seeds.append(seed)
+        return fake_draw({"hi": docs("fineweb-2", "hi", texts("hi", 200))})
+
+    monkeypatch.setattr(arm_pools, "drawer", drawer)
+    for entry in (control_arm(languages=["hi"]) | {"seed": 2345}, control_arm(languages=["hi"])):
+        arm_pools.build_arm(entry, tmp_path / "e6", tiny_tokenizer, [], run_tokens=400, shares={"hi": 1.0},
+                            registry=ROOT / "atlas" / "sources.yaml", excluded={"b0_train": (set(), set())})
+    assert seeds == [2345, arm_pools.SEED]
