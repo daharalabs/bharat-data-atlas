@@ -54,7 +54,7 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 - [x] [frozen.md](frozen.md) is amended.
 - [x] The E6-2 dry run below passes.
 - [ ] The amendment is posted on issue #7.
-- [ ] The pin is moved: `e6_session.py` still pins the merge of PR #62, which has no control mix, so the pin check below fails until then.
+- [x] The pin is moved: `e6_session.py` pins `8d67ce17e24f17b2a819d80a6b53c68ead85a387`, the merge of PR #66 (the control arm); the release check passes (`BDA_RELEASE=1`, 27 Dec 2026).
 - [ ] E6-0b, with the owner's written yes.
 
 ### E6-2 dry run with the control (26 December 2026)
