@@ -897,7 +897,8 @@ def court(languages=("en",)) -> dict:
 
 
 def latin_and_devanagari(i: int, latin_words: int, hindi_words: int) -> str:
-    return " ".join([*(f"court{i}w{k}" for k in range(latin_words)), *(["न्यायालय"] * hindi_words)])
+    english = [word for k in range(latin_words) for word in ([f"court{i}w{k}", "the"] if k % 4 == 0 else [f"court{i}w{k}"])]
+    return " ".join([*english, *(["न्यायालय"] * hindi_words)])
 
 
 def test_only_documents_in_the_declared_script_are_kept(tmp_path, tiny_tokenizer):
@@ -913,7 +914,8 @@ def test_only_documents_in_the_declared_script_are_kept(tmp_path, tiny_tokenizer
     built = decoded([shard], tiny_tokenizer)
     assert set(built) <= {*english, nearly}
     record = record_of(out, entry)
-    assert record["screening"] == {"wrong_script": 4, "exact": 0, "contained": 0, "fragment": 0, "duplicate": 0}
+    assert record["screening"] == {"wrong_script": 4, "garbled": 0, "exact": 0, "contained": 0, "fragment": 0,
+                                   "duplicate": 0}
     assert record["sampled_docs"] == len(items) and record["status"] == "built"
     assert record["available_tokens"] == sum(len(e.ids) + 1 for e in Tokenizer.from_file(
         str(tiny_tokenizer)).encode_batch_fast([*english, nearly], add_special_tokens=False))
@@ -958,7 +960,9 @@ def test_too_little_in_the_declared_script_is_supply_limited(tmp_path, tiny_toke
 def test_the_court_arm_says_it_is_filtered():
     entry = arms_table()["E6-supreme-court-judgments"]
     assert arm_pools.SCRIPT_FILTER == {"supreme-court-judgments": 0.95}
-    assert "95% Latin letters" in " ".join(entry["reason"].split()) and "R-M4-14" in entry["reason"]
+    reason = " ".join(entry["reason"].split())
+    assert "95% Latin letters" in reason and "R-M4-14" in reason
+    assert "garbled" in reason and "R-M4-16" in reason
 
 
 def test_declared_scripts_and_each_arms_share(tmp_path, tiny_tokenizer):
@@ -972,3 +976,55 @@ def test_declared_scripts_and_each_arms_share(tmp_path, tiny_tokenizer):
     found = arm_pools.pack_scripts(shard, tiny_tokenizer)
     assert arm_pools.declared_share([found["counts"]], {"Latin"}) == pytest.approx(8 / 12)
     assert arm_pools.declared_share([found["counts"], found["counts"]], {"Latin", "Devanagari"}) == 1.0
+
+
+# ------------------------------------------------------------------------------------------ garbled judgments (R-M4-16)
+
+ENGLISH = "the appeal of the state is dismissed and it was held that the order is to be set aside by the court"
+
+
+def test_unknown_share_counts_private_use_and_unassigned_points_over_visible_characters():
+    assert arm_pools.unknown_share("abcd") == 0.0
+    assert arm_pools.unknown_share("abc\ue000") == pytest.approx(1 / 4)  # Private Use
+    assert arm_pools.unknown_share("ab\U000e0000\U0010fffd") == pytest.approx(2 / 4)  # unassigned and Private Use
+    assert arm_pools.unknown_share("a b\n\t c \x0e\u200d \ue001") == pytest.approx(1 / 4)  # spaces and controls unseen
+    assert arm_pools.unknown_share("  \n") == 0.0
+
+
+def test_stopword_share_is_of_the_words():
+    assert arm_pools.stopword_share("The Court of the State") == pytest.approx(3 / 5)
+    assert arm_pools.stopword_share("kzrq wvxb, plmq") == 0.0
+    assert arm_pools.stopword_share("1 2 !!") == pytest.approx(0.0)
+    assert arm_pools.stopword_share("") == 0.0
+
+
+def test_garbled_judgments_are_dropped_and_counted(tmp_path, tiny_tokenizer):
+    good = [f"{ENGLISH} in case {i}" for i in range(40)]
+    broken_font = f"{ENGLISH} " + "\ue000\ue001\ue002 " * 20  # a PDF font without a text map
+    mojibake = "Hkkjr ds mPpre U;k;ky; dk fu.kZ; vihy [kkfjt dh tkrh gS " * 8  # legacy Indic font, read as Latin
+    hindi = "न्यायालय ने अपील खारिज कर दी " * 10
+    a_little = f"{ENGLISH} " * 3 + "\ue000"  # under the 5%
+    entry = court()
+    out = tmp_path / "e6"
+    items = docs("supreme-court-judgments", "en", [*good, broken_font, mojibake, hindi, a_little])
+    (shard,) = arm_pools.build_arm(entry, out, tiny_tokenizer, [], draw=fake_draw({None: items}), run_tokens=8_000)
+    built = decoded([shard], tiny_tokenizer)
+    assert not any(t.startswith("Hkkjr") or t.count("\ue000") > 1 for t in built)
+    screening = record_of(out, entry)["screening"]
+    assert (screening["wrong_script"], screening["garbled"]) == (1, 2)  # each document counted once
+    assert record_of(out, entry)["sampled_docs"] == len(items)
+
+
+def test_other_arms_are_not_filtered_for_garbling(tmp_path, tiny_tokenizer):
+    entry = arm("x", split="single", languages=["en"])
+    out = tmp_path / "e6"
+    broken = "kzrq " * 50 + "\ue000" * 50
+    build(entry, out, tiny_tokenizer, {None: docs("x", "en", [broken])}, run_tokens=100)
+    assert "garbled" not in record_of(out, entry)["screening"]
+
+
+def test_scripts_report_unknown_code_points_and_documents_off_the_declared_script(tmp_path, tiny_tokenizer):
+    shard = write_shard([("a", "abcdefgh"), ("b", "abc\ue000"), ("c", "कखगघ")], tiny_tokenizer, tmp_path / "x",
+                        pack_id="x", lane="e6.x", split="train", source_id="x", lang="en")
+    found = arm_pools.pack_scripts(shard, tiny_tokenizer, declared={"Latin"})
+    assert (found["unknown"], found["visible"], found["docs_off_declared"]) == (1, 16, 1)
