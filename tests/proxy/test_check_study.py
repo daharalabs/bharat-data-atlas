@@ -209,3 +209,84 @@ def test_cli_reads_allow_repeat_from_the_study_json(tmp_path, capsys, declared, 
 def test_committed_studies_pass(capsys):
     assert check_study.main([str(Path(__file__).resolve().parents[2] / "experiments")]) == 0
     assert " 0 run summaries" not in capsys.readouterr().out
+
+
+# ------------------------------------------------------- the packs a run's mix reads (ruling R-M4-19, 27 Dec 2026)
+LANES = {"en": "english", "hi": "indic", "pib": "e6.pib", "pib.b": "e6.pib", "ctl": "e6.ctl"}
+EARLIER = {"en": "1" * 64, "hi": "2" * 64, "pib": "3" * 64}  # the dataset before the control's pack
+LATER = EARLIER | {"ctl": "4" * 64}
+
+
+def seed_of_pib(seed, shards=EARLIER, set_sha=None, **changes):
+    """A run of an arm that reads en, hi and pib, on the dataset of ``shards``."""
+    return manifest(arm="e6.pib", seed=seed, train_shard_manifests_sha256=dict(shards),
+                    train_shard_set_sha256=set_sha or ("a" if shards == EARLIER else "b") * 64,
+                    lane_weights={"english": 0.45, "indic": 0.45, "e6.pib": 0.1}, **changes)
+
+
+def test_seeds_of_one_arm_may_differ_in_packs_their_mix_does_not_read():
+    runs = [seed_of_pib(1234), seed_of_pib(1235), seed_of_pib(1236, LATER)]
+    assert check_study.check_study(runs, lanes=LANES) == []
+    # without the lanes, which packs are read cannot be told: the whole shard set is compared, as before
+    [error] = check_study.check_study(runs)
+    assert error.startswith("arm e6.pib mixes train_shard_set_sha256")
+
+
+def test_a_changed_pack_is_refused_whatever_the_lanes_say():
+    for name in ("en", "hi", "pib"):  # read by the arm
+        runs = [seed_of_pib(1234), seed_of_pib(1236, LATER | {name: "9" * 64})]
+        errors = check_study.check_study(runs, lanes=LANES)
+        assert any(e.startswith("arm e6.pib mixes train_shard_set_sha256") for e in errors)
+        assert any(f"shard '{name}'" in e for e in errors)
+    # one it does not read, but that two runs have, must still be one file
+    runs = [seed_of_pib(1234, LATER), seed_of_pib(1236, LATER | {"ctl": "9" * 64}, set_sha="c" * 64)]
+    [error] = check_study.check_study(runs, lanes=LANES)
+    assert "shard 'ctl'" in error
+
+
+@pytest.mark.parametrize("later", [
+    LATER | {"pib.b": "5" * 64},  # one more pack in a lane the mix reads
+    {k: v for k, v in LATER.items() if k != "hi"},  # a lane the mix reads has no pack
+    LATER | {"unlisted": "5" * 64},  # a pack pools.json puts in no lane: it cannot be shown to be unread
+], ids=["a pack more", "a pack less", "an unlisted pack"])
+def test_the_packs_read_must_be_the_same_and_known(later):
+    [error] = check_study.check_study([seed_of_pib(1234), seed_of_pib(1236, later)], lanes=LANES)
+    assert error.startswith("arm e6.pib mixes train_shard_set_sha256")
+
+
+def test_a_run_without_lane_weights_is_compared_by_its_whole_shard_set():
+    bare = seed_of_pib(1236, LATER)
+    del bare["lane_weights"]
+    [error] = check_study.check_study([seed_of_pib(1234), bare], lanes=LANES)
+    assert error.startswith("arm e6.pib mixes train_shard_set_sha256")
+
+
+def test_the_shard_set_sha_is_still_required():
+    bare = seed_of_pib(1236, LATER)
+    del bare["train_shard_set_sha256"]
+    errors = check_study.check_study([seed_of_pib(1234), bare], lanes=LANES)
+    assert any("e6.pib seed 1236: its summary has no train_shard_set" in e for e in errors)
+
+
+def test_a_replica_is_held_to_the_packs_its_twin_read():
+    twin = seed_of_pib(1234)
+    assert check_study.check_study([twin, seed_of_pib(1234, LATER, replica="rep")], lanes=LANES) == []
+    [error] = check_study.check_study([twin, seed_of_pib(1234, LATER | {"pib.b": "5" * 64}, replica="rep")],
+                                      lanes=LANES)
+    assert error.startswith("replica of e6.pib seed 1234 mixes train_shard_set_sha256")
+
+
+def test_cli_takes_the_lanes_from_the_study_pools_json(tmp_path, capsys):
+    write(tmp_path, "E6", "a", seed_of_pib(1234))
+    write(tmp_path, "E6", "b", seed_of_pib(1236, LATER))
+    assert check_study.main([str(tmp_path)]) == 1  # no pools.json
+    pools = tmp_path / "E6" / "results" / "pools.json"
+    pools.parent.mkdir()
+    pools.write_text(json.dumps({"shards": [{"split": "train", "name": name, "lane": lane}
+                                            for name, lane in LANES.items()]
+                                 + [{"split": "eval", "name": "en", "lane": "agentic"}]}))
+    capsys.readouterr()
+    assert check_study.main([str(tmp_path)]) == 0
+    pools.write_text("{")
+    assert check_study.main([str(tmp_path)]) == 1
+    assert "pools.json: cannot be read" in capsys.readouterr().out

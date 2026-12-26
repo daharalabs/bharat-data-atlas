@@ -45,6 +45,7 @@ import pandas as pd
 import yaml
 
 from bda.proxy import CONTROL_ROLE, analyze
+from bda.proxy.check_study import pack_lanes
 from bda.proxy.eval_bpb import CURVE_DOCS, group_value, slice_groups
 
 NOT_VETOING = ("agentic_json", "pooled")  # reported, never a reason to refuse an arm
@@ -322,7 +323,9 @@ def main(argv: list[str] | None = None) -> None:
 
     arm_runs = [r for r in runs if r.arm != BASELINE]  # the source arms and the control
     n_boot, boot_seed = comparison["n_boot"], comparison["bootstrap_seed"]
-    against = analyze.compare(arm_runs, baseline=control, delta=fixed["delta"], n_boot=n_boot, seed=boot_seed)
+    lanes_of = pack_lanes(pools)  # seeds on datasets that differ in unread packs are one arm (R-M4-19)
+    against = analyze.compare(arm_runs, baseline=control, delta=fixed["delta"], n_boot=n_boot, seed=boot_seed,
+                              lanes=lanes_of)
     labels = label_study(against, table, targets, slices=fixed["delta"])
     against.to_csv(a.results / "compare_control.csv", index=False)
     labels.to_csv(a.results / "labels.csv", index=False)
@@ -342,7 +345,7 @@ def main(argv: list[str] | None = None) -> None:
                  if (arm, seed) not in have]:
         print(f"top5.json not written: it needs both seeds of every arm that ran, and lacks {', '.join(short)}")
     else:
-        both = analyze.compare(two, baseline=control, delta=fixed["delta"], n_boot=analyze.MIN_BOOT)
+        both = analyze.compare(two, baseline=control, delta=fixed["delta"], n_boot=analyze.MIN_BOOT, lanes=lanes_of)
         ranked = label_arms(both, targets, slices=fixed["delta"])  # its intervals are not used: the ranking is of means
         top = top_five(ranked, both)
         _write_json(top_path, {

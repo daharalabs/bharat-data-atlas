@@ -17,7 +17,8 @@ FIGURES=${FIGURES:-figures}
 DELTA=${DELTA:-experiments/B0/results/delta.json}
 ARMS=${ARMS:-experiments/E6/arms.yaml}
 
-"$PYTHON" -m bda.proxy.analyze --runs-dir "$RUNS" --baseline B0 --delta "$DELTA" --out "$RESULTS/compare.csv"
+"$PYTHON" -m bda.proxy.analyze --runs-dir "$RUNS" --baseline B0 --delta "$DELTA" --pools "$RESULTS/pools.json" \
+    --out "$RESULTS/compare.csv"
 "$PYTHON" -m bda.proxy.e6 --runs-dir "$RUNS" --results "$RESULTS" --delta "$DELTA" --arms "$ARMS"
 "$PYTHON" -m bda.figures.source_value --compare "$RESULTS/compare_control.csv" --against control \
     --labels "$RESULTS/labels.csv" --out "$FIGURES"

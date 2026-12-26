@@ -545,6 +545,27 @@ def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):
     assert json.loads((results / "top5.json").read_text())["arms"] == before
 
 
+def test_a_third_seed_on_a_dataset_with_one_more_pack_is_still_that_arm(study, tmp_path):
+    """Seeds 1234 and 1235 ran before the dataset gained a pack, 1236 after; no mix here reads it (R-M4-19)."""
+    runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
+    more = copied(study, tmp_path, "train_e6")
+    info = write_shard(_docs("z.hi", 50, random.Random(2), (3, 40)), study / "tokenizer.json", more / "z.hi",
+                       pack_id="z.hi", lane="e6.z", split="train", source_id="z", lang=None)
+    pools = json.loads((results / "pools.json").read_text())
+    pools["shards"].append({"split": "train", "name": "z.hi", "lane": "e6.z", "tokens": info.token_count,
+                            "manifest_sha256": info.manifest_sha256})
+    (results / "pools.json").write_text(json.dumps(pools))
+    for arm in (ARM, CONTROL):
+        train_and_score(study, f"{arm}.yaml", more, 1236, runs / arm / "s1236")
+    command = ["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out", str(results / "compare.csv"),
+               "--n-boot", "1000"]
+    with pytest.raises(ValueError, match="train_shard_set_sha256"):
+        analyze.main(command)
+    analyze.main([*command, "--pools", str(results / "pools.json")])
+    run_main(study, runs, results)
+    assert pd.read_csv(results / "labels.csv")["seeds"].tolist() == [3]
+
+
 def test_main_ranks_the_arms_that_ran_and_lists_the_built_ones_that_did_not(study, tmp_path, capsys):
     results = copied(study, tmp_path, "results")
     pools = json.loads((results / "pools.json").read_text())

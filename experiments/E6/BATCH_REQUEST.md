@@ -46,7 +46,7 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 - **E6-2 only after the pilot passes:** both runs `done`; `python -m bda.proxy.check_study experiments` passes with the pilot's manifests in `experiments/E6/runs/`; the `e6.sangraha-verified` lane share in `composition.jsonl` is 0.100 ± 0.002 over the run; no arm pack wrapped (`pack_epochs` 0); `analyze --delta` runs end to end.
 - **E6-4 only while the budget re-walk still holds cut 4** (`python -m bda.proxy.budget … --used <actual so far>`); if it does not, propose cut 4 instead. The top 5 come from `results/top5.json`; read its `missing_arms` first (built arms that have not run are not ranked).
 
-**Open before E6-4: `E6-sangraha-verified`'s third seed.** Its seeds 1234 and 1235 read the dataset of E6-0 (137 train shards), a third seed would read E6-0b's (149). `analyze` and `check_study` hold the seeds of one arm to one `train_shard_set_sha256`, so they would refuse the three together, though the arm's mix draws from none of the 12 new packs. Neither file is in the pin's list; this is to be settled before E6-4, if that arm is in the top 5.
+**The pilot's runs stay comparable (ruling R-M4-19, 27 Dec 2026).** `E6-sangraha-verified`'s seeds 1234 and 1235 read the dataset of E6-0 (137 train shards); a third seed would read E6-0b's (149), and no run is trained again for that. `analyze --pools` and `check_study` (which reads `results/pools.json` itself) hold the seeds of one arm to the sha256 of every pack their mix reads, not of every shard of the dataset, and a pack name with two hashes is refused. `train_shard_set_sha256` stays in every manifest.
 
 ## Before E6-2 (the control, added 26 December 2026)
 

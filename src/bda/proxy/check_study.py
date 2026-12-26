@@ -10,6 +10,11 @@ A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``
   (``STEP_TOKENS``), the model and the training tokens.
 * **The runs of one arm** (its seeds) also share the train shard set, the mix file, the schedule, the optimizer
   settings and the gradient clip. Arms may differ in these.
+* **Train shard sets that differ** (ruling R-M4-19, 27 Dec 2026). A dataset may gain packs between the runs of one arm
+  (E6's control, added after its pilot). Where ``<root>/<study>/results/pools.json`` places every pack of both runs in a
+  lane, what the seeds have to share is the sha256 of each pack their mix reads: every pack of a lane with weight above
+  0 (``read_packs``). The sampler draws from no other. Where that cannot be told, the whole shard set is compared.
+  ``train_shard_set_sha256`` stays in every summary either way.
 * **A train shard name** that two runs both read has the same hash in both.
 * **The branched runs** of a study, of every arm, share the step they branched at, the last step and the step where the
   decay starts.
@@ -29,6 +34,7 @@ STUDY_KEYS = ("platform", "device_name", "precision", "ns_dtype", "torch", "toke
               "eval_shard_set_sha256", "step_tokens", "model", "total_tokens")
 ARM_KEYS = ("train_shard_set_sha256", "weights_sha256", "schedule", "optim_config", "grad_clip")
 SHARDS = "train_shard_manifests_sha256"  # shard name -> hash
+SHARD_SET = "train_shard_set_sha256"  # of every train shard of the dataset the run was given, read or not
 NAMES = {"torch": "torch minor version", "step_tokens": "step_tokens (STEP_TOKENS)"}
 
 
@@ -45,6 +51,35 @@ def _value(manifest: dict, key: str) -> str | None:
     if key == "torch":
         return ".".join(str(value).split("+")[0].split(".")[:2])  # "2.16.0+cu126" is torch 2.16
     return json.dumps(value, sort_keys=True) if isinstance(value, dict | list) else str(value)
+
+
+def pack_lanes(pools: dict) -> dict[str, str]:
+    """Train pack -> its lane, from a ``pools.json``."""
+    return {row["name"]: row["lane"] for row in pools["shards"] if row["split"] == "train"}
+
+
+def read_packs(manifest: dict, lanes: dict[str, str] | None) -> dict[str, str] | None:
+    """Pack -> sha256 of the packs the run's mix reads: those of its dataset in a lane with weight above 0. None if that
+    cannot be told: no ``lanes``, a summary without ``lane_weights`` or shard hashes, a pack that ``lanes`` does not
+    place, or a lane the mix reads without a pack."""
+    shards, weights = manifest.get(SHARDS), manifest.get("lane_weights")
+    if not lanes or not shards or not weights or set(shards) - set(lanes):
+        return None
+    read = {name: sha256 for name, sha256 in shards.items() if weights.get(lanes[name], 0) > 0}
+    if {lanes[name] for name in read} != {lane for lane, weight in weights.items() if weight > 0}:
+        return None
+    return read
+
+
+def same_packs_read(manifests: list[dict], lanes: dict[str, str] | None) -> bool:
+    """Whether every run is known to have read the same packs, each with the same hash."""
+    read = [read_packs(manifest, lanes) for manifest in manifests]
+    return all(packs is not None and packs == read[0] for packs in read)
+
+
+def _of_one_arm(manifests: list[dict], who: str, lanes: dict[str, str] | None) -> list[str]:
+    keys = tuple(k for k in ARM_KEYS if k != SHARD_SET) if same_packs_read(manifests, lanes) else ARM_KEYS
+    return _mixed(manifests, keys, who)
 
 
 def _mixed(manifests: list[dict], keys: tuple[str, ...], who: str) -> list[str]:
@@ -91,9 +126,10 @@ def branch_schedule_errors(manifests: list[dict]) -> list[str]:
     return errors
 
 
-def check_study(manifests: list[dict], *, allow_repeat: bool = False) -> list[str]:
+def check_study(manifests: list[dict], *, allow_repeat: bool = False,
+                lanes: dict[str, str] | None = None) -> list[str]:
     """The errors of one study's run summaries; an empty list if the runs can be compared. ``allow_repeat``: the study
-    declares that its runs may repeat data."""
+    declares that its runs may repeat data. ``lanes`` (``pack_lanes``): the lane of each train pack of the study."""
     errors = [f"{_run(manifest)}: its summary has no {NAMES.get(key, key)}"
               for manifest in manifests for key in (*STUDY_KEYS, *ARM_KEYS, SHARDS) if manifest.get(key) is None]
     if not allow_repeat:
@@ -108,10 +144,10 @@ def check_study(manifests: list[dict], *, allow_repeat: bool = False) -> list[st
             arms.setdefault(manifest.get("arm"), []).append(manifest)
             twins[manifest.get("arm"), manifest.get("seed")] = manifest
     for arm, runs in arms.items():
-        errors += _mixed(runs, ARM_KEYS, f"arm {arm}")
+        errors += _of_one_arm(runs, f"arm {arm}", lanes)
     for manifest in manifests:
         if manifest.get("replica") and (twin := twins.get((manifest.get("arm"), manifest.get("seed")))):
-            errors += _mixed([twin, manifest], ARM_KEYS, f"replica of {_run(twin)}")
+            errors += _of_one_arm([twin, manifest], f"replica of {_run(twin)}", lanes)
     return errors + _shards_that_differ(manifests) + branch_schedule_errors(manifests)
 
 
@@ -151,7 +187,13 @@ def main(argv: list[str] | None = None) -> int:
             allow_repeat = _allows_repeat(root / study / "study.json")
         except (ValueError, TypeError) as error:
             found.append(f"study.json: cannot be read ({error})")
-        for error in found + check_study(manifests, allow_repeat=allow_repeat):
+        lanes, pools = None, root / study / "results" / "pools.json"
+        try:
+            if pools.is_file():
+                lanes = pack_lanes(json.loads(pools.read_text(encoding="utf-8")))
+        except (ValueError, TypeError, KeyError) as error:
+            found.append(f"pools.json: cannot be read ({error})")
+        for error in found + check_study(manifests, allow_repeat=allow_repeat, lanes=lanes):
             print(f"{study}: {error}")
             errors += 1
     total = sum(len(paths) for paths in studies.values())
