@@ -870,3 +870,20 @@ def test_the_file_subset_sample_is_reused_only_with_the_same_settings(tmp_path, 
         before = len(calls)
         draw(**settings)
         assert len(calls) == before + 1, name
+
+
+# ------------------------------------------------------------------------------------------------------- letters by script
+
+
+def test_pack_scripts_counts_the_documents_outside_their_language(tmp_path, tiny_tokenizer):
+    english = "the court held that the appeal is dismissed with costs"
+    hindi = "न्यायालय ने अपील खारिज कर दी"
+    shard = write_shard([("a", english), ("b", hindi), ("c", english + " " + english)], tiny_tokenizer,
+                        tmp_path / "x", pack_id="x", lane="e6.x", split="train", source_id="x", lang="en")
+    found = arm_pools.pack_scripts(shard, tiny_tokenizer)
+    assert (found["expected"], found["docs"], found["docs_under_half"]) == ("Latin", 3, 1)
+    assert found["chars_under_half"] == pytest.approx(len(hindi) / (len(hindi) + 3 * len(english) + 1))
+    assert list(found["letters"])[:2] == ["Latin", "Devanagari"] and sum(found["letters"].values()) <= 1.0 + 1e-9
+    hindi_pack = write_shard([("b", hindi)], tiny_tokenizer, tmp_path / "x.hi", pack_id="x.hi", lane="e6.x",
+                             split="train", source_id="x", lang="hi")
+    assert arm_pools.pack_scripts(hindi_pack, tiny_tokenizer)["docs_under_half"] == 0

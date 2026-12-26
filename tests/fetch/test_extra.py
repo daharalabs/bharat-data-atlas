@@ -544,11 +544,11 @@ def test_pmindia_download_is_bounded(tmp_path):
 
 
 def test_the_indian_english_slice_is_built_and_green():
-    """R-M4-8: to be built from FineWeb pages by our .in filter; "built ... <date>" once Step 5 has run."""
+    """R-M4-8: built from FineWeb pages by our .in filter."""
     source = registry()["indian-english-slice"]
     assert (source.status, source.licence) == ("green", "ODC-By-1.0")
     reason = " ".join(source.reason.split())
-    assert "proxy" in reason and "to be built in E6 from FineWeb (ODC-By)" in reason
+    assert "proxy" in reason and "built in E6 from FineWeb (ODC-By), 26 Dec 2026" in reason
 
 
 def test_hplt_records_how_many_files_it_was_asked_for(tmp_path):

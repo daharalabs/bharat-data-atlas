@@ -33,4 +33,5 @@ for mix in experiments/E6/arms/E6-*.yaml; do
     "$PYTHON" -m bda.proxy.capacity --margin 1.1 --mix "$mix" --pools experiments/E6/results/pools.json --tokens 99991552
 done
 "$PYTHON" -m bda.proxy.arm_pools --check
+"$PYTHON" -m bda.proxy.arm_pools --scripts # a pack that is not in its language's script shows here
 du -sh data/E6

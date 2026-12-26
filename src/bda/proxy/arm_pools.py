@@ -1,7 +1,7 @@
 """E6's arm pools: for each arm of ``experiments/E6/arms.yaml`` a new sample of its source, screened against B0's eval
 slices and written as ``bda-shard-v1`` shards beside copies of B0's, the arm's mix, and the E6 ``pools.json``.
 
-    python -m bda.proxy.arm_pools --list | --arm <id> | --summary | --check      (experiments/E6/run_pools.sh)
+    python -m bda.proxy.arm_pools --list | --arm <id> | --summary | --check | --scripts   (experiments/E6/run_pools.sh)
 
 **Size.** A run of B0's length draws 10% of its tokens from the arm's lane, and a pool holds 1.1 times what is drawn
 from it (``arm_need``). The packs are ``<source>.<lang>`` (``<source>`` for one of one language): E4's alpha 0.3 shares
@@ -45,6 +45,7 @@ import yaml
 
 from bda.atlas.registry import Source, load_registry
 from bda.audit.dup import NearDupIndex
+from bda.audit.script import script_counts
 from bda.fetch import extra
 from bda.fetch.sample import SHUFFLE_BUFFER, sample_source
 from bda.proxy import pools
@@ -63,6 +64,9 @@ MIN_FREE_GIB = 15
 # characters per proxy token: the highest of the sources measured on E1's samples (200 documents each, 2026-12-25)
 CHARS_PER_TOKEN = {"hi": 3.4, "bn": 3.65, "mr": 3.6, "te": 3.3, "ta": 4.0, "gu": 3.1, "ur": 3.2, "kn": 3.45, "or": 3.3,
                    "ml": 3.6, "pa": 3.2, "as": 3.05, "en": 4.5}
+SCRIPT_OF = {"en": "Latin", "hi": "Devanagari", "mr": "Devanagari", "bn": "Bengali", "as": "Bengali", "te": "Telugu",
+             "ta": "Tamil", "gu": "Gujarati", "ur": "Arabic", "kn": "Kannada", "or": "Oriya", "ml": "Malayalam",
+             "pa": "Gurmukhi"}
 PAGE_WINDOW_CHARS = 50_000
 PAGE_WINDOW_SOURCES = frozenset({"sansad-debates"})
 # Sansad's documents average about 360k characters and give at most PAGE_WINDOW_CHARS each (estimate)
@@ -617,6 +621,28 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     return int(bool(_eval_text(found)))
 
 
+def pack_scripts(shard: ShardInfo, tokenizer: Path) -> dict:
+    """What script a pack is in, from its decoded documents: the letters' shares by script (the largest three), and the
+    documents (and their share of characters) with less than half their letters in the script of the pack's language
+    (``<source>.<lang>``, or English). Aligned pairs (PMIndia) are about half English, so theirs sit near the line.
+    """
+    name = shard.stem.name
+    expected = SCRIPT_OF[name.rsplit(".", 1)[1] if "." in name else "en"]
+    letters: Counter = Counter()
+    docs = under = chars = under_chars = 0
+    for text in pools.shard_texts([shard], tokenizer):
+        counts = script_counts(text)
+        letters.update(counts)
+        docs += 1
+        chars += len(text)
+        if counts[expected] < sum(counts.values()) / 2:
+            under += 1
+            under_chars += len(text)
+    total = sum(letters.values()) or 1
+    return {"expected": expected, "letters": {script: count / total for script, count in letters.most_common(3)},
+            "docs": docs, "docs_under_half": under, "chars_under_half": under_chars / chars if chars else 0.0}
+
+
 # ------------------------------------------------------------------------------------------------------------- the run
 
 
@@ -627,6 +653,7 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--arm", help="build the pools and the mix of one arm")
     what.add_argument("--summary", action="store_true", help="copy B0's shards and write the E6 pools.json")
     what.add_argument("--check", action="store_true", help="read the shards back and check train against eval")
+    what.add_argument("--scripts", action="store_true", help="print each arm pack's letters by script")
     parser.add_argument("--arms", type=Path, default=ARMS)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--b0", type=Path, default=B0_ROOT, help="the folder of B0's shards")
@@ -649,6 +676,15 @@ def main(argv: list[str] | None = None) -> int:
         build_arm(arms[args.arm], args.out, tokenizer, list(pools.shard_texts(evals, tokenizer)))
         record = json.loads((args.out / "records" / f"{args.arm}.json").read_text(encoding="utf-8"))
         mix_of_record(arms[args.arm], record, args.mix_dir)
+        return 0
+    if args.scripts:
+        sha = pools._file_sha256(tokenizer)
+        for shard in discover_shards(args.out / "shards", "train", sha):
+            if shard.lane.startswith("e6."):
+                found = pack_scripts(shard, tokenizer)
+                letters = ", ".join(f"{script} {share:.3f}" for script, share in found["letters"].items())
+                print(f"{shard.stem.name}: {letters}; under half {found['expected']}: {found['docs_under_half']:,} of "
+                      f"{found['docs']:,} documents, {found['chars_under_half']:.3f} of the characters")
         return 0
     mixes = sorted(args.mix_dir.glob("E6-*.yaml"))
     if args.summary:
