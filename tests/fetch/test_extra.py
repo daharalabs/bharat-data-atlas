@@ -210,7 +210,8 @@ def hplt_fixture(tmp_path, count: int = 20, docs: int = 3) -> Path:
 
 def test_hplt_spread_over_map(tmp_path):
     map_file = hplt_fixture(tmp_path)
-    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=8, max_chars=10**6, map_url=str(map_file))
+    size = len("shard 00 doc 0")  # just what the chosen files hold, so that no other is read
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=8, max_chars=24 * size, map_url=str(map_file))
     assert path == tmp_path / "out" / "hplt-3.hi.parquet"
     manifest = manifest_of(path)
     picked = [f"{i:02d}.jsonl.zst" for i in (1, 3, 6, 8, 11, 13, 16, 18)]  # pools.spread: evenly, not only the ends
@@ -543,14 +544,127 @@ def test_pmindia_download_is_bounded(tmp_path):
 
 
 def test_the_indian_english_slice_is_built_and_green():
-    """R-M4-8: to be built from FineWeb pages by our .in filter; "built ... <date>" once Step 5 has run."""
+    """R-M4-8: built from FineWeb pages by our .in filter."""
     source = registry()["indian-english-slice"]
     assert (source.status, source.licence) == ("green", "ODC-By-1.0")
     reason = " ".join(source.reason.split())
-    assert "proxy" in reason and "to be built in E6 from FineWeb (ODC-By)" in reason
+    assert "proxy" in reason and "built in E6 from FineWeb (ODC-By), 26 Dec 2026" in reason
 
 
 def test_hplt_records_how_many_files_it_was_asked_for(tmp_path):
     map_file = hplt_fixture(tmp_path, count=6)
     path = extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6, map_url=str(map_file))
     assert manifest_of(path)["files_wanted"] == extra.HPLT_SHARDS == 8
+
+
+# ----------------------------------------------------------------------------- HPLT: a short file (R-M4-13)
+
+
+def numbered_shard(path: str | Path, tag: str, count: int) -> None:
+    lines = "".join(json.dumps({"text": f"shard {tag} doc {j:02d}"}) + "\n" for j in range(count))
+    Path(path).write_bytes(zstandard.ZstdCompressor().compress(lines.encode()))
+
+
+DOC = len("shard 00 doc 00")
+
+
+def two_shards(tmp_path, counts: tuple[int, int]) -> tuple[list[str], Path]:
+    """A map of two files; ``counts`` are the documents of the file read first and of the one read second."""
+    names = [str(tmp_path / "00.jsonl.zst"), str(tmp_path / "01.jsonl.zst")]
+    order = list(names)
+    random.Random(1234).shuffle(order)  # hplt_sample's order with its default seed
+    for tag, (path, count) in enumerate(zip(order, counts, strict=True)):
+        numbered_shard(path, f"{tag:02d}", count)
+    map_file = tmp_path / "hin_Deva.map"
+    map_file.write_text("\n".join(names) + "\n", encoding="utf-8")
+    return [Path(name).name for name in order], map_file
+
+
+def draw_two(tmp_path, map_file, max_docs: int) -> tuple[dict, list[str]]:
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=2, max_chars=max_docs * DOC, map_url=str(map_file))
+    return manifest_of(path), read_sample(path)["text"].to_pylist()
+
+
+def test_hplt_a_file_that_ran_out_is_read_twice_and_made_up_by_the_next(tmp_path):
+    (short, long), map_file = two_shards(tmp_path, (1, 20))
+    manifest, texts = draw_two(tmp_path, map_file, 12)
+    assert manifest["short_by_chars"] == 0 and len(texts) == 12 == len(set(texts))
+    assert [(s["file"], s["rows"], s["tries"]) for s in manifest["shards"]] == [(short, 1, 2), (long, 11, 1)]
+    assert manifest["shards_used"] == [short, long]
+    assert manifest["replacements"] == [
+        {"file": short, "short_by_chars": 5 * DOC, "reason": "the file ran out (read twice)", "made_up_by": [long]}]
+
+
+def test_hplt_when_the_last_file_runs_out_an_earlier_one_is_read_on(tmp_path):
+    (long, short), map_file = two_shards(tmp_path, (20, 1))
+    manifest, texts = draw_two(tmp_path, map_file, 12)
+    assert manifest["short_by_chars"] == 0 and len(texts) == 12 == len(set(texts))  # nothing taken twice
+    assert [(s["file"], s["rows"]) for s in manifest["shards"]] == [(long, 6), (short, 1), (long, 5)]
+    assert manifest["shards_used"] == [long, short, long]
+    assert manifest["replacements"][0]["made_up_by"] == [long]
+
+
+def test_hplt_the_extra_file_is_an_unread_one_first(tmp_path):
+    map_file = hplt_fixture(tmp_path, count=6, docs=3)
+    size = len("shard 00 doc 0")
+    path = extra.hplt_sample("hin_Deva", tmp_path / "out", shards=2, max_chars=8 * size, map_url=str(map_file))
+    manifest = manifest_of(path)
+    assert manifest["short_by_chars"] == 0 and read_sample(path).num_rows == 8
+    assert len(manifest["shards_used"]) == 3 and manifest["shards_used"][2] not in manifest["files"]
+
+
+def test_hplt_short_stays_when_no_file_can_make_it_up(tmp_path):
+    _, map_file = two_shards(tmp_path, (3, 3))
+    manifest, texts = draw_two(tmp_path, map_file, 10)
+    assert (manifest["short_by_chars"], len(texts)) == (4 * DOC, 6)
+    assert [s["tries"] for s in manifest["shards"]] == [2, 2]
+    assert [r["made_up_by"] for r in manifest["replacements"]] == [[], []]
+
+
+def test_hplt_a_cut_stream_is_read_again(tmp_path, monkeypatch):
+    (first, second), map_file = two_shards(tmp_path, (20, 20))
+    real, reads = extra._zst_lines, []
+
+    def cut_once(url):
+        reads.append(Path(url).name)
+        for number, row in enumerate(real(url)):
+            if len(reads) == 1 and number == 2:
+                raise ValueError("cut stream")
+            yield row
+
+    monkeypatch.setattr(extra, "_zst_lines", cut_once)
+    manifest, texts = draw_two(tmp_path, map_file, 12)
+    assert reads == [first, first, second] and len(texts) == 12 == len(set(texts))
+    assert [s["tries"] for s in manifest["shards"]] == [2, 1]
+    assert manifest["short_by_chars"] == 0 and manifest["replacements"] == []
+
+
+def test_hplt_a_response_cut_both_times_fails(tmp_path):
+    body = zstandard.ZstdCompressor().compress(b'{"text": "all that came"}\n')
+    served: list[str] = []
+
+    class Cut(BaseHTTPRequestHandler):
+        def do_GET(self):
+            served.append(self.path)
+            data = f"http://127.0.0.1:{self.server.server_address[1]}/a.jsonl.zst\n".encode()
+            missing = 0
+            if not self.path.endswith(".map"):
+                data, missing = body, 100  # the server promises more than it sends
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(data) + missing))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def log_message(self, *args):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Cut) as server:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            with pytest.raises(RuntimeError, match="cut stream"):
+                extra.hplt_sample("hin_Deva", tmp_path / "out", max_chars=10**6,
+                                  map_url=f"http://127.0.0.1:{server.server_address[1]}/hin_Deva.map")
+        finally:
+            server.shutdown()
+    assert served.count("/a.jsonl.zst") == 2
+    assert not list((tmp_path / "out").glob("*.parquet"))

@@ -525,13 +525,14 @@ def test_draw_goes_through_the_file_subset_for_sansad(tmp_path, monkeypatch):
     assert seen == {"files": 8, "lang": None, "max_chars": 1000}
 
 
-@pytest.mark.parametrize(("top", "shard", "capped", "short"), [(0, 0, True, 0), (5, 2, False, 5), (0, 3, True, 3)])
+# a file that ran out and was made up by another is recorded, not short
+@pytest.mark.parametrize(("top", "shard", "capped", "short"), [(0, 0, True, 0), (5, 2, False, 5), (0, 3, True, 0)])
 def test_draw_reads_hplts_shortfall(tmp_path, monkeypatch, top, shard, capped, short):
     def hplt(code, folder, *, max_chars, seed):
         assert code == "hin_Deva"
         return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
                           {"max_chars": max_chars, "seed": seed, "short_by_chars": top,
-                           "shards": [{"short_by_chars": shard}, {"short_by_chars": 0}]})
+                           "shards": [{"short_by_chars": shard, "tries": 2}, {"short_by_chars": 0, "tries": 1}]})
 
     monkeypatch.setattr(extra, "hplt_sample", hplt)
     entry = arm("hplt-3", languages=["hi"], fetch="hplt")
@@ -629,6 +630,25 @@ def test_the_hplt_sample_is_reused_only_with_the_same_map_and_file_count(tmp_pat
     draw("hi", 10)
     draw("hi", 10)
     assert len(calls) == 3
+
+
+def test_an_hplt_sample_with_a_short_file_never_read_twice_is_drawn_again(tmp_path, monkeypatch):
+    """A sample written before R-M4-13 does not say whether its short file was cut."""
+    calls = []
+
+    def hplt(code, folder, *, max_chars, seed):
+        calls.append(max_chars)
+        shard = {"short_by_chars": 9} if len(calls) == 1 else {"short_by_chars": 9, "tries": 2}
+        return write_fake(folder, "hplt-3.hi", [("a", "t", "hi")],
+                          {"max_chars": max_chars, "seed": seed, "short_by_chars": 0, "shards": [shard],
+                           "map_sha256": extra.HPLT_MAP_SHA256[code], "files_wanted": extra.HPLT_SHARDS})
+
+    monkeypatch.setattr(extra, "hplt_sample", hplt)
+    entry = arm("hplt-3", languages=["hi"], fetch="hplt")
+    draw = arm_pools.drawer(entry, source("hplt-3", {"lang_codes": {"hi": "hin_Deva"}}, None), tmp_path)
+    for _ in range(3):
+        draw("hi", 10)
+    assert calls == [10, 10]
 
 
 @pytest.mark.parametrize("name", ["E6-pralekha", "E6-wikisource-indic", "E6-supreme-court-judgments"])
@@ -850,3 +870,161 @@ def test_the_file_subset_sample_is_reused_only_with_the_same_settings(tmp_path, 
         before = len(calls)
         draw(**settings)
         assert len(calls) == before + 1, name
+
+
+# ------------------------------------------------------------------------------------------------------- letters by script
+
+
+def test_pack_scripts_counts_the_documents_outside_their_language(tmp_path, tiny_tokenizer):
+    english = "the court held that the appeal is dismissed with costs"
+    hindi = "न्यायालय ने अपील खारिज कर दी"
+    shard = write_shard([("a", english), ("b", hindi), ("c", english + " " + english)], tiny_tokenizer,
+                        tmp_path / "x", pack_id="x", lane="e6.x", split="train", source_id="x", lang="en")
+    found = arm_pools.pack_scripts(shard, tiny_tokenizer)
+    assert (found["expected"], found["docs"], found["docs_under_half"]) == ("Latin", 3, 1)
+    assert found["chars_under_half"] == pytest.approx(len(hindi) / (len(hindi) + 3 * len(english) + 1))
+    assert list(found["letters"])[:2] == ["Latin", "Devanagari"] and sum(found["letters"].values()) <= 1.0 + 1e-9
+    hindi_pack = write_shard([("b", hindi)], tiny_tokenizer, tmp_path / "x.hi", pack_id="x.hi", lane="e6.x",
+                             split="train", source_id="x", lang="hi")
+    assert arm_pools.pack_scripts(hindi_pack, tiny_tokenizer)["docs_under_half"] == 0
+
+
+# ------------------------------------------------------------------------------------ the declared script (R-M4-14)
+
+
+def court(languages=("en",)) -> dict:
+    return arm("supreme-court-judgments", split="single", languages=list(languages))
+
+
+def latin_and_devanagari(i: int, latin_words: int, hindi_words: int) -> str:
+    english = [word for k in range(latin_words) for word in ([f"court{i}w{k}", "the"] if k % 4 == 0 else [f"court{i}w{k}"])]
+    return " ".join([*english, *(["न्यायालय"] * hindi_words)])
+
+
+def test_only_documents_in_the_declared_script_are_kept(tmp_path, tiny_tokenizer):
+    english = [latin_and_devanagari(i, 40, 0) for i in range(30)]
+    nearly = latin_and_devanagari(100, 60, 1)  # over 95% Latin letters
+    mixed = latin_and_devanagari(101, 30, 8)  # under
+    hindi = "न्यायालय ने अपील खारिज कर दी " * 10
+    held = "यह निर्णय " * 20  # an eval text: dropped for its script before the screen sees it
+    items = docs("supreme-court-judgments", "en", [*english, nearly, mixed, hindi, held, "1234 5678"])
+    entry = court()
+    out = tmp_path / "e6"
+    (shard,) = arm_pools.build_arm(entry, out, tiny_tokenizer, [held], draw=fake_draw({None: items}), run_tokens=8_000)
+    built = decoded([shard], tiny_tokenizer)
+    assert set(built) <= {*english, nearly}
+    record = record_of(out, entry)
+    assert record["screening"] == {"wrong_script": 4, "garbled": 0, "exact": 0, "contained": 0, "fragment": 0,
+                                   "duplicate": 0}
+    assert record["sampled_docs"] == len(items) and record["status"] == "built"
+    assert record["available_tokens"] == sum(len(e.ids) + 1 for e in Tokenizer.from_file(
+        str(tiny_tokenizer)).encode_batch_fast([*english, nearly], add_special_tokens=False))
+
+
+def test_other_arms_are_not_filtered_by_script(tmp_path, tiny_tokenizer):
+    entry = arm("x", split="single", languages=["en"])
+    out = tmp_path / "e6"
+    build(entry, out, tiny_tokenizer, {None: docs("x", "en", ["न्यायालय ने अपील खारिज कर दी"] * 1 + texts("x", 80))},
+          run_tokens=1_000)
+    assert "wrong_script" not in record_of(out, entry)["screening"]
+
+
+def test_the_filter_counts_before_the_target_so_a_capped_sample_is_drawn_again(tmp_path, tiny_tokenizer):
+    """The first draw holds enough tokens, but not enough of them in the declared script."""
+    hindi = ["न्यायालय ने अपील खारिज कर दी " * 30 + str(i) for i in range(40)]
+    english = [latin_and_devanagari(i, 40, 0) for i in range(40)]
+    asked: list[int] = []
+
+    def draw(lang, max_chars):
+        asked.append(max_chars)
+        items = [*hindi, *english[:2]] if len(asked) == 1 else [*hindi, *english]
+        return arm_pools.Draw(docs=docs("supreme-court-judgments", "en", items), capped=True, short_by_chars=0,
+                              record={})
+
+    shards = arm_pools.build_arm(court(), tmp_path / "e6", tiny_tokenizer, [], draw=draw, run_tokens=8_000)
+    assert asked == [asked[0], 2 * asked[0]] and len(shards) == 1
+    assert record_of(tmp_path / "e6", court())["screening"]["wrong_script"] == 40
+
+
+def test_too_little_in_the_declared_script_is_supply_limited(tmp_path, tiny_tokenizer):
+    hindi = ["न्यायालय ने अपील खारिज कर दी " * 30 + str(i) for i in range(40)]
+    out = tmp_path / "e6"
+    assert build(court(), out, tiny_tokenizer,
+                 {None: docs("supreme-court-judgments", "en", [*hindi, latin_and_devanagari(0, 20, 0)])},
+                 run_tokens=8_000) == []
+    record = record_of(out, court())
+    assert (record["status"], record["screening"]["wrong_script"]) == ("supply_limited", 40)
+    assert 0 < record["available_tokens"] < record["need_tokens"]
+
+
+def test_the_court_arm_says_it_is_filtered():
+    entry = arms_table()["E6-supreme-court-judgments"]
+    assert arm_pools.SCRIPT_FILTER == {"supreme-court-judgments": 0.95}
+    reason = " ".join(entry["reason"].split())
+    assert "95% Latin letters" in reason and "R-M4-14" in reason
+    assert "garbled" in reason and "R-M4-16" in reason
+
+
+def test_declared_scripts_and_each_arms_share(tmp_path, tiny_tokenizer):
+    table = arms_table()
+    assert arm_pools.declared_scripts(table["E6-supreme-court-judgments"]) == {"Latin"}
+    assert arm_pools.declared_scripts(table["E6-sansad-debates"]) == {"Latin", "Devanagari"}
+    assert "Latin" in arm_pools.declared_scripts(table["E6-pmindia"])  # aligned pairs hold their English side
+    assert "Latin" not in arm_pools.declared_scripts(table["E6-nemotron-indic-specialized"])
+    shard = write_shard([("a", "abcdefgh"), ("b", "कखगघ")], tiny_tokenizer, tmp_path / "x", pack_id="x", lane="e6.x",
+                        split="train", source_id="x", lang="en")
+    found = arm_pools.pack_scripts(shard, tiny_tokenizer)
+    assert arm_pools.declared_share([found["counts"]], {"Latin"}) == pytest.approx(8 / 12)
+    assert arm_pools.declared_share([found["counts"], found["counts"]], {"Latin", "Devanagari"}) == 1.0
+
+
+# ------------------------------------------------------------------------------------------ garbled judgments (R-M4-16)
+
+ENGLISH = "the appeal of the state is dismissed and it was held that the order is to be set aside by the court"
+
+
+def test_unknown_share_counts_private_use_and_unassigned_points_over_visible_characters():
+    assert arm_pools.unknown_share("abcd") == 0.0
+    assert arm_pools.unknown_share("abc\ue000") == pytest.approx(1 / 4)  # Private Use
+    assert arm_pools.unknown_share("ab\U000e0000\U0010fffd") == pytest.approx(2 / 4)  # unassigned and Private Use
+    assert arm_pools.unknown_share("a b\n\t c \x0e\u200d \ue001") == pytest.approx(1 / 4)  # spaces and controls unseen
+    assert arm_pools.unknown_share("  \n") == 0.0
+
+
+def test_stopword_share_is_of_the_words():
+    assert arm_pools.stopword_share("The Court of the State") == pytest.approx(3 / 5)
+    assert arm_pools.stopword_share("kzrq wvxb, plmq") == 0.0
+    assert arm_pools.stopword_share("1 2 !!") == pytest.approx(0.0)
+    assert arm_pools.stopword_share("") == 0.0
+
+
+def test_garbled_judgments_are_dropped_and_counted(tmp_path, tiny_tokenizer):
+    good = [f"{ENGLISH} in case {i}" for i in range(40)]
+    broken_font = f"{ENGLISH} " + "\ue000\ue001\ue002 " * 20  # a PDF font without a text map
+    mojibake = "Hkkjr ds mPpre U;k;ky; dk fu.kZ; vihy [kkfjt dh tkrh gS " * 8  # legacy Indic font, read as Latin
+    hindi = "न्यायालय ने अपील खारिज कर दी " * 10
+    a_little = f"{ENGLISH} " * 3 + "\ue000"  # under the 5%
+    entry = court()
+    out = tmp_path / "e6"
+    items = docs("supreme-court-judgments", "en", [*good, broken_font, mojibake, hindi, a_little])
+    (shard,) = arm_pools.build_arm(entry, out, tiny_tokenizer, [], draw=fake_draw({None: items}), run_tokens=8_000)
+    built = decoded([shard], tiny_tokenizer)
+    assert not any(t.startswith("Hkkjr") or t.count("\ue000") > 1 for t in built)
+    screening = record_of(out, entry)["screening"]
+    assert (screening["wrong_script"], screening["garbled"]) == (1, 2)  # each document counted once
+    assert record_of(out, entry)["sampled_docs"] == len(items)
+
+
+def test_other_arms_are_not_filtered_for_garbling(tmp_path, tiny_tokenizer):
+    entry = arm("x", split="single", languages=["en"])
+    out = tmp_path / "e6"
+    broken = "kzrq " * 50 + "\ue000" * 50
+    build(entry, out, tiny_tokenizer, {None: docs("x", "en", [broken])}, run_tokens=100)
+    assert "garbled" not in record_of(out, entry)["screening"]
+
+
+def test_scripts_report_unknown_code_points_and_documents_off_the_declared_script(tmp_path, tiny_tokenizer):
+    shard = write_shard([("a", "abcdefgh"), ("b", "abc\ue000"), ("c", "कखगघ")], tiny_tokenizer, tmp_path / "x",
+                        pack_id="x", lane="e6.x", split="train", source_id="x", lang="en")
+    found = arm_pools.pack_scripts(shard, tiny_tokenizer, declared={"Latin"})
+    assert (found["unknown"], found["visible"], found["docs_off_declared"]) == (1, 16, 1)

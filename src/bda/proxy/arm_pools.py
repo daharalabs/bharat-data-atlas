@@ -1,7 +1,7 @@
 """E6's arm pools: for each arm of ``experiments/E6/arms.yaml`` a new sample of its source, screened against B0's eval
 slices and written as ``bda-shard-v1`` shards beside copies of B0's, the arm's mix, and the E6 ``pools.json``.
 
-    python -m bda.proxy.arm_pools --list | --arm <id> | --summary | --check      (experiments/E6/run_pools.sh)
+    python -m bda.proxy.arm_pools --list | --arm <id> | --summary | --check | --scripts   (experiments/E6/run_pools.sh)
 
 **Size.** A run of B0's length draws 10% of its tokens from the arm's lane, and a pool holds 1.1 times what is drawn
 from it (``arm_need``). The packs are ``<source>.<lang>`` (``<source>`` for one of one language): E4's alpha 0.3 shares
@@ -12,6 +12,12 @@ its share at the 1.1 rule keeps all it can supply; only the unmet remainder goes
 proportion to their shares (``redistribute``). An arm whose languages together cannot fill its lane is
 ``supply_limited``: it gets no shards and no mix. A sample that ``max_chars`` cut is not a short source: it is drawn
 again, twice as large.
+
+**Declared script (ruling R-M4-14).** An arm in ``SCRIPT_FILTER`` keeps only the documents with that share of their
+letters in the scripts of its languages, before any screening or counting (``wrong_script``): the Supreme Court mirror
+mixes translated and garbled judgments into the English ones. An arm in ``GARBLE_FILTER`` then loses its garbled
+documents (R-M4-16, ``garbled``): a PDF font without a text map leaves Private Use code points, and a legacy Indic font
+reads as Latin letters with none of English's common words.
 
 **Screening.** A train document is dropped if it has the text of an eval document (``pools.text_hash``), if it holds at
 least half of some eval document's distinct 8-word shingles, or if the pool has it already. Sansad's documents are
@@ -41,10 +47,13 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pyarrow.parquet as pq
+import regex
 import yaml
 
 from bda.atlas.registry import Source, load_registry
 from bda.audit.dup import NearDupIndex
+from bda.audit.script import script_counts, script_profile
+from bda.audit.text import words
 from bda.fetch import extra
 from bda.fetch.sample import SHUFFLE_BUFFER, sample_source
 from bda.proxy import pools
@@ -63,6 +72,18 @@ MIN_FREE_GIB = 15
 # characters per proxy token: the highest of the sources measured on E1's samples (200 documents each, 2026-12-25)
 CHARS_PER_TOKEN = {"hi": 3.4, "bn": 3.65, "mr": 3.6, "te": 3.3, "ta": 4.0, "gu": 3.1, "ur": 3.2, "kn": 3.45, "or": 3.3,
                    "ml": 3.6, "pa": 3.2, "as": 3.05, "en": 4.5}
+SCRIPT_OF = {"en": "Latin", "hi": "Devanagari", "mr": "Devanagari", "bn": "Bengali", "as": "Bengali", "te": "Telugu",
+             "ta": "Tamil", "gu": "Gujarati", "ur": "Arabic", "kn": "Kannada", "or": "Oriya", "ml": "Malayalam",
+             "pa": "Gurmukhi"}
+# source -> the least share of a document's letters in its arm's declared scripts for it to be kept (R-M4-14)
+SCRIPT_FILTER = {"supreme-court-judgments": 0.95}
+# sources whose garbled documents are dropped (R-M4-16; English sources only: STOPWORDS are English's)
+GARBLE_FILTER = frozenset({"supreme-court-judgments"})
+MAX_UNKNOWN_SHARE = 0.05  # of the visible characters: Private Use, unassigned and other Unknown-script code points
+MIN_STOPWORD_SHARE = 0.12  # of the words; the court's documents fall under 0.08 or over 0.15 (build review)
+STOPWORDS = frozenset({"the", "of", "and", "to", "in", "a", "is", "that", "was", "for", "on", "by", "be", "it", "as"})
+_UNKNOWN = regex.compile(r"\p{Script=Unknown}")
+_UNSEEN = regex.compile(r"[\s\p{Cc}\p{Cf}]")
 PAGE_WINDOW_CHARS = 50_000
 PAGE_WINDOW_SOURCES = frozenset({"sansad-debates"})
 # Sansad's documents average about 360k characters and give at most PAGE_WINDOW_CHARS each (estimate)
@@ -71,7 +92,7 @@ _PAGE = re.compile(r"<!--\s*page:\s*\d+\s*-->")
 _RECORD_KEYS = ("source_id", "hf_id", "revision", "config", "split", "lang", "url", "map_url", "map_sha256",
                 "data_files", "files", "files_wanted", "files_listed", "seed", "max_chars", "shuffle_buffer",
                 "tokens_wanted", "max_bytes", "bytes_read", "rows_scanned", "excluded", "exclude_ids_sha256", "rows",
-                "chars", "bytes", "short_by_chars", "shards", "sha256")
+                "chars", "bytes", "short_by_chars", "shards", "shards_used", "replacements", "sha256")
 
 ARMS = Path("experiments/E6/arms.yaml")
 MIX_DIR = Path("experiments/E6/arms")
@@ -187,9 +208,9 @@ def _manifest(path: Path) -> dict:
     return json.loads(path.with_suffix(".manifest.json").read_text(encoding="utf-8"))
 
 
-def _short_by_chars(manifest: dict) -> int:
-    """What a fetcher could not fill: of the whole draw, or of its files (HPLT)."""
-    return max(manifest.get("short_by_chars", 0), sum(s.get("short_by_chars", 0) for s in manifest.get("shards", [])))
+def _unretried(manifest: dict) -> bool:
+    """Whether an HPLT sample has a file that ran out and was not read a second time (one drawn before R-M4-13)."""
+    return any(s.get("short_by_chars") and s.get("tries", 1) < 2 for s in manifest.get("shards", []))
 
 
 def _cached(path: Path, wanted: dict, size_key: str, sizes: set[int]) -> bool:
@@ -221,8 +242,9 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
             path = folder / f"{stem}.parquet"
             wanted = {"seed": seed, "map_sha256": extra.HPLT_MAP_SHA256.get(src.sample["lang_codes"][lang]),
                       "files_wanted": extra.HPLT_SHARDS}
-            # a short one is drawn again: its stream may have been cut
-            if _cached(path, wanted, "max_chars", set(redraws)) and not _short_by_chars(_manifest(path)):
+            # drawn again if it is short, or has a short file never read twice: a stream may have been cut
+            if (_cached(path, wanted, "max_chars", set(redraws)) and not _manifest(path)["short_by_chars"]
+                    and not _unretried(_manifest(path))):
                 return path
             return extra.hplt_sample(src.sample["lang_codes"][lang], folder, max_chars=max_chars, seed=seed)
         if fetch == "indian_english":
@@ -257,13 +279,8 @@ def drawer(arm: dict, src: Source, folder: Path, *, seed: int = SEED) -> Callabl
         path = sampled(lang, max_chars)
         manifest = _manifest(path)
         record = {key: manifest[key] for key in _RECORD_KEYS if key in manifest}
-        short = _short_by_chars(manifest)
-        if fetch == "hplt":
-            capped = manifest["short_by_chars"] == 0
-        elif fetch == "indian_english":
-            capped = short == 0
-        else:
-            capped = manifest["capped"]
+        short = manifest.get("short_by_chars", 0)  # a file that another made up is recorded, not short
+        capped = short == 0 if fetch in ("hplt", "indian_english") else manifest["capped"]
         return Draw(_read(path, lang if lang is not None else only), capped, short, record)
 
     return draw
@@ -350,6 +367,32 @@ def page_window(text: str, doc_id: str, *, limit: int = PAGE_WINDOW_CHARS, seed:
     return window
 
 
+def declared_scripts(arm: dict) -> set[str]:
+    """The scripts the arm declares: those of its languages, and Latin for aligned pairs, which hold their English."""
+    return {SCRIPT_OF[lang] for lang in arm["languages"]} | ({"Latin"} if arm["split"] == "pairs" else set())
+
+
+def _unknown_and_visible(text: str) -> tuple[int, int]:
+    return len(_UNKNOWN.findall(text)), len(text) - len(_UNSEEN.findall(text))
+
+
+def unknown_share(text: str) -> float:
+    """The share of the visible characters (no spaces, controls or format characters) that are Private Use, unassigned
+    or otherwise of no script."""
+    unknown, visible = _unknown_and_visible(text)
+    return unknown / visible if visible else 0.0
+
+
+def stopword_share(text: str) -> float:
+    """The share of the words that are in ``STOPWORDS``; 0 for a text without words."""
+    found = words(text)
+    return sum(word in STOPWORDS for word in found) / len(found) if found else 0.0
+
+
+def garbled(text: str) -> bool:
+    return unknown_share(text) > MAX_UNKNOWN_SHARE or stopword_share(text) < MIN_STOPWORD_SHARE
+
+
 # -------------------------------------------------------------------------------------------------------------- an arm
 
 
@@ -364,8 +407,19 @@ def _token_counts(docs: list[Doc], tokenizer) -> list[int]:
 def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], near: NearDupIndex | None,
              counts: Counter, page_limit: int | None, seed: int) -> list[Doc]:
     """A draw screened, cut to page windows where the source has them, without the near duplicates of a document of
-    ``near`` (of this or an earlier draw of the arm), and shuffled."""
+    ``near`` (of this or an earlier draw of the arm), and shuffled. An arm of ``SCRIPT_FILTER`` loses the documents not
+    in its declared script first, and one of ``GARBLE_FILTER`` then its garbled ones."""
     docs = [(doc_id, unicodedata.normalize("NFC", text), of) for doc_id, text, of in drawn.docs if text.strip()]
+    if (minimum := SCRIPT_FILTER.get(arm["source"])) is not None:
+        scripts = declared_scripts(arm)
+        in_script = [doc for doc in docs
+                     if math.fsum(share for name, share in script_profile(doc[1]).items() if name in scripts) >= minimum]
+        counts["wrong_script"] += len(docs) - len(in_script)
+        docs = in_script
+    if arm["source"] in GARBLE_FILTER:
+        readable = [doc for doc in docs if not garbled(doc[1])]
+        counts["garbled"] += len(docs) - len(readable)
+        docs = readable
     if page_limit is None:
         docs = screen.screen(docs, seen, counts)
     else:
@@ -415,6 +469,8 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
                 print(f"{arm['id']}: drew {len(drawn[unit].docs):,} documents (lang {unit}, max_chars {size:,}), "
                       f"{time.monotonic() - started:.0f} s", flush=True)
         counts, seen = _no_counts(), set()
+        filters = {"wrong_script": SCRIPT_FILTER, "garbled": GARBLE_FILTER}
+        counts = Counter({name: 0 for name, sources in filters.items() if arm["source"] in sources} | dict(counts))
         near = NearDupIndex() if screens_near_duplicates(arm) else None
         if near is not None:
             counts["near_duplicate"] = 0
@@ -621,6 +677,43 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
     return int(bool(_eval_text(found)))
 
 
+def pack_scripts(shard: ShardInfo, tokenizer: Path, *, declared: set[str] | None = None) -> dict:
+    """What script a pack is in, from its decoded documents: the letters by script (``counts``) and the shares of the
+    largest three (``letters``), and the
+    documents (and their share of characters) with less than half their letters in the script of the pack's language
+    (``<source>.<lang>``, or English). Aligned pairs (PMIndia) are about half English, so theirs sit near the line.
+    Also the code points of no script (``unknown``, of ``visible`` characters) and, with ``declared`` scripts, the
+    documents with under 0.95 of their letters in them (``docs_off_declared``).
+    """
+    name = shard.stem.name
+    expected = SCRIPT_OF[name.rsplit(".", 1)[1] if "." in name else "en"]
+    letters: Counter = Counter()
+    docs = under = chars = under_chars = unknown = visible = off = 0
+    for text in pools.shard_texts([shard], tokenizer):
+        counts = script_counts(text)
+        letters.update(counts)
+        of_text = _unknown_and_visible(text)
+        unknown, visible = unknown + of_text[0], visible + of_text[1]
+        if declared is not None and sum(counts.values()):
+            off += sum(counts[script] for script in declared) < 0.95 * sum(counts.values())
+        docs += 1
+        chars += len(text)
+        if counts[expected] < sum(counts.values()) / 2:
+            under += 1
+            under_chars += len(text)
+    total = sum(letters.values()) or 1
+    return {"expected": expected, "counts": letters,
+            "letters": {script: count / total for script, count in letters.most_common(3)},
+            "docs": docs, "docs_under_half": under, "chars_under_half": under_chars / chars if chars else 0.0,
+            "unknown": unknown, "visible": visible, "docs_off_declared": off}
+
+
+def declared_share(counts: Iterable[Counter], scripts: set[str]) -> float:
+    """The share of the letters of ``counts`` (one Counter a pack) that are in ``scripts``."""
+    total: Counter = sum(counts, Counter())
+    return sum(total[script] for script in scripts) / (sum(total.values()) or 1)
+
+
 # ------------------------------------------------------------------------------------------------------------- the run
 
 
@@ -631,6 +724,8 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--arm", help="build the pools and the mix of one arm")
     what.add_argument("--summary", action="store_true", help="copy B0's shards and write the E6 pools.json")
     what.add_argument("--check", action="store_true", help="read the shards back and check train against eval")
+    what.add_argument("--scripts", action="store_true",
+                      help="print each arm pack's letters by script, and each arm's share in its declared scripts")
     parser.add_argument("--arms", type=Path, default=ARMS)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--b0", type=Path, default=B0_ROOT, help="the folder of B0's shards")
@@ -653,6 +748,24 @@ def main(argv: list[str] | None = None) -> int:
         build_arm(arms[args.arm], args.out, tokenizer, list(pools.shard_texts(evals, tokenizer)))
         record = json.loads((args.out / "records" / f"{args.arm}.json").read_text(encoding="utf-8"))
         mix_of_record(arms[args.arm], record, args.mix_dir)
+        return 0
+    if args.scripts:
+        shards = discover_shards(args.out / "shards", "train", pools._file_sha256(tokenizer))
+        for arm in arms.values():
+            counts, totals = [], Counter()
+            declared = declared_scripts(arm)
+            for shard in (s for s in shards if s.lane == arm["lane"]):
+                found = pack_scripts(shard, tokenizer, declared=declared)
+                counts.append(found["counts"])
+                totals.update({key: found[key] for key in ("unknown", "visible", "docs", "docs_off_declared")})
+                letters = ", ".join(f"{script} {share:.3f}" for script, share in found["letters"].items())
+                print(f"{shard.stem.name}: {letters}; under half {found['expected']}: {found['docs_under_half']:,} of "
+                      f"{found['docs']:,} documents, {found['chars_under_half']:.3f} of the characters")
+            if counts:
+                print(f"== {arm['id']}: {declared_share(counts, declared):.4f} of the letters in the declared "
+                      f"{', '.join(sorted(declared))}; {totals['docs_off_declared']:,} of {totals['docs']:,} documents "
+                      f"under 0.95; unknown code points {totals['unknown'] / max(totals['visible'], 1):.6f} of the "
+                      f"visible characters")
         return 0
     mixes = sorted(args.mix_dir.glob("E6-*.yaml"))
     if args.summary:

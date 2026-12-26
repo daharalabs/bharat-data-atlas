@@ -14,7 +14,7 @@
 
 ## Why
 
-Keeps Indian English registers that quality filters drop; to be built in E6 from FineWeb (ODC-By) by our .in host filter, inheriting its licence. A .in filter is only a proxy.
+Keeps Indian English registers that quality filters drop; built in E6 from FineWeb (ODC-By), 26 Dec 2026, by our .in host filter, inheriting its licence. A .in filter is only a proxy.
 
 ## Audit
 
