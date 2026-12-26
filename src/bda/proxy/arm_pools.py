@@ -13,6 +13,10 @@ proportion to their shares (``redistribute``). An arm whose languages together c
 ``supply_limited``: it gets no shards and no mix. A sample that ``max_chars`` cut is not a short source: it is drawn
 again, twice as large.
 
+**Declared script (ruling R-M4-14).** An arm in ``SCRIPT_FILTER`` keeps only the documents with that share of their
+letters in the scripts of its languages, before any screening or counting (``wrong_script``): the Supreme Court mirror
+mixes translated and garbled judgments into the English ones.
+
 **Screening.** A train document is dropped if it has the text of an eval document (``pools.text_hash``), if it holds at
 least half of some eval document's distinct 8-word shingles, or if the pool has it already. Sansad's documents are
 screened whole, then cut to one window of pages (``page_window``). The built shards are decoded and screened again.
@@ -45,7 +49,7 @@ import yaml
 
 from bda.atlas.registry import Source, load_registry
 from bda.audit.dup import NearDupIndex
-from bda.audit.script import script_counts
+from bda.audit.script import script_counts, script_profile
 from bda.fetch import extra
 from bda.fetch.sample import SHUFFLE_BUFFER, sample_source
 from bda.proxy import pools
@@ -67,6 +71,8 @@ CHARS_PER_TOKEN = {"hi": 3.4, "bn": 3.65, "mr": 3.6, "te": 3.3, "ta": 4.0, "gu":
 SCRIPT_OF = {"en": "Latin", "hi": "Devanagari", "mr": "Devanagari", "bn": "Bengali", "as": "Bengali", "te": "Telugu",
              "ta": "Tamil", "gu": "Gujarati", "ur": "Arabic", "kn": "Kannada", "or": "Oriya", "ml": "Malayalam",
              "pa": "Gurmukhi"}
+# source -> the least share of a document's letters in its arm's declared scripts for it to be kept (R-M4-14)
+SCRIPT_FILTER = {"supreme-court-judgments": 0.95}
 PAGE_WINDOW_CHARS = 50_000
 PAGE_WINDOW_SOURCES = frozenset({"sansad-debates"})
 # Sansad's documents average about 360k characters and give at most PAGE_WINDOW_CHARS each (estimate)
@@ -350,6 +356,11 @@ def page_window(text: str, doc_id: str, *, limit: int = PAGE_WINDOW_CHARS, seed:
     return window
 
 
+def declared_scripts(arm: dict) -> set[str]:
+    """The scripts the arm declares: those of its languages, and Latin for aligned pairs, which hold their English."""
+    return {SCRIPT_OF[lang] for lang in arm["languages"]} | ({"Latin"} if arm["split"] == "pairs" else set())
+
+
 # -------------------------------------------------------------------------------------------------------------- an arm
 
 
@@ -364,8 +375,15 @@ def _token_counts(docs: list[Doc], tokenizer) -> list[int]:
 def _prepare(arm: dict, lang: str | None, drawn: Draw, screen: EvalScreen, seen: set[str], near: NearDupIndex | None,
              counts: Counter, page_limit: int | None, seed: int) -> list[Doc]:
     """A draw screened, cut to page windows where the source has them, without the near duplicates of a document of
-    ``near`` (of this or an earlier draw of the arm), and shuffled."""
+    ``near`` (of this or an earlier draw of the arm), and shuffled. An arm of ``SCRIPT_FILTER`` loses the documents not
+    in its declared script first."""
     docs = [(doc_id, unicodedata.normalize("NFC", text), of) for doc_id, text, of in drawn.docs if text.strip()]
+    if (minimum := SCRIPT_FILTER.get(arm["source"])) is not None:
+        scripts = declared_scripts(arm)
+        in_script = [doc for doc in docs
+                     if math.fsum(share for name, share in script_profile(doc[1]).items() if name in scripts) >= minimum]
+        counts["wrong_script"] += len(docs) - len(in_script)
+        docs = in_script
     if page_limit is None:
         docs = screen.screen(docs, seen, counts)
     else:
@@ -415,6 +433,8 @@ def build_arm(arm: dict, out: Path, tokenizer: Path, eval_texts: list[str], *,
                 print(f"{arm['id']}: drew {len(drawn[unit].docs):,} documents (lang {unit}, max_chars {size:,}), "
                       f"{time.monotonic() - started:.0f} s", flush=True)
         counts, seen = _no_counts(), set()
+        if arm["source"] in SCRIPT_FILTER:
+            counts = Counter({"wrong_script": 0, **counts})
         near = NearDupIndex() if screens_near_duplicates(arm) else None
         if near is not None:
             counts["near_duplicate"] = 0
@@ -622,7 +642,8 @@ def check(out: Path, results: Path, tokenizer: Path, mixes: list[Path]) -> int:
 
 
 def pack_scripts(shard: ShardInfo, tokenizer: Path) -> dict:
-    """What script a pack is in, from its decoded documents: the letters' shares by script (the largest three), and the
+    """What script a pack is in, from its decoded documents: the letters by script (``counts``) and the shares of the
+    largest three (``letters``), and the
     documents (and their share of characters) with less than half their letters in the script of the pack's language
     (``<source>.<lang>``, or English). Aligned pairs (PMIndia) are about half English, so theirs sit near the line.
     """
@@ -639,8 +660,15 @@ def pack_scripts(shard: ShardInfo, tokenizer: Path) -> dict:
             under += 1
             under_chars += len(text)
     total = sum(letters.values()) or 1
-    return {"expected": expected, "letters": {script: count / total for script, count in letters.most_common(3)},
+    return {"expected": expected, "counts": letters,
+            "letters": {script: count / total for script, count in letters.most_common(3)},
             "docs": docs, "docs_under_half": under, "chars_under_half": under_chars / chars if chars else 0.0}
+
+
+def declared_share(counts: Iterable[Counter], scripts: set[str]) -> float:
+    """The share of the letters of ``counts`` (one Counter a pack) that are in ``scripts``."""
+    total: Counter = sum(counts, Counter())
+    return sum(total[script] for script in scripts) / (sum(total.values()) or 1)
 
 
 # ------------------------------------------------------------------------------------------------------------- the run
@@ -653,7 +681,8 @@ def main(argv: list[str] | None = None) -> int:
     what.add_argument("--arm", help="build the pools and the mix of one arm")
     what.add_argument("--summary", action="store_true", help="copy B0's shards and write the E6 pools.json")
     what.add_argument("--check", action="store_true", help="read the shards back and check train against eval")
-    what.add_argument("--scripts", action="store_true", help="print each arm pack's letters by script")
+    what.add_argument("--scripts", action="store_true",
+                      help="print each arm pack's letters by script, and each arm's share in its declared scripts")
     parser.add_argument("--arms", type=Path, default=ARMS)
     parser.add_argument("--out", type=Path, default=OUT)
     parser.add_argument("--b0", type=Path, default=B0_ROOT, help="the folder of B0's shards")
@@ -678,13 +707,19 @@ def main(argv: list[str] | None = None) -> int:
         mix_of_record(arms[args.arm], record, args.mix_dir)
         return 0
     if args.scripts:
-        sha = pools._file_sha256(tokenizer)
-        for shard in discover_shards(args.out / "shards", "train", sha):
-            if shard.lane.startswith("e6."):
+        shards = discover_shards(args.out / "shards", "train", pools._file_sha256(tokenizer))
+        for arm in arms.values():
+            counts = []
+            for shard in (s for s in shards if s.lane == arm["lane"]):
                 found = pack_scripts(shard, tokenizer)
+                counts.append(found["counts"])
                 letters = ", ".join(f"{script} {share:.3f}" for script, share in found["letters"].items())
                 print(f"{shard.stem.name}: {letters}; under half {found['expected']}: {found['docs_under_half']:,} of "
                       f"{found['docs']:,} documents, {found['chars_under_half']:.3f} of the characters")
+            if counts:
+                declared = declared_scripts(arm)
+                print(f"== {arm['id']}: {declared_share(counts, declared):.4f} of the letters in the declared "
+                      f"{', '.join(sorted(declared))}")
         return 0
     mixes = sorted(args.mix_dir.glob("E6-*.yaml"))
     if args.summary:
