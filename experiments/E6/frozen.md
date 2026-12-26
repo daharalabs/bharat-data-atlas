@@ -15,3 +15,14 @@ E6 rules, frozen before batch E6-1 (the text for issue #7; `python -m bda.proxy.
 - **Words delivered:** per arm, the tokens drawn from each pack of its lane (`composition.jsonl`) × that pack's words per token (`pools.json`), the mean over seeds. Words per token differ between arms under one tokenizer, and are reported.
 - **Curves:** bpb at steps 4,272, 5,188 and the last, on the first 100 documents of each eval slice; logged, not part of the rule.
 - This replaces the issue's older "B0 seed range" rule with the spec's δ rule, and its "92M proxy" with 58.5M.
+
+## Amended 26 Dec 2026, after the E6-1 pilot and before any other arm ran: verdicts against a dilution control
+
+The text above is as posted on issue #7 before E6-1 and is not changed; where this section differs, it applies (ruling R-M4-18, the owner's yes, 26 Dec 2026).
+
+- **Why.** The pilot, `E6-sangraha-verified` against B0 over seeds 1234 and 1235 (`measured`): `indic_mean` −0.0537 bpb and `pooled` −0.0384, but `code`, `en_global`, `en_indian` and `math` worse by 0.007 to 0.015. Every arm takes 10% of B0's English, code and math tokens, so those slices get worse by more than δ whatever the source is, and nearly every arm would be labelled `trade-off`.
+- **The control.** `E6-control-fineweb2`: B0's four lanes × 0.9 and a lane `e6.control-fineweb2` at 0.10 of more FineWeb-2 Indic text (B0's source, revision and alpha 0.3 language shares), drawn anew, without any document B0 trains or is scored on or that E5 held out. It runs seeds 1234 and 1235, and seed 1236 if any arm gets a third seed while cut 4 is held.
+- **Verdicts.** Each source arm's rows, verdicts, label and place in the top 5 are against the control's runs, paired by document and by seed. The rest of the rule stands: δ (from B0's seeds), the bootstrap, the veto rows (`agentic_json` and `pooled` do not veto), the labels and the top 5.
+- **B0.** Each arm is still compared with B0, and that comparison and the label it would give are reported beside (the columns `b0_*`).
+- **The control itself** is reported against B0, the cost of the dilution. It is never labelled or ranked, and is not in the top 5.
+- Without a control run of every seed an arm ran, the analysis labels nothing.

@@ -1,7 +1,8 @@
 """E6 figure: what each source changes, slice by slice, as a heatmap of arms by slices with each arm's target beside it.
 
-Reads ``compare.csv`` (``bda.proxy.analyze``) and ``labels.csv`` (``bda.proxy.e6``). A cell is delta_mean over that
-slice's δ, clipped at ±3, blue where bpb is lower than B0's. Arms are ordered by their target delta.
+Reads a comparison (``compare.csv`` of ``bda.proxy.analyze``, or ``compare_control.csv`` of ``bda.proxy.e6`` with
+``--against control``) and ``labels.csv`` (``bda.proxy.e6``). A cell is delta_mean over that slice's δ, clipped at ±3,
+blue where bpb is lower than the baseline's. Arms are ordered by their target delta.
 """
 import argparse
 import csv
@@ -29,10 +30,15 @@ SLICE_NAMES = {"en_global": "English, global", "en_indian": "English, Indian", "
 CELL_W, CELL_H, GAP = 30, 24, 14  # pixels
 LEFT, STRIP, RIGHT, TOP, BOTTOM = 236, 230, 20, 190, 84
 MARKS = {"better": "▼", "worse": "▲"}
+# the baseline of the comparison: its name in the figure, and what a cell is
+AGAINST = {"B0": ("B0", "B0 with 10% of its tokens swapped to the source, minus B0"),
+           "control": ("the control",
+                       ("Each arm minus the dilution control (the same 10% swap, to more of B0's Indic text)"))}
 
 
-def draw(compare_csv: Path, labels_csv: Path, out_dir: Path) -> list[Path]:
-    """Write e6_source_value_light.svg, _dark.svg and e6_source_value.png (light) to ``out_dir``."""
+def draw(compare_csv: Path, labels_csv: Path, out_dir: Path, *, against: str = "B0") -> list[Path]:
+    """Write e6_source_value_light.svg, _dark.svg and e6_source_value.png (light) to ``out_dir``. ``against`` says
+    which baseline ``compare_csv`` is of (``AGAINST``)."""
     with Path(compare_csv).open(encoding="utf-8") as handle:
         cells = {(r["arm"], r["slice"]): r for r in csv.DictReader(handle)}
     with Path(labels_csv).open(encoding="utf-8") as handle:
@@ -52,7 +58,7 @@ def draw(compare_csv: Path, labels_csv: Path, out_dir: Path) -> list[Path]:
     for mode, theme in THEMES.items():
         path = out_dir / f"e6_source_value_{mode}.svg"
         _draw_one([(path, "svg")] + ([(out_dir / "e6_source_value.png", "png")] if mode == "light" else []),
-                  theme, POLES[mode], cells, arms, columns, reported)
+                  theme, POLES[mode], cells, arms, columns, reported, AGAINST[against])
         paths.append(path)
     return [*paths, out_dir / "e6_source_value.png"]
 
@@ -68,7 +74,8 @@ def _on(colour) -> str:
 
 
 def _draw_one(outputs: list, theme: dict, poles: tuple, cells: dict, arms: list, columns: list,
-              reported: list) -> None:
+              reported: list, against: tuple[str, str]) -> None:
+    baseline, what = against
     offsets = [i * CELL_W for i in range(len(columns))]
     offsets += [len(columns) * CELL_W + GAP + i * CELL_W for i in range(len(reported))]
     heat_width = offsets[-1] + CELL_W
@@ -115,13 +122,13 @@ def _draw_one(outputs: list, theme: dict, poles: tuple, cells: dict, arms: list,
                      ha="center", va="bottom", fontsize=9.5)
 
         _draw_strip(axes(LEFT + heat_width + 36, STRIP, TOP, height_plot), theme, poles, cells, arms)
-        fig.text((LEFT + heat_width + 36) / width, down(TOP - 22), "Target slice, bpb vs B0", weight="bold")
+        fig.text((LEFT + heat_width + 36) / width, down(TOP - 22), f"Target slice, bpb vs {baseline}", weight="bold")
         fig.text((LEFT + heat_width + 36) / width, down(TOP - 8), "dot and 95% CI; tick: −δ", fontsize=9,
                  color=theme["muted"])
 
         fig.text(16 / width, down(26), "E6: what each source changes, slice by slice", fontsize=15, weight="bold")
-        fig.text(16 / width, down(48), "B0 with 10% of its tokens swapped to the source, minus B0, in units of the "
-                 "slice's δ (clipped at ±3δ). Arm names carry their seeds.", color=theme["muted"])
+        fig.text(16 / width, down(48), f"{what}, in units of the slice's δ (clipped at ±3δ). Arm names carry their "
+                 "seeds.", color=theme["muted"])
         # the colour key
         steps = 60
         key = axes(16, 180, 66, 10)
@@ -136,7 +143,7 @@ def _draw_one(outputs: list, theme: dict, poles: tuple, cells: dict, arms: list,
         key.tick_params(length=0, labelsize=9, colors=theme["muted"])
         for spine in key.spines.values():
             spine.set_visible(False)
-        fig.text(212 / width, down(71), "blue: lower bpb than B0 (better); red: higher (worse)", va="center",
+        fig.text(212 / width, down(71), f"blue: lower bpb than {baseline} (better); red: higher (worse)", va="center",
                  color=theme["muted"])
         notes = (("▼ better, ▲ worse: the 95% CI excludes 0 and the change is larger than δ. Outline: the arm's target "
                   "slice."),
@@ -180,8 +187,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--compare", type=Path, default=Path("experiments/E6/results/compare.csv"))
     parser.add_argument("--labels", type=Path, default=Path("experiments/E6/results/labels.csv"))
     parser.add_argument("--out", type=Path, default=Path("figures"))
+    parser.add_argument("--against", choices=sorted(AGAINST), default="B0", help="the baseline of --compare")
     args = parser.parse_args(argv)
-    for path in draw(args.compare, args.labels, args.out):
+    for path in draw(args.compare, args.labels, args.out, against=args.against):
         print(f"wrote {path}")
 
 

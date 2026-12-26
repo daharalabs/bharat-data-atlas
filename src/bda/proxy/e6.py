@@ -3,12 +3,20 @@
     bash experiments/E6/run.sh   # analyze, then this module, then the figure (bda.figures.source_value)
     python -m bda.proxy.e6 --runs-dir data/runs/E6 --results experiments/E6/results
 
-``--results`` holds ``compare.csv`` and ``compare.json`` of ``bda.proxy.analyze`` and the E6 ``pools.json``; written
-there: ``labels.csv``, ``top5.json``, ``words.csv``, ``curves.csv`` and ``e6.json`` (their setup line).
+``--results`` holds ``compare.csv`` and ``compare.json`` of ``bda.proxy.analyze`` (every arm against B0) and the E6
+``pools.json``; written there: ``compare_control.csv``, ``labels.csv``, ``control.csv``, ``top5.json``, ``words.csv``,
+``curves.csv`` and ``e6.json`` (their setup line).
+
+**The dilution control** (amendment of 26 Dec 2026, ``frozen.md``). Every arm takes 10% of B0's tokens from its other
+lanes, so against B0 the other slices get worse whatever the source. The verdicts, labels and top five are therefore of
+each source arm against the control (the arm of ``role: control``: the same 10% swap, to more of B0's Indic text), with
+``analyze.compare`` as for B0: paired by document and seed, and B0's δ. The columns ``b0_*`` of ``labels.csv`` hold the
+comparison with B0 and the label it would give. The control has no label and no rank; its rows against B0
+(``control.csv``) are the cost of the dilution. Without a control run of every seed an arm ran, nothing is labelled.
 
 **The rule** (``experiments/E6/frozen.md``). An arm **earns its place** if its target row is ``better`` (the 95% CI of
-the paired bootstrap is below 0 and -delta_mean > δ of that row, as ``analyze.verdict`` has it) and no other row of the
-veto is ``worse``. The veto is every slice except ``agentic_json``, and ``indic_mean``. ``agentic_json`` (its
+the paired bootstrap against the control is below 0 and -delta_mean > δ of that row, as ``analyze.verdict`` has it) and
+no other row of the veto is ``worse``. The veto is every slice except ``agentic_json``, and ``indic_mean``. ``agentic_json`` (its
 documents are not independent, so its interval is too narrow) and ``pooled`` (which includes it) do not veto: both are
 reported beside the label, and an arm that earns while ``agentic_json`` is worse is labelled as flagged.
 
@@ -20,7 +28,7 @@ earlier call wrote is removed.
 **Words.** Arms swap tokens, not words: tokens a run drew from each pack of its arm's lane (``composition.jsonl``)
 times that pack's words per token (``words / tokens`` of ``pools.json``), the mean over the arm's seeds.
 
-**Curves.** bpb at each checkpoint step and at the last step, on the documents the curve points scored (the first 100 of
+**Curves.** (Against B0, not the control; logged, not part of the rule.) bpb at each checkpoint step and at the last step, on the documents the curve points scored (the first 100 of
 each eval slice); the last step's come from the run's full scoring. A curve point belongs to the run its ``eval.json``
 names (arm, seed, model sha256), wherever it lies under ``--runs-dir``: B0's were scored from its attached runs. A
 point that is not there stops nothing: ``curves.csv`` marks it (``point`` is ``missing``), the curve figure
@@ -36,7 +44,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from bda.proxy import analyze
+from bda.proxy import CONTROL_ROLE, analyze
 from bda.proxy.eval_bpb import CURVE_DOCS, group_value, slice_groups
 
 NOT_VETOING = ("agentic_json", "pooled")  # reported, never a reason to refuse an arm
@@ -47,12 +55,15 @@ TOP_SEEDS = (1234, 1235)  # the seeds every arm has before any third seed
 BASELINE = "B0"
 LABEL_COLUMNS = ["arm", "target", "target_delta", "target_ci_low", "target_ci_high", "target_verdict", "worse_rows",
                  "seeds", "label", "agentic_delta", "agentic_verdict", "pooled_delta", "pooled_verdict"]
+# labels.csv: the label against the control, then the same columns against B0
+STUDY_COLUMNS = LABEL_COLUMNS + [f"b0_{name}" for name in LABEL_COLUMNS if name not in ("arm", "target")]
 WORD_COLUMNS = ["arm", "lane", "seeds", "tokens", "words", "words_per_token"]
 CURVE_COLUMNS = ["arm", "seed", "step", "slice", "bpb", "docs", "point"]  # point: scored or missing
-RULE = ("earns: target row better (95% CI below 0 and -delta_mean > δ) and no veto row worse; the veto is every slice "
-        "except agentic_json, and indic_mean; agentic_json and pooled are reported and do not veto")
-TOP_RULE = (f"the {TOP} arms with the lowest target delta_mean, ties by pooled delta_mean, from seeds "
-            f"{' and '.join(map(str, TOP_SEEDS))} only")
+RULE = ("every row against the dilution control: earns: target row better (95% CI below 0 and -delta_mean > δ) and no "
+        "veto row worse; the veto is every slice except agentic_json, and indic_mean; agentic_json and pooled are "
+        "reported and do not veto")
+TOP_RULE = (f"the {TOP} arms with the lowest target delta_mean against the control, ties by pooled delta_mean, from "
+            f"seeds {' and '.join(map(str, TOP_SEEDS))} only")
 
 
 # ----------------------------------------------------------------------------------------------------------- the rule
@@ -90,6 +101,42 @@ def label_arms(table: pd.DataFrame, targets: Mapping[str, str], *, slices: Itera
                      "pooled_delta": by_slice.loc["pooled", "delta_mean"],
                      "pooled_verdict": by_slice.loc["pooled", "verdict"]})
     return pd.DataFrame(rows, columns=LABEL_COLUMNS)
+
+
+def label_study(against_control: pd.DataFrame, against_b0: pd.DataFrame, targets: Mapping[str, str], *,
+                slices: Iterable[str]) -> pd.DataFrame:
+    """``label_arms`` of the source arms against the control, with the same against B0 in the columns ``b0_*``.
+    ``targets`` are the source arms'; rows of ``against_b0`` of another arm (the control's) are left out."""
+    slices = list(slices)
+    labels = label_arms(against_control, targets, slices=slices)
+    b0 = label_arms(against_b0[against_b0["arm"].isin(labels["arm"])], targets, slices=slices)
+    b0 = b0.drop(columns="target").rename(columns=lambda name: name if name == "arm" else f"b0_{name}")
+    return labels.merge(b0, on="arm", how="left", validate="one_to_one")[STUDY_COLUMNS]
+
+
+def control_of(arms: list[dict]) -> str:
+    """The id of the one arm of role ``control`` in the arm table."""
+    found = [arm["id"] for arm in arms if arm.get("role") == CONTROL_ROLE]
+    if len(found) != 1:
+        raise SystemExit(f"the arm table needs one arm of role {CONTROL_ROLE}, which every verdict is against "
+                         f"(experiments/E6/frozen.md, amendment of 26 Dec 2026); it has {found}")
+    return found[0]
+
+
+def check_control(runs: list, control: str, runs_dir: Path) -> None:
+    """Refuse unless the control has a run of every seed that a source arm ran."""
+    seeds = {r.seed for r in runs if r.arm == control}
+    wanted: dict[int, list[str]] = {}
+    for r in runs:
+        if r.arm not in (BASELINE, control):
+            wanted.setdefault(r.seed, []).append(r.arm)
+    why = "every verdict is against it (experiments/E6/frozen.md, amendment of 26 Dec 2026); nothing was labelled"
+    if not seeds:
+        raise SystemExit(f"the control {control} has no runs under {runs_dir}: {why}")
+    if missing := sorted(set(wanted) - seeds):
+        ran = "; ".join(f"seed {seed} was run by {', '.join(sorted(wanted[seed]))}" for seed in missing)
+        raise SystemExit(f"the control {control} has no run of seed {', '.join(map(str, missing))} under {runs_dir} "
+                         f"({ran}): {why}")
 
 
 def top_five(labels: pd.DataFrame, table: pd.DataFrame) -> list[str]:
@@ -254,7 +301,9 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(f"missing curve points, left out of the curve figure: {', '.join(missing)}")
         return
     top_path = a.results / "top5.json"
-    top_path.unlink(missing_ok=True)  # rewritten below or not at all: never one of other runs
+    # each rewritten below or not at all: never one of other runs
+    for name in ("top5.json", "labels.csv", "compare_control.csv", "control.csv"):
+        (a.results / name).unlink(missing_ok=True)
 
     fixed = json.loads(a.delta.read_text(encoding="utf-8"))
     comparison = json.loads((a.results / "compare.json").read_text(encoding="utf-8"))
@@ -263,29 +312,42 @@ def main(argv: list[str] | None = None) -> None:
     pools = json.loads((a.results / "pools.json").read_text(encoding="utf-8"))
     table = pd.read_csv(a.results / "compare.csv", keep_default_na=False, dtype={"arm": str, "slice": str})
     arms = yaml.safe_load(a.arms.read_text(encoding="utf-8"))
-    targets = {arm["id"]: arm["target_slice"] for arm in arms}
+    control = control_of(arms)
+    targets = {arm["id"]: arm["target_slice"] for arm in arms if arm["id"] != control}
 
     runs = analyze.primary(analyze.load_runs(a.runs_dir))
     analyze.check_baseline(runs, fixed, BASELINE)
     _check_table(table, runs)
+    check_control(runs, control, a.runs_dir)
 
-    labels = label_arms(table, targets, slices=fixed["delta"])
+    arm_runs = [r for r in runs if r.arm != BASELINE]  # the source arms and the control
+    n_boot, boot_seed = comparison["n_boot"], comparison["bootstrap_seed"]
+    against = analyze.compare(arm_runs, baseline=control, delta=fixed["delta"], n_boot=n_boot, seed=boot_seed)
+    labels = label_study(against, table, targets, slices=fixed["delta"])
+    against.to_csv(a.results / "compare_control.csv", index=False)
     labels.to_csv(a.results / "labels.csv", index=False)
-    print(labels[["arm", "target", "target_delta", "worse_rows", "seeds", "label"]].to_string(index=False))
+    print(f"against the control {control} (b0_label: against B0):")
+    print(labels[["arm", "target", "target_delta", "worse_rows", "seeds", "label", "b0_label"]].to_string(index=False))
+    cost = table[table["arm"] == control]
+    cost.to_csv(a.results / "control.csv", index=False)
+    print("the control against B0 (the cost of the dilution; not labelled, not ranked):")
+    print(cost[["slice", "delta_mean", "ci_low", "ci_high", "seeds", "verdict"]].to_string(index=False))
 
     built = [arm["id"] for arm in pools["arms"] if arm["status"] == "built"]
     ran = {r.arm for r in runs}
     not_run = [arm for arm in built if arm not in ran]
-    two = [r for r in runs if r.seed in TOP_SEEDS]
+    two = [r for r in arm_runs if r.seed in TOP_SEEDS]
     have = {(r.arm, r.seed) for r in two}
-    if short := [f"{arm}/{seed}" for arm in sorted(ran - {BASELINE}) for seed in TOP_SEEDS if (arm, seed) not in have]:
+    if short := [f"{arm}/{seed}" for arm in sorted(ran - {BASELINE, control}) for seed in TOP_SEEDS
+                 if (arm, seed) not in have]:
         print(f"top5.json not written: it needs both seeds of every arm that ran, and lacks {', '.join(short)}")
     else:
-        both = analyze.compare(two, baseline=BASELINE, delta=fixed["delta"], n_boot=analyze.MIN_BOOT)
+        both = analyze.compare(two, baseline=control, delta=fixed["delta"], n_boot=analyze.MIN_BOOT)
         ranked = label_arms(both, targets, slices=fixed["delta"])  # its intervals are not used: the ranking is of means
         top = top_five(ranked, both)
         _write_json(top_path, {
             "tag": "measured", "setup": analyze.setup_line(two), "rule": TOP_RULE, "seeds": list(TOP_SEEDS),
+            "against": control,
             "top5": top, "missing_arms": not_run, "arms": ranked[["arm", "target", "target_delta", "pooled_delta"]].to_dict("records")})
         print(f"top {TOP} (seeds {TOP_SEEDS[0]} and {TOP_SEEDS[1]}): {', '.join(top)}")
         if not_run:
@@ -299,7 +361,9 @@ def main(argv: list[str] | None = None) -> None:
     if missing := missing_points(points):
         print(f"missing curve points: {', '.join(missing)}")
     _write_json(a.results / "e6.json", {
-        "tag": "measured", "setup": comparison["setup"], "rule": RULE,
+        "tag": "measured", "setup": comparison["setup"], "rule": RULE, "against": control,
+        "compare_control_setup": analyze.setup_line(arm_runs, (n_boot, boot_seed)),
+        "b0_columns": "the columns b0_* of labels.csv are against B0; control.csv is the control against B0",
         "words": "tokens drawn from the arm's lane (composition.jsonl) x words per token of each pack (pools.json), "
                  "the mean over seeds; arms swap tokens, not words",
         "curves": f"bpb on the first {CURVE_DOCS} documents of each eval slice", "missing_curve_points": missing})
