@@ -108,6 +108,8 @@ About 30.8 GB were received over the first two runs, by the network interface's 
 
 ### Limits
 
+- **Supreme Court garble filter is not airtight.** One near-empty translated judgment (972 tokens, 0.009% of the pack: mostly lone dandas plus a "translated Judgment in vernacular language" notice) passes, because dandas count neither as letters nor as words. One junk-OCR document in the cached sample scores 0.157 on the function-word measure, above the 0.12 cut; it is not in the built pack. Measured by the independent re-check, 26 Dec 2026.
+
 - B0's shards are used as they were frozen: they were screened from the eval side (an eval document half contained in a train document was left out), not for train fragments of eval documents. Every arm and B0 read them alike, an arm at 0.9.
 - 12 of the 500 `code` eval documents are a single shingle (8 words or fewer). The 10 with fewer than 8 words can be matched only by the exact-text screen.
 - Text of the amber sources (HPLT, Nemotron, Wikipedia, Wikisource) goes only into the private Kaggle dataset, with its licence notice. No shard or text is committed.
