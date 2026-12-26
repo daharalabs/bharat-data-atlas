@@ -71,7 +71,7 @@ The last line fails on each of these:
 
 ### Dry runs on the Mac (run 26 December 2026)
 
-Nothing is written by these and nothing uploaded. Run with `bash` (the lists must split into words) from the main checkout, which holds `data/`:
+Nothing is written by these and nothing uploaded. To repeat them, run with `bash` (the lists must split into words) from the main checkout, which holds `data/`. The run recorded below used the same code from a worktree without `data/`, so it gave the inputs as absolute paths and added `--tokenizer`.
 
 ```bash
 dry() {
