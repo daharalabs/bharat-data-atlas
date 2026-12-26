@@ -27,7 +27,7 @@
     "e6.wikipedia": 11014290,
     "e6.sansad-debates": 11014551,
     "e6.lok-sabha-qa": 11001766,
-    "e6.supreme-court-judgments": 11012672,
+    "e6.supreme-court-judgments": 11000699,
     "e6.pralekha": 11005716,
     "e6.pmindia": 11013135,
     "e6.wikisource-indic": 11162720,
@@ -390,10 +390,10 @@
       "atlas_status": "green",
       "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3",
       "need_tokens": 10999071,
-      "available_tokens": 17622555,
-      "tokens": 11012672,
-      "docs": 1206,
-      "words": 6686446,
+      "available_tokens": 15722456,
+      "tokens": 11000699,
+      "docs": 1329,
+      "words": 7153028,
       "shares": {
         "supreme-court-judgments": 1.0
       },
@@ -401,6 +401,7 @@
       "short_by_chars": 0,
       "screening": {
         "wrong_script": 3976,
+        "garbled": 119,
         "exact": 0,
         "contained": 0,
         "fragment": 0,
@@ -557,7 +558,7 @@
     }
   ],
   "shard_set_sha256": {
-    "train": "5d745194a921177b54ced67ff6c6967103b6800b26d40e701f16d2950baf9a04",
+    "train": "5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012",
     "eval": "82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95"
   },
   "shards": [
@@ -15303,10 +15304,10 @@
       "split": "train",
       "name": "supreme-court-judgments",
       "lane": "e6.supreme-court-judgments",
-      "tokens": 11012672,
-      "docs": 1206,
-      "bytes": 22025344,
-      "manifest_sha256": "5e47273dddfcdf0c12dffe43333a903d608d8b5dc08f67d30fd09ef2fc15cfcb",
+      "tokens": 11000699,
+      "docs": 1329,
+      "bytes": 22001398,
+      "manifest_sha256": "486aca59b9e87d128504871207d80fb939873f38afb6cefb8582acf580fca93c",
       "path": "shards/train/supreme-court-judgments",
       "licence": "CC-BY-4.0",
       "research_only": false,
@@ -15336,7 +15337,7 @@
         }
       ],
       "need_tokens": 10999071,
-      "words": 6686446
+      "words": 7153028
     },
     {
       "split": "train",

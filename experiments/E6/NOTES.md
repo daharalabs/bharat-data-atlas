@@ -2,34 +2,38 @@
 
 ## Arm pools
 
-**Setup.** All numbers are **measured**, from `results/pools.json` unless a line names another command. Data: a new sample of each arm's source (revisions and sha256s per pack in `pools.json`), screened and written as `bda-shard-v1` shards under `data/E6/shards` beside copies of B0's 16 train and 18 eval shards (never committed). Tokenizer: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3` (research use only). Seed 1234. Hardware: Apple M6, 32 GB. Date: 2026-12-26 (UTC). Reproduce with `experiments/E6/run_pools.sh`; in this build some arms ran as separate `arm_pools --arm` processes, up to three at a time, with the same commands. Four arms built twice from the same samples gave the same token and screen counts.
+**Setup.** All numbers are **measured**, from `results/pools.json` unless a line names another command. Data: a new sample of each arm's source (revisions and sha256s per pack in `pools.json`), screened and written as `bda-shard-v1` shards under `data/E6/shards` beside copies of B0's 16 train and 18 eval shards (never committed). Tokenizer: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3` (research use only). Seed 1234 (the Indian-English draw used seed 4321). Hardware: Apple M6, 32 GB. Date: 2026-12-26 (UTC). Reproduce with `experiments/E6/run_pools.sh`; in this build some arms ran as separate `arm_pools --arm` processes, up to three at a time, with the same commands. Four arms built twice from the same samples gave the same token and screen counts.
 
-Each arm is B0's mix with every lane x 0.9 and a lane `e6.<source>` at 0.10 (`arms/`). A run of 99,991,552 tokens draws 9,999,155 from that lane, and a pool holds at least 1.1 times that: **1.1 x, 10,999,071 tokens**. All 14 arms are built; none is `supply_limited`; 121 arm packs, 308,683,812 bytes of `.bin`. `bda.proxy.capacity --margin 1.1` on every arm mix: no pool wraps or is short, the fullest at 0.909. Train and eval share no document (intersection 0); the eval set is B0's, sha256 `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`; the train set is `5d745194a921177b54ced67ff6c6967103b6800b26d40e701f16d2950baf9a04`.
+Each arm is B0's mix with every lane x 0.9 and a lane `e6.<source>` at 0.10 (`arms/`). A run of 99,991,552 tokens draws 9,999,155 from that lane, and a pool holds at least 1.1 times that: **1.1 x, 10,999,071 tokens**. All 14 arms are built; none is `supply_limited`; 121 arm packs, 308,659,866 bytes of `.bin`. `bda.proxy.capacity --margin 1.1` on every arm mix: no pool wraps or is short, the fullest at 0.909. Train and eval share no document (intersection 0); the eval set is B0's, sha256 `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`; the train set is `5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012`.
 
-**Supreme Court: Latin-script judgments only (ruling R-M4-14).** The arm is declared English, but the mirror mixes non-English and garbled text into the judgments: in the first build of this arm (commit `1496bcf`), 718 of its 1,081 documents were under half Latin, mostly translated judgments (Gurmukhi, Devanagari and other scripts), some garbled by their PDF's font encoding. The source has no language column. The arm now keeps only documents with at least 95% Latin letters (of the characters that belong to a script), before any screening or counting: 3,976 of 6,006 sampled documents are `wrong_script`. It was rebuilt with the same seed and shuffle buffer, drawing twice as much: 1,206 documents, 11,012,672 tokens, 17,622,555 available.
+**Supreme Court: readable Latin-script judgments only (rulings R-M4-14 and R-M4-16).** The arm is declared English, but the mirror mixes other text into the judgments, and the source has no language column. In the first build of this arm (commit `1496bcf`), 718 of its 1,081 documents were under half Latin, mostly translated judgments. After the script filter, the build review still found 76 garbled documents in the pack (commit `e60908a`), 11.5% of its tokens: 60 whose PDF font had no text map (Private Use and unassigned code points) and 16 of legacy-font Indic text that reads as Latin letters. Before any screening or counting, the arm now drops
+- `wrong_script`: under 95% Latin letters (of the characters that belong to a script): 3,976 of 6,006 sampled documents;
+- `garbled`: Private Use, unassigned or Unknown-script code points over 5% of the visible characters, or the words *the, of, and, to, in, a, is, that, was, for, on, by, be, it, as* under 12% of its words: 119 more.
+
+Rebuilt from the same sample (same seed and shuffle buffer): 1,329 documents, 11,000,699 tokens, 15,722,456 available.
 
 ### Letters by declared script
 
-`arm_pools --scripts`: the share of each arm's letters that are in the scripts of its declared languages (and Latin for PMIndia's aligned pairs), over the pools as built.
+`arm_pools --scripts`, over the pools as built: the share of each arm's letters that are in the scripts of its declared languages (and Latin for PMIndia's aligned pairs), the documents under 0.95 of them, and the code points of no script (Private Use, unassigned) among the visible characters. No arm is over 1% of the latter.
 
-| Arm (`E6-`) | Declared script(s) | Share of letters |
-|---|---|---:|
-| sangraha-verified | the Indic scripts of its languages | 0.9825 |
-| sangraha-synthetic | the Indic scripts of its languages | 0.9980 |
-| indiccorp-v2 | the Indic scripts of its languages | 0.9943 |
-| madlad-400 | the Indic scripts of its languages | 0.9556 |
-| hplt-3 | the Indic scripts of its languages | 0.9691 |
-| nemotron-indic-specialized | the Indic scripts of its languages | 0.8524 **(under 0.95)** |
-| wikipedia | the Indic scripts of its languages | 0.9680 |
-| sansad-debates | Devanagari, Latin | 0.9979 |
-| lok-sabha-qa | Latin | 0.9958 |
-| supreme-court-judgments | Latin | 1.0000 |
-| pralekha | the Indic scripts of its languages | 0.9753 |
-| pmindia | the Indic scripts of its languages and Latin (aligned pairs) | 1.0000 |
-| wikisource-indic | the Indic scripts of its languages | 0.9938 |
-| indian-english-slice | Latin | 0.9995 |
+| Arm (`E6-`) | Declared script(s) | Share of letters | Documents under 0.95 | Unknown code points |
+|---|---|---:|---:|---:|
+| sangraha-verified | the Indic scripts of its languages | 0.9825 | 1,438 of 15,908 | 0.0000% |
+| sangraha-synthetic | the Indic scripts of its languages | 0.9980 | 65 of 10,359 | 0.0001% |
+| indiccorp-v2 | the Indic scripts of its languages | 0.9943 | 3,435 of 131,766 | 0.0004% |
+| madlad-400 | the Indic scripts of its languages | 0.9556 | 3,313 of 9,245 | 0.0001% |
+| hplt-3 | the Indic scripts of its languages | 0.9691 | 3,074 of 12,179 | 0.0000% |
+| nemotron-indic-specialized | the Indic scripts of its languages | 0.8524 **(under 0.95)** | 5,460 of 7,097 | 0.0000% |
+| wikipedia | the Indic scripts of its languages | 0.9680 | 2,203 of 13,540 | 0.0012% |
+| sansad-debates | Devanagari, Latin | 0.9979 | 11 of 874 | 0.0000% |
+| lok-sabha-qa | Latin | 0.9958 | 66 of 5,261 | 0.0102% |
+| supreme-court-judgments | Latin | 1.0000 | 0 of 1,329 | 0.0000% |
+| pralekha | the Indic scripts of its languages | 0.9753 | 1,438 of 12,409 | 0.0000% |
+| pmindia | the Indic scripts of its languages and Latin (aligned pairs) | 1.0000 | 0 of 5,885 | 0.0001% |
+| wikisource-indic | the Indic scripts of its languages | 0.9938 | 255 of 5,246 | 0.0011% |
+| indian-english-slice | Latin | 0.9995 | 52 of 15,107 | 0.0000% |
 
-> **Open: Nemotron-Indic is at 0.8524.** It is the other arm under 0.95 and has not been filtered or rebuilt: its Latin letters are the source's own English terms inside Indic text (0.07 to 0.21 by language), not judgments in another language, and R-M4-14's filter is defined for Supreme Court. It needs a ruling before that arm is trained: keep it as the source is, or filter it (most of its documents are under 0.95).
+**Nemotron-Indic** is kept unfiltered at 0.8524 under R-M4-15 (its Latin letters are English terms inside Indic text; a 95% per-document rule would drop 5,460 of 7,097 documents); disclosed.
 
 ### Packs, tokens and words
 
@@ -46,7 +50,7 @@ Words are whitespace-separated words of the documents in the pool.
 | wikipedia | CC-BY-SA-4.0 | amber, built | 12: hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as | 11,014,290 | 13,540 | 5,029,757 | 0.457 |
 | sansad-debates | CC0-1.0 | green, built | 2: en, hi | 11,014,551 | 874 | 6,478,622 | 0.588 |
 | lok-sabha-qa | CC-BY-4.0 | green, built | 1: en | 11,001,766 | 5,261 | 4,595,631 | 0.418 |
-| supreme-court-judgments | CC-BY-4.0 | green, built | 1: en | 11,012,672 | 1,206 | 6,686,446 | 0.607 |
+| supreme-court-judgments | CC-BY-4.0 | green, built | 1: en | 11,000,699 | 1,329 | 7,153,028 | 0.650 |
 | pralekha | CC-BY-4.0 | green, built | 11: hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa | 11,005,716 | 12,409 | 5,700,197 | 0.518 |
 | pmindia | CC-BY-4.0 | green, built | 12: hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as | 11,013,135 | 5,885 | 6,493,546 | 0.590 |
 | wikisource-indic | CC-BY-SA-4.0 | amber, built | 9: ta, te, kn, ml, mr, or, as, pa, gu | 11,162,720 | 5,246 | 4,039,847 | 0.362 |
@@ -56,24 +60,24 @@ The proxy tokenizer was trained on E4's corpus (FineWeb-2, among others), so arm
 
 ### Screened out
 
-Counted over the documents sampled, not only those the pools took. `wrong_script`: under the script share above (Supreme Court only). `exact`: the text of an eval document. `contained`: holds at least half of one eval document's distinct 8-word shingles. `fragment`: has at least half of its own in one eval document. `duplicate`: the same text as an earlier document of the arm. `near_duplicate`: Jaccard similarity of 0.8 or more on 5-word shingles with a kept document of the arm (screened for Wikipedia only, which promised it).
+Counted over the documents sampled, not only those the pools took. `wrong_script` and `garbled`: as above (Supreme Court only). `exact`: the text of an eval document. `contained`: holds at least half of one eval document's distinct 8-word shingles. `fragment`: has at least half of its own in one eval document. `duplicate`: the same text as an earlier document of the arm. `near_duplicate`: Jaccard similarity of 0.8 or more on 5-word shingles with a kept document of the arm (screened for Wikipedia only, which promised it).
 
-| Arm (`E6-`) | Documents sampled | wrong_script | exact | contained | fragment | near_duplicate | duplicate | Short languages | Tokens available |
-|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
-| sangraha-verified | 24,314 | not filtered | 0 | 1 | 1 | not screened | 74 | none | 16,982,392 |
-| sangraha-synthetic | 16,629 | not filtered | 0 | 0 | 0 | not screened | 2 | none | 17,991,903 |
-| indiccorp-v2 | 208,334 | not filtered | 0 | 0 | 50 | not screened | 1,197 | none | 17,228,124 |
-| madlad-400 | 14,736 | not filtered | 0 | 1 | 0 | not screened | 0 | none | 17,590,053 |
-| hplt-3 | 18,813 | not filtered | 0 | 0 | 1 | not screened | 0 | none | 16,826,210 |
-| nemotron-indic-specialized | 12,050 | not filtered | 0 | 0 | 0 | not screened | 0 | none | 18,640,376 |
-| wikipedia | 24,126 | not filtered | 0 | 1 | 1 | 1,668 | 155 | none | 18,351,857 |
-| sansad-debates | 1,425 | not filtered | 0 | 0 | 0 | not screened | 0 | none | 17,630,796 |
-| lok-sabha-qa | 8,989 | not filtered | 0 | 0 | 0 | not screened | 6 | none | 18,334,862 |
-| supreme-court-judgments | 6,006 | 3,976 | 0 | 0 | 0 | not screened | 2 | none | 17,622,555 |
-| pralekha | 18,797 | not filtered | 0 | 1 | 0 | not screened | 534 | none | 16,180,919 |
-| pmindia | 12,966 | not filtered | 0 | 0 | 0 | not screened | 0 | ur | 24,620,498 |
-| wikisource-indic | 8,676 | not filtered | 0 | 1 | 0 | not screened | 13 | pa, gu | 18,998,610 |
-| indian-english-slice | 22,638 | not filtered | 0 | 32 | 39 | not screened | 0 | none | 16,467,425 |
+| Arm (`E6-`) | Documents sampled | wrong_script | garbled | exact | contained | fragment | near_duplicate | duplicate | Short languages | Tokens available |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| sangraha-verified | 24,314 | not filtered | not filtered | 0 | 1 | 1 | not screened | 74 | none | 16,982,392 |
+| sangraha-synthetic | 16,629 | not filtered | not filtered | 0 | 0 | 0 | not screened | 2 | none | 17,991,903 |
+| indiccorp-v2 | 208,334 | not filtered | not filtered | 0 | 0 | 50 | not screened | 1,197 | none | 17,228,124 |
+| madlad-400 | 14,736 | not filtered | not filtered | 0 | 1 | 0 | not screened | 0 | none | 17,590,053 |
+| hplt-3 | 18,813 | not filtered | not filtered | 0 | 0 | 1 | not screened | 0 | none | 16,826,210 |
+| nemotron-indic-specialized | 12,050 | not filtered | not filtered | 0 | 0 | 0 | not screened | 0 | none | 18,640,376 |
+| wikipedia | 24,126 | not filtered | not filtered | 0 | 1 | 1 | 1,668 | 155 | none | 18,351,857 |
+| sansad-debates | 1,425 | not filtered | not filtered | 0 | 0 | 0 | not screened | 0 | none | 17,630,796 |
+| lok-sabha-qa | 8,989 | not filtered | not filtered | 0 | 0 | 0 | not screened | 6 | none | 18,334,862 |
+| supreme-court-judgments | 6,006 | 3,976 | 119 | 0 | 0 | 0 | not screened | 2 | none | 15,722,456 |
+| pralekha | 18,797 | not filtered | not filtered | 0 | 1 | 0 | not screened | 534 | none | 16,180,919 |
+| pmindia | 12,966 | not filtered | not filtered | 0 | 0 | 0 | not screened | 0 | ur | 24,620,498 |
+| wikisource-indic | 8,676 | not filtered | not filtered | 0 | 1 | 0 | not screened | 13 | pa, gu | 18,998,610 |
+| indian-english-slice | 22,638 | not filtered | not filtered | 0 | 32 | 39 | not screened | 0 | none | 16,467,425 |
 
 **Short languages (ruling R-M4-5, clarified before any pool was built).** A language that cannot supply its share keeps all it has, and only the remainder goes to the others. PMIndia's Urdu keeps 655,561 tokens (0.060 of the lane, alpha 0.3 share 0.101). Wikisource's Gujarati keeps 358,611 (0.033, share 0.118) and its Punjabi 1,135,388 (0.103, share 0.100): Punjabi could supply its own share but not the larger one it had once Gujarati's remainder was spread.
 
@@ -87,7 +91,7 @@ Counted over the documents sampled, not only those the pools took. `wrong_script
 
 ### What was downloaded
 
-The network counter read about 30.8 GB received over the first two runs. It is **machine-wide**: it includes every other app's traffic, so it is only an upper bound and not what the build streamed. Best estimate per arm, about **12.8 GB** in all (the Supreme Court rebuild included):
+About 30.8 GB were received over the first two runs, by the network interface's counter as noted in files under `data/E6` that are not committed. The counter is **machine-wide**: it includes every other app's traffic, so this is an upper bound and not what the build streamed. Best estimate per arm, about **12.8 GB** in all (the Supreme Court rebuild included):
 
 | Arm (`E6-`) | Streamed | Basis |
 |---|---:|---|
