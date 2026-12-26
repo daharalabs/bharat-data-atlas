@@ -27,7 +27,7 @@
     "e6.wikipedia": 11014290,
     "e6.sansad-debates": 11014551,
     "e6.lok-sabha-qa": 11001766,
-    "e6.supreme-court-judgments": 10999244,
+    "e6.supreme-court-judgments": 11012672,
     "e6.pralekha": 11005716,
     "e6.pmindia": 11013135,
     "e6.wikisource-indic": 11162720,
@@ -390,22 +390,23 @@
       "atlas_status": "green",
       "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3",
       "need_tokens": 10999071,
-      "available_tokens": 28550631,
-      "tokens": 10999244,
-      "docs": 1081,
-      "words": 4902501,
+      "available_tokens": 17622555,
+      "tokens": 11012672,
+      "docs": 1206,
+      "words": 6686446,
       "shares": {
         "supreme-court-judgments": 1.0
       },
       "short_languages": [],
       "short_by_chars": 0,
       "screening": {
+        "wrong_script": 3976,
         "exact": 0,
         "contained": 0,
         "fragment": 0,
         "duplicate": 2
       },
-      "sampled_docs": 2951,
+      "sampled_docs": 6006,
       "eval_intersection": 0
     },
     {
@@ -556,7 +557,7 @@
     }
   ],
   "shard_set_sha256": {
-    "train": "2fa3c63aaf40fa33a4c0b46fd5796fac913b2dc11b4a83a307160689e8e222a5",
+    "train": "5d745194a921177b54ced67ff6c6967103b6800b26d40e701f16d2950baf9a04",
     "eval": "82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95"
   },
   "shards": [
@@ -15302,10 +15303,10 @@
       "split": "train",
       "name": "supreme-court-judgments",
       "lane": "e6.supreme-court-judgments",
-      "tokens": 10999244,
-      "docs": 1081,
-      "bytes": 21998488,
-      "manifest_sha256": "06aee4e7548e0a7373ac12c5272dae25bfec054a0999815a2a26555f452678aa",
+      "tokens": 11012672,
+      "docs": 1206,
+      "bytes": 22025344,
+      "manifest_sha256": "5e47273dddfcdf0c12dffe43333a903d608d8b5dc08f67d30fd09ef2fc15cfcb",
       "path": "shards/train/supreme-court-judgments",
       "licence": "CC-BY-4.0",
       "research_only": false,
@@ -15327,15 +15328,15 @@
             "supreme_court/train.parquet"
           ],
           "seed": 1234,
-          "max_chars": 74243730,
+          "max_chars": 148487460,
           "shuffle_buffer": 40044,
-          "rows": 2951,
-          "chars": 74237854,
-          "sha256": "53fbbc005d65ef3a5ffe6a1232570f9d5209b76a780bfa994102806ef77d0232"
+          "rows": 6006,
+          "chars": 148395924,
+          "sha256": "b2c2aa47e7cbdbf75036109d8a9d0d9d4ff1ff77e93391563eee8cd29578d308"
         }
       ],
       "need_tokens": 10999071,
-      "words": 4902501
+      "words": 6686446
     },
     {
       "split": "train",
