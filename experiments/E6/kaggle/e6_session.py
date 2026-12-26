@@ -21,7 +21,7 @@ from pathlib import Path
 # The commit of github.com/daharalabs/bharat-data-atlas that the session installs: on origin/main, with the E6 driver,
 # the arm mixes and experiments/E6/results/pools.json. All zeros is the placeholder, and the kernel refuses to run on it:
 # set it at PR time (and after any later change to src/ or to the mixes); the PR merges with a merge commit.
-COMMIT = "a19688b88f5f776b6e42118838a43171fee8164c"  # main: the merge of PR #62
+COMMIT = "8d67ce17e24f17b2a819d80a6b53c68ead85a387"  # main: the merge of PR #66 (the E6 control arm)
 BATCH = "E6-1"
 SESSION = "A"
 TOP5 = ()  # E6-4 only: the five arm ids of experiments/E6/results/top5.json
