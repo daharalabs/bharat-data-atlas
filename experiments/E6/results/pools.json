@@ -31,7 +31,8 @@
     "e6.pralekha": 11005716,
     "e6.pmindia": 11013135,
     "e6.wikisource-indic": 11162720,
-    "e6.indian-english-slice": 10999521
+    "e6.indian-english-slice": 10999521,
+    "e6.control-fineweb2": 11012566
   },
   "indic_shares": {
     "hi": 0.15374737253548448,
@@ -555,10 +556,52 @@
       },
       "sampled_docs": 22638,
       "eval_intersection": 0
+    },
+    {
+      "id": "E6-control-fineweb2",
+      "source": "fineweb-2",
+      "lane": "e6.control-fineweb2",
+      "split": "alpha0.3",
+      "licence": "ODC-By-1.0",
+      "status": "built",
+      "atlas_status": "green",
+      "tokenizer_sha256": "bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3",
+      "need_tokens": 10999071,
+      "available_tokens": 15932330,
+      "tokens": 11012566,
+      "docs": 14425,
+      "words": 5888436,
+      "shares": {
+        "control-fineweb2.hi": 0.15374737253548448,
+        "control-fineweb2.bn": 0.12855593091857354,
+        "control-fineweb2.mr": 0.08486122233304903,
+        "control-fineweb2.te": 0.07199738480446305,
+        "control-fineweb2.ta": 0.09087931568370627,
+        "control-fineweb2.gu": 0.07302569063066787,
+        "control-fineweb2.ur": 0.10077028686480398,
+        "control-fineweb2.kn": 0.06833814331222639,
+        "control-fineweb2.or": 0.05362560381633832,
+        "control-fineweb2.ml": 0.07572189397147037,
+        "control-fineweb2.pa": 0.0613543003885321,
+        "control-fineweb2.as": 0.03712285474068461
+      },
+      "short_languages": [],
+      "short_by_chars": 0,
+      "screening": {
+        "b0_train": 757,
+        "e5_held_out": 118,
+        "exact": 0,
+        "contained": 1,
+        "fragment": 3,
+        "duplicate": 0
+      },
+      "sampled_docs": 21759,
+      "eval_intersection": 0,
+      "role": "control"
     }
   ],
   "shard_set_sha256": {
-    "train": "5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012",
+    "train": "14e4c7186b7c43e75f12498e5ab1e96d07d3f3644ceb15d3c632d6e7ccb7a1b1",
     "eval": "82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95"
   },
   "shards": [
@@ -16513,6 +16556,489 @@
       ],
       "need_tokens": 10999071,
       "words": 7345579
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.hi",
+      "lane": "e6.control-fineweb2",
+      "tokens": 1691120,
+      "docs": 2427,
+      "bytes": 3382240,
+      "manifest_sha256": "f09bbdfc5267a6728e843277a6996fd43f9fbc962ed9c7a0d8bc344a3db53cd9",
+      "path": "shards/train/control-fineweb2.hi",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1691079,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "hin_Deva",
+          "split": "train",
+          "lang": "hi",
+          "files": [
+            "data/hin_Deva/train/000_00000.parquet",
+            "data/hin_Deva/train/001_00000.parquet",
+            "data/hin_Deva/train/002_00000.parquet",
+            "data/hin_Deva/train/003_00000.parquet",
+            "data/hin_Deva/train/004_00000.parquet",
+            "data/hin_Deva/train/005_00000.parquet",
+            "data/hin_Deva/train/006_00000.parquet",
+            "data/hin_Deva/train/007_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 8624503,
+          "shuffle_buffer": 10000,
+          "rows": 3644,
+          "chars": 8623998,
+          "sha256": "175f7a97f71babe42c75dbbc7712630ccb272b2506730db627c3715e2807d010"
+        }
+      ],
+      "need_tokens": 1691079,
+      "words": 1135394
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.bn",
+      "lane": "e6.control-fineweb2",
+      "tokens": 1414216,
+      "docs": 1964,
+      "bytes": 2828432,
+      "manifest_sha256": "d14d8d30f6ce8b80b70253d13521a4241497045f525715841ab8d56fda841540",
+      "path": "shards/train/control-fineweb2.bn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1413996,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "ben_Beng",
+          "split": "train",
+          "lang": "bn",
+          "files": [
+            "data/ben_Beng/train/000_00000.parquet",
+            "data/ben_Beng/train/001_00000.parquet",
+            "data/ben_Beng/train/002_00000.parquet",
+            "data/ben_Beng/train/003_00000.parquet",
+            "data/ben_Beng/train/004_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 7741629,
+          "shuffle_buffer": 10000,
+          "rows": 3103,
+          "chars": 7740554,
+          "sha256": "d3679641597a8af2492ec6be9f764565644224d6f857dc8c6a3fc6ad75d8b27c"
+        }
+      ],
+      "need_tokens": 1413996,
+      "words": 772063
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.mr",
+      "lane": "e6.control-fineweb2",
+      "tokens": 933809,
+      "docs": 1292,
+      "bytes": 1867618,
+      "manifest_sha256": "c15dbc0cc47c45476a12c0045f7517bedaacd058f0360cd36eeade14e8ef79c9",
+      "path": "shards/train/control-fineweb2.mr",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 933395,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "mar_Deva",
+          "split": "train",
+          "lang": "mr",
+          "files": [
+            "data/mar_Deva/train/000_00000.parquet",
+            "data/mar_Deva/train/001_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 5040333,
+          "shuffle_buffer": 10000,
+          "rows": 1994,
+          "chars": 5011739,
+          "sha256": "43c89874f58c09b9296325dce1fe37b154071cbda76cd3622a44b9fb9d56a26a"
+        }
+      ],
+      "need_tokens": 933395,
+      "words": 477743
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.te",
+      "lane": "e6.control-fineweb2",
+      "tokens": 792992,
+      "docs": 643,
+      "bytes": 1585984,
+      "manifest_sha256": "ae9da0c02af70dfe64c485ae289f109a293b9a796c1a368ca63ee4c0636f63a4",
+      "path": "shards/train/control-fineweb2.te",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 791905,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "tel_Telu",
+          "split": "train",
+          "lang": "te",
+          "files": [
+            "data/tel_Telu/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 3919930,
+          "shuffle_buffer": 10000,
+          "rows": 1020,
+          "chars": 3919416,
+          "sha256": "479abe7a1252a4bfbd5ba7ff8ba33dd79fb76d2fc0fb51f3a254a83e7035ab28"
+        }
+      ],
+      "need_tokens": 791905,
+      "words": 318499
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.ta",
+      "lane": "e6.control-fineweb2",
+      "tokens": 999705,
+      "docs": 1331,
+      "bytes": 1999410,
+      "manifest_sha256": "dea17f3937a77372ae4fc272c6f93ae17c2ea95e27c461c0dcfdd7d24af719d5",
+      "path": "shards/train/control-fineweb2.ta",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 999589,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "tam_Taml",
+          "split": "train",
+          "lang": "ta",
+          "files": [
+            "data/tam_Taml/train/000_00000.parquet",
+            "data/tam_Taml/train/001_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 5997534,
+          "shuffle_buffer": 10000,
+          "rows": 1917,
+          "chars": 5990931,
+          "sha256": "8eb84d451ec7f67cfb643ca64aa526859b42db86d7586a978c7082af4140f34e"
+        }
+      ],
+      "need_tokens": 999589,
+      "words": 432152
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.gu",
+      "lane": "e6.control-fineweb2",
+      "tokens": 804811,
+      "docs": 906,
+      "bytes": 1609622,
+      "manifest_sha256": "adde97646aa533dc65cb9c797b138503eb8922a27df8c4527cf50e97b37cca2b",
+      "path": "shards/train/control-fineweb2.gu",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 803215,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "guj_Gujr",
+          "split": "train",
+          "lang": "gu",
+          "files": [
+            "data/guj_Gujr/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 3734950,
+          "shuffle_buffer": 10000,
+          "rows": 1393,
+          "chars": 3731337,
+          "sha256": "dc0e472bc01b991234090e6aa290a00a92cb492290b313173d0ea8a7e7e32130"
+        }
+      ],
+      "need_tokens": 803215,
+      "words": 419443
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.ur",
+      "lane": "e6.control-fineweb2",
+      "tokens": 1109103,
+      "docs": 1535,
+      "bytes": 2218206,
+      "manifest_sha256": "3cc849b0e9e2dfad48b5747205078ef1a2526bc9d1759c1ab5a291b056947493",
+      "path": "shards/train/control-fineweb2.ur",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 1108380,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "urd_Arab",
+          "split": "train",
+          "lang": "ur",
+          "files": [
+            "data/urd_Arab/train/000_00000.parquet",
+            "data/urd_Arab/train/001_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 5320224,
+          "shuffle_buffer": 10000,
+          "rows": 2122,
+          "chars": 5319831,
+          "sha256": "67cf59f8a1c29fe6fd5e15b6d9332106a36ebecd22980d07c252fdadc767f284"
+        }
+      ],
+      "need_tokens": 1108380,
+      "words": 799039
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.kn",
+      "lane": "e6.control-fineweb2",
+      "tokens": 752238,
+      "docs": 871,
+      "bytes": 1504476,
+      "manifest_sha256": "12b8749f608023a34f6fee5f6b915ce81f2b5d6565b0139728f1d49131d7f3ef",
+      "path": "shards/train/control-fineweb2.kn",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 751657,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "kan_Knda",
+          "split": "train",
+          "lang": "kn",
+          "files": [
+            "data/kan_Knda/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 3889825,
+          "shuffle_buffer": 10000,
+          "rows": 1417,
+          "chars": 3878429,
+          "sha256": "5652e2f865837eb70013dbfd54c6979a707b9b785c344157e6467b324d39a822"
+        }
+      ],
+      "need_tokens": 751657,
+      "words": 306647
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.or",
+      "lane": "e6.control-fineweb2",
+      "tokens": 589972,
+      "docs": 1205,
+      "bytes": 1179944,
+      "manifest_sha256": "96edf416e97e432de11cca5c6dc46a3c2950a5d7cb618c2123c59378b141d6f2",
+      "path": "shards/train/control-fineweb2.or",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 589832,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "ory_Orya",
+          "split": "train",
+          "lang": "or",
+          "files": [
+            "data/ory_Orya/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 2919669,
+          "shuffle_buffer": 10000,
+          "rows": 1810,
+          "chars": 2917794,
+          "sha256": "f51b30e1d22a4e488811aee549b2a09ef30b72887818eb2392546affe363ee8a"
+        }
+      ],
+      "need_tokens": 589832,
+      "words": 294172
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.ml",
+      "lane": "e6.control-fineweb2",
+      "tokens": 833172,
+      "docs": 1009,
+      "bytes": 1666344,
+      "manifest_sha256": "d29dd205fecf13f2eff025d997c72ffa82875616db0354e0825f567b4f70a6fd",
+      "path": "shards/train/control-fineweb2.ml",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 832871,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "mal_Mlym",
+          "split": "train",
+          "lang": "ml",
+          "files": [
+            "data/mal_Mlym/train/000_00000.parquet",
+            "data/mal_Mlym/train/001_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 4497504,
+          "shuffle_buffer": 10000,
+          "rows": 1492,
+          "chars": 4493117,
+          "sha256": "5baf7dd53e67ff1f15df08ef949b25cc677f4cd4e072ee95df1e437214f7efb1"
+        }
+      ],
+      "need_tokens": 832871,
+      "words": 299584
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.pa",
+      "lane": "e6.control-fineweb2",
+      "tokens": 681875,
+      "docs": 626,
+      "bytes": 1363750,
+      "manifest_sha256": "97ef5eca769f36a96339c11d70bddd37bfdfc2019d530059abce3b8a59ab3698",
+      "path": "shards/train/control-fineweb2.pa",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 674841,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "pan_Guru",
+          "split": "train",
+          "lang": "pa",
+          "files": [
+            "data/pan_Guru/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 3239237,
+          "shuffle_buffer": 10000,
+          "rows": 1010,
+          "chars": 3239064,
+          "sha256": "ada9b2b259d7aea27e92f8218c7aee85463deec6c5a41e3843252024dcdcbb01"
+        }
+      ],
+      "need_tokens": 674841,
+      "words": 434892
+    },
+    {
+      "split": "train",
+      "name": "control-fineweb2.as",
+      "lane": "e6.control-fineweb2",
+      "tokens": 409553,
+      "docs": 616,
+      "bytes": 819106,
+      "manifest_sha256": "e828377f1fd63447cefa41c13a5bd3e411d4ca5d4714f9889c9be592f25114e5",
+      "path": "shards/train/control-fineweb2.as",
+      "licence": "ODC-By-1.0",
+      "research_only": false,
+      "status": "green",
+      "sources": [
+        {
+          "source": "fineweb-2",
+          "licence": "ODC-By-1.0",
+          "research_only": false,
+          "status": "green",
+          "need_tokens": 408317,
+          "source_id": "fineweb-2",
+          "hf_id": "HuggingFaceFW/fineweb-2",
+          "revision": "af9c13333eb981300149d5ca60a8e9d659b276b9",
+          "config": "asm_Beng",
+          "split": "train",
+          "lang": "as",
+          "files": [
+            "data/asm_Beng/train/000_00000.parquet"
+          ],
+          "seed": 2345,
+          "max_chars": 1868051,
+          "shuffle_buffer": 10000,
+          "rows": 837,
+          "chars": 1867127,
+          "sha256": "b022d8d47a8d5af40815b6fa89da3f56ae147de3c07ff6682c0139a146037cf9"
+        }
+      ],
+      "need_tokens": 408317,
+      "words": 198808
     }
   ]
 }

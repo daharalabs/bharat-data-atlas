@@ -1,6 +1,7 @@
 # The Kaggle studies still to run (spec "Run budget"; B0 is done), priced by `python -m bda.proxy.budget`.
-# runs x tokens (tokens per run). E6: the owner's 14 arms of 25 Dec 2026 (the spec priced 16), x 2 seeds, with 0.04 h a
-# run for its two 100-document curve scorings. generation_h [low, high]: the spec's 10-23 h for A5, A8 and A9
+# runs x tokens (tokens per run). E6: the owner's 14 arms of 25 Dec 2026 (the spec priced 16) and the dilution control
+# of 26 Dec 2026 (ruling R-M4-18), x 2 seeds; the third seeds are the top five's and the control's. 0.04 h a run for its
+# two 100-document curve scorings. generation_h [low, high]: the spec's 10-23 h for A5, A8 and A9
 # (estimate), split by generator size; no T4 vLLM probe has run, and E0's probe will replace these.
 # cut: the step of the spec's cut order that removes the study, or shrinks its runs to cut_tokens.
 # approved_cuts: the steps the owner has approved (25 Dec 2026); every walk applies them, whatever the hours say.
@@ -8,8 +9,8 @@
 # (or pass --generated NAME).
 approved_cuts: [1, 2]
 studies:
-  - {name: E6 sources, tier: 1, runs: 28, tokens: 100_000_000, per_run_extra_h: 0.04}
-  - {name: E6 third seeds, tier: 1, runs: 5, tokens: 100_000_000, per_run_extra_h: 0.04, cut: 4}
+  - {name: E6 sources, tier: 1, runs: 30, tokens: 100_000_000, per_run_extra_h: 0.04}
+  - {name: E6 third seeds, tier: 1, runs: 6, tokens: 100_000_000, per_run_extra_h: 0.04, cut: 4}
   - {name: E7, tier: 1, runs: 12, tokens: 100_000_000}
   - {name: E13, tier: 1, runs: 10, tokens: 100_000_000}
   - {name: E14, tier: 1, runs: 8, tokens: 100_000_000}

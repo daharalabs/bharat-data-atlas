@@ -28,17 +28,20 @@ TOP5 = ()  # E6-4 only: the five arm ids of experiments/E6/results/top5.json
 
 SEEDS = (1234, 1235)
 PILOT = "E6-1"
+# The dilution control (frozen.md, amendment of 26 Dec 2026): every verdict is against it, so it runs in E6-2, and a
+# third seed of the top five needs its third seed too.
+CONTROL = "E6-control-fineweb2"
 # one arm a session, both its seeds side by side
 ARMS = {
     PILOT: ("E6-sangraha-verified",),
-    "E6-2": ("E6-sangraha-synthetic", "E6-indiccorp-v2", "E6-madlad-400", "E6-hplt-3", "E6-nemotron-indic-specialized",
-             "E6-wikipedia"),
+    "E6-2": (CONTROL, "E6-sangraha-synthetic", "E6-indiccorp-v2", "E6-madlad-400", "E6-hplt-3",
+             "E6-nemotron-indic-specialized", "E6-wikipedia"),
     "E6-3": ("E6-sansad-debates", "E6-lok-sabha-qa", "E6-supreme-court-judgments", "E6-pralekha", "E6-pmindia",
              "E6-wikisource-indic", "E6-indian-english-slice"),
 }
 JOBS = {batch: {"ABCDEFG"[i]: tuple(f"{arm}:{seed}" for seed in SEEDS) for i, arm in enumerate(arms)}
         for batch, arms in ARMS.items()}
-THIRD_BATCH, THIRD_SEED = "E6-4", 1236  # the third seed of the top five, two a session
+THIRD_BATCH, THIRD_SEED = "E6-4", 1236  # the third seed of the top five and the control, two runs a session
 
 TOK_S = 12_985  # E0's probe on a T4, measured
 # The driver's cap, setup not counted. The slowest T4 measured (12,422 tok/s) needs about 2.4 h for a run and its curve
@@ -129,9 +132,11 @@ def check(python):
 def jobs():
     """The jobs of BATCH and SESSION; stops on a setting that names none."""
     if BATCH == THIRD_BATCH:
-        if len(set(TOP5)) != 5:
-            raise SystemExit(f"preflight failed, nothing was trained: {THIRD_BATCH} needs TOP5, the five arm ids")
-        sessions = {"ABC"[i]: tuple(f"{arm}:{THIRD_SEED}" for arm in TOP5[2 * i:2 * i + 2]) for i in range(3)}
+        if len(set(TOP5)) != 5 or CONTROL in TOP5:
+            raise SystemExit(f"preflight failed, nothing was trained: {THIRD_BATCH} needs TOP5, the five arm ids "
+                             f"(not {CONTROL}, which is added)")
+        third = (*TOP5, CONTROL)
+        sessions = {"ABC"[i]: tuple(f"{arm}:{THIRD_SEED}" for arm in third[2 * i:2 * i + 2]) for i in range(3)}
     else:
         sessions = JOBS.get(BATCH, {})
     if SESSION not in sessions:

@@ -2,7 +2,8 @@
 # E6's arm pools under data/E6, the arms' mixes (experiments/E6/arms/) and their summary (results/pools.json). Needs
 # B0's shards (experiments/B0/run_pools.sh), E5's slices (experiments/E5/run.sh), the proxy tokenizer
 # (experiments/E4b/run.sh) and the network: a new sample of each arm's source (about 13 GB streamed, estimate, most of
-# it FineWeb files for the Indian-English arm). Samples and shards take about 2 GB (estimate). Arms already sampled are
+# it FineWeb files for the Indian-English arm; the control arm's FineWeb-2 draw is 0.55 GB, measured). Samples and
+# shards take about 2 GB (estimate). The control arm also reads B0's train shards and E5's slices, to leave them out. Arms already sampled are
 # read from data/E6/samples, so a run that stopped goes on without downloading them again.
 #
 #     caffeinate -ims bash experiments/E6/run_pools.sh

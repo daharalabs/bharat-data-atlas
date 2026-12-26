@@ -1,6 +1,6 @@
 # Batch request: E6 source ablations on Kaggle T4
 
-**E6-0 and E6-1 have run (26 Dec 2026); no later batch has.** Each batch below needs the owner's own written yes, with its expected session-hours and its ceiling, and is logged in [../BUDGET.md](../BUDGET.md) before anything is pushed. Cost in money: $0 (Kaggle's free T4 × 2).
+**E6-0 and E6-1 have run (26 Dec 2026); no later batch has.** After the pilot, a dilution control arm was added (ruling R-M4-18; [frozen.md](frozen.md), amendment of 26 Dec 2026): it needs a new version of the dataset (E6-0b) and runs in E6-2. Each batch below needs the owner's own written yes, with its expected session-hours and its ceiling, and is logged in [../BUDGET.md](../BUDGET.md) before anything is pushed. Cost in money: $0 (Kaggle's free T4 × 2).
 
 ## Setup of the hours
 
@@ -20,9 +20,12 @@ Every hour is an `estimate`. What: proxy LM, 58,466,816 parameters, 100M tokens 
 |---|---|---:|---:|---:|---|
 | E6-0 | upload the private dataset `bda-e6-shards` (563,200,457 bytes `measured`, 624 files: B0's shards and the arms') | – | 0 | 0 | 1 (23–29 Dec) |
 | E6-1 pilot | `E6-sangraha-verified`, seeds 1234 and 1235; B0's curve points | 1 | 2.5 | 3.0 | 1 |
-| E6-2 | the other six Indic-web arms × seeds 1234, 1235 | 6 | 14.3 | 18.0 | 2 (30 Dec–5 Jan) |
+| E6-0b | new version of `bda-e6-shards`: the same, plus the control's 12 packs (585,789,291 bytes `measured`, 672 files) | – | 0 | 0 | before E6-2 |
+| E6-2 | the control and the other six Indic-web arms × seeds 1234, 1235 | 7 | 15.5 | 21.0 | 2 (30 Dec–5 Jan) |
 | E6-3 | the other seven arms × seeds 1234, 1235 | 7 | 16.7 | 21.0 | 3 (6–12 Jan) |
-| E6-4 | seed 1236 of the top 5 | 3 | 7.1 | 9.0 | 3–4 (6–19 Jan) |
+| E6-4 | seed 1236 of the top 5 and of the control | 3 | 7.1 | 9.0 | 3–4 (6–19 Jan) |
+
+E6-2's expected hours are an `estimate` from the pilot: 7 sessions × the 2.22 h `measured` of its one two-run session (which also scored B0's curve points). At the E0 rate above the same 7 sessions are 16.7 h `estimate`. Its ceiling is 7 × 3.0 h (`-t 10800`). E6-3's figure is still the E0-rate one.
 
 No speed-lever batches (the plan's L-1 and L-2): the owner declined the lever.
 
@@ -31,16 +34,38 @@ Sessions (the kernel's `JOBS`; one arm a session, both its seeds side by side):
 | Batch | A | B | C | D | E | F | G |
 |---|---|---|---|---|---|---|---|
 | E6-1 | sangraha-verified | | | | | | |
-| E6-2 | sangraha-synthetic | indiccorp-v2 | madlad-400 | hplt-3 | nemotron-indic-specialized | wikipedia | |
+| E6-2 | control-fineweb2 | sangraha-synthetic | indiccorp-v2 | madlad-400 | hplt-3 | nemotron-indic-specialized | wikipedia |
 | E6-3 | sansad-debates | lok-sabha-qa | supreme-court-judgments | pralekha | pmindia | wikisource-indic | indian-english-slice |
-| E6-4 | top 1 and 2 | top 3 and 4 | top 5 | | | | |
+| E6-4 | top 1 and 2 | top 3 and 4 | top 5 and control-fineweb2 | | | | |
 
 If the pool build marks an arm `supply_limited` it has no mix: take it out of `ARMS` in `e6_session.py` before the pin, and re-count its batch.
 
 **Gates.** Each row is approved on its own, after the row above has landed and been read.
 
+- **E6-2 only after E6-0b** (the dataset must hold the control's packs, or the kernel refuses the shard list) and with the pin moved to the commit that holds the control's mix.
 - **E6-2 only after the pilot passes:** both runs `done`; `python -m bda.proxy.check_study experiments` passes with the pilot's manifests in `experiments/E6/runs/`; the `e6.sangraha-verified` lane share in `composition.jsonl` is 0.100 ± 0.002 over the run; no arm pack wrapped (`pack_epochs` 0); `analyze --delta` runs end to end.
 - **E6-4 only while the budget re-walk still holds cut 4** (`python -m bda.proxy.budget … --used <actual so far>`); if it does not, propose cut 4 instead. The top 5 come from `results/top5.json`; read its `missing_arms` first (built arms that have not run are not ranked).
+
+**Open before E6-4: `E6-sangraha-verified`'s third seed.** Its seeds 1234 and 1235 read the dataset of E6-0 (137 train shards), a third seed would read E6-0b's (149). `analyze` and `check_study` hold the seeds of one arm to one `train_shard_set_sha256`, so they would refuse the three together, though the arm's mix draws from none of the 12 new packs. Neither file is in the pin's list; this is to be settled before E6-4, if that arm is in the top 5.
+
+## Before E6-2 (the control, added 26 December 2026)
+
+- [x] The control's pool is built (`arm_pools --arm E6-control-fineweb2`, then `--summary`): `arms/E6-control-fineweb2.yaml` and `results/pools.json` are committed; B0's and the 14 arms' entries are unchanged ([NOTES.md](NOTES.md)).
+- [x] [frozen.md](frozen.md) is amended.
+- [x] The E6-2 dry run below passes.
+- [ ] The amendment is posted on issue #7.
+- [ ] The pin is moved: `e6_session.py` still pins the merge of PR #62, which has no control mix, so the pin check below fails until then.
+- [ ] E6-0b, with the owner's written yes.
+
+### E6-2 dry run with the control (26 December 2026)
+
+Setup: the driver's dry run of the 14 jobs of `JOBS["E6-2"]`, which reads every shard whole against `results/pools.json`. Data: `data/E6`, 149 train and 18 eval shards; train shard set sha256 `14e4c7186b7c43e75f12498e5ab1e96d07d3f3644ceb15d3c632d6e7ccb7a1b1`, eval `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`. Tokenizer: the E4b proxy tokenizer (B0's), sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Code: this change's branch, not the pin. Hardware: Apple M6 (the plan assumes 2 T4s). Rate: 12,985 tok/s a GPU. Run from a worktree without `data/`, with absolute paths for `--input`, `--mix-dir`, `--pools` and `--tokenizer`.
+
+**Exit status 0, no `REFUSED` job, no pack wraps** (`bda.proxy.capacity --margin 1.1` on all 15 mixes; the control's fullest pack at 0.909, B0's `finemath` at 0.818 in its mix). 7 sessions, two jobs each, 2.28 h a GPU `estimate`; with 0.1 h setup 2.38 h a session, 16.7 h the batch `estimate`.
+
+| Session | A | B | C | D | E | F | G |
+|---|---|---|---|---|---|---|---|
+| Arm, seeds 1234 and 1235 | control-fineweb2 | sangraha-synthetic | indiccorp-v2 | madlad-400 | hplt-3 | nemotron-indic-specialized | wikipedia |
 
 ## Before E6-1
 
@@ -80,7 +105,7 @@ dry() {
 }
 pairs() { for arm in "$@"; do printf 'E6-%s:1234,E6-%s:1235,' "$arm" "$arm"; done | sed 's/,$//'; }
 third() { for arm in "$@"; do printf 'E6-%s:1236,' "$arm"; done | sed 's/,$//'; }
-A2="sangraha-synthetic indiccorp-v2 madlad-400 hplt-3 nemotron-indic-specialized wikipedia"
+A2="control-fineweb2 sangraha-synthetic indiccorp-v2 madlad-400 hplt-3 nemotron-indic-specialized wikipedia"
 A3="sansad-debates lok-sabha-qa supreme-court-judgments pralekha pmindia wikisource-indic indian-english-slice"
 dry "$(pairs sangraha-verified)" --score-checkpoints data/runs/B0     # E6-1
 dry "$(pairs $A2)"                                                    # E6-2
@@ -147,6 +172,22 @@ Checklist:
 - [ ] The owner's written yes for E6-0; `df -h` shows at least 15 GiB free.
 - [ ] The staged `README.md` read once.
 
+## E6-0b: the new version of the dataset (the control's packs)
+
+```bash
+python -m bda.proxy.kaggle --stage-dataset data/kaggle/bda-e6-shards-v2 --input data/E6 --mix-dir experiments/E6/arms
+sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/bda-e6-shards-v2/dataset-metadata.json
+kaggle datasets version -p data/kaggle/bda-e6-shards-v2 --dir-mode zip -m "E6 control arm packs"  # AFTER the yes
+kaggle datasets files <your username>/bda-e6-shards                                                # expect shards/ unpacked
+```
+
+672 files = 4 × 167 shards of `pools.json` (34 of B0's, 133 of the arms') + 4; 585,789,291 bytes `measured`, staged on 26 December 2026 to a temporary folder, then deleted; nothing was uploaded. The dataset stays private.
+
+Checklist:
+
+- [ ] The owner's written yes for E6-0b; `df -h` shows at least 15 GiB free.
+- [ ] The staged `README.md` read once (the 12 `control-fineweb2` shards are FineWeb-2, ODC-By-1.0).
+
 ## A session (E6-1 to E6-4)
 
 A kernel push takes no argument, so the batch and the session are set in a **copy** of the script, one clean folder per session, always built from `main`. Checklist, per batch:
@@ -182,7 +223,7 @@ kaggle kernels push -p "$OUT" -t 10800                                          
 kaggle kernels status <your username>/bda-e6-session
 ```
 
-**E6-4** also sets the five arms of `results/top5.json`, in its order:
+**E6-4** also sets the five arms of `results/top5.json`, in its order (the kernel adds the control to session C):
 
 ```bash
 sed -i '' 's/^BATCH = "E6-1"/BATCH = "E6-4"/; s/^TOP5 = ()/TOP5 = ("E6-<1>", "E6-<2>", "E6-<3>", "E6-<4>", "E6-<5>")/' "$OUT/e6_session.py"
@@ -210,6 +251,6 @@ The other gates for E6-2: the `e6.sangraha-verified` lane share over the run is 
 
 **B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`. B0 is scored once: a re-pushed pilot takes the points an attached output already has.
 
-**The results**, after E6-3 and again after E6-4: `bash experiments/E6/run.sh` (the comparison, the labels, `top5.json`, the words delivered, the curves and the two figures). With a curve point missing it still makes all of them, then lists it and exits non-zero.
+**The results**, after E6-3 and again after E6-4: `bash experiments/E6/run.sh` (the comparisons with B0 and with the control, the labels against the control, `top5.json`, the words delivered, the curves and the two figures). With a curve point missing it still makes all of them, then lists it and exits non-zero.
 
 **Any re-push of a session** (a job `stopped` or `deferred`, or the session died) **must attach that session's output.** Save it as a private dataset (its own yes, like every dataset) and add it to `dataset_sources`, or attach it in `kernel_sources`, in that session's `kernel-metadata.json`; then push the same folder again. **Without the output the kernel starts from nothing and both runs train again** (about 2.3 h for the pilot's two). With it, a finished run is not run again, one with checkpoints is resumed, and one that has its scores but not its curve points is only scored. A re-run uses hours beyond the estimate: it needs its own yes once the batch's ceiling would be passed.

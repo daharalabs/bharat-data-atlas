@@ -1289,7 +1289,7 @@ def test_e6_kernel_calls_the_driver_as_planned(tmp_path, monkeypatch):
     top = ("E6-a", "E6-b", "E6-c", "E6-d", "E6-e")
     scope, calls = e6_scope(monkeypatch, tmp_path, BATCH="E6-4", SESSION="C", TOP5=top)
     scope["main"]()
-    assert kaggle.parse_args(driver_args(calls)).jobs == "E6-e:1236"
+    assert kaggle.parse_args(driver_args(calls)).jobs == "E6-e:1236,E6-control-fineweb2:1236"
 
 
 @pytest.mark.parametrize(("settings", "says"), [
@@ -1297,6 +1297,7 @@ def test_e6_kernel_calls_the_driver_as_planned(tmp_path, monkeypatch):
     ({"BATCH": "E6-9"}, "no session"),
     ({"BATCH": "E6-1", "SESSION": "B"}, "no session"),
     ({"BATCH": "E6-4", "SESSION": "A"}, "TOP5"),
+    ({"BATCH": "E6-4", "SESSION": "A", "TOP5": ("E6-a", "E6-b", "E6-c", "E6-d", "E6-control-fineweb2")}, "TOP5"),
 ])
 def test_e6_kernel_stops_before_anything_on_a_wrong_setting(settings, says, tmp_path, monkeypatch):
     scope, calls = e6_scope(monkeypatch, tmp_path)
@@ -1312,7 +1313,9 @@ def test_e6_jobs_cover_included_arms_once(tmp_path, monkeypatch):
     [pilot] = {job.split(":")[0] for session_ in scope["JOBS"]["E6-1"].values() for job in session_}
     listed = [job for batch in ("E6-2", "E6-3") for session_ in scope["JOBS"][batch].values() for job in session_]
     assert sorted(listed) == sorted(f"{arm}:{seed}" for arm in arms if arm != pilot for seed in (1234, 1235))
-    assert {batch: len(sessions) for batch, sessions in scope["JOBS"].items()} == {"E6-1": 1, "E6-2": 6, "E6-3": 7}
+    assert {batch: len(sessions) for batch, sessions in scope["JOBS"].items()} == {"E6-1": 1, "E6-2": 7, "E6-3": 7}
+    # the control first, so that a batch cut short still has what every verdict is against
+    assert scope["JOBS"]["E6-2"]["A"] == ("E6-control-fineweb2:1234", "E6-control-fineweb2:1235")
     assert all(len(session_) == 2 for sessions in scope["JOBS"].values() for session_ in sessions.values())
 
 

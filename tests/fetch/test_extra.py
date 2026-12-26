@@ -54,12 +54,15 @@ def test_arms_table_valid():
     table = arms()
     assert len({arm["id"] for arm in table}) == len(table)
     for arm in table:
-        assert set(arm) == ARM_KEYS, arm["id"]
+        control = arm.get("role") == "control"
+        assert set(arm) == ARM_KEYS | ({"role", "pack", "seed"} if control else set()), arm["id"]
         src = sources[arm["source"]]
-        assert arm["id"] == f"E6-{src.id}"
-        assert arm["lane"] == f"e6.{src.id}"
+        # the dilution control has B0's Indic source in its own packs, and no target slice
+        name = arm["pack"] if control else src.id
+        assert arm["id"] == f"E6-{name}"
+        assert arm["lane"] == f"e6.{name}"
         assert (arm["status"], arm["licence"]) == (src.status, src.licence), arm["id"]
-        assert arm["target_slice"] in slices | {"indic_mean", "pooled"}, arm["id"]
+        assert arm["target_slice"] in ({None} if control else slices | {"indic_mean", "pooled"}), arm["id"]
         assert arm["reason"]
         if not arm["included"]:
             continue
@@ -67,7 +70,7 @@ def test_arms_table_valid():
         assert arm["fetch"] in ("sample", "hf_files", "hplt", "pmindia", "indian_english"), arm["id"]
         assert arm["languages"] and set(arm["languages"]) <= {*INDIC, "en"}, arm["id"]
         assert arm["status"] in ("green", "amber"), arm["id"]
-    assert sum(arm["included"] for arm in table) == 14
+    assert sum(arm["included"] for arm in table) == 15  # 14 sources and the control
 
 
 def test_arms_table_excludes_only_the_uncleared_sources():

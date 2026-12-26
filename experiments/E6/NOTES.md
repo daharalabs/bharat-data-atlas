@@ -1,10 +1,16 @@
 # E6: source ablations
 
+## The dilution control (26 December 2026, after the pilot)
+
+`E6-control-fineweb2` is not a source. In the pilot, `E6-sangraha-verified` against B0 gave `indic_mean` −0.0537 bpb and `pooled` −0.0384 `measured`, but `code`, `en_global`, `en_indian` and `math` worse by 0.007 to 0.015: every arm takes 10% of B0's English, code and math tokens, so nearly every arm would be a `trade-off`. The control makes the same swap to more of B0's own Indic text, and each arm is judged against it ([frozen.md](frozen.md), amendment; ruling R-M4-18). The pool is FineWeb-2 at B0's revision in B0's alpha 0.3 shares, drawn with seed 2345 (E4's pool, from which B0's Indic packs were cut, used 1234) into its own packs `control-fineweb2.<lang>`, without the documents of B0's train shards (757 of the 21,759 sampled, by id or text) or of E5's FineWeb-2 slices (`indic_web`, `stopwords`: 118), then screened like every arm (1 contained, 3 fragments). No document of it is one B0 trains on (`arm_pools --check`). Build, all `measured`: `python -m bda.proxy.arm_pools --arm E6-control-fineweb2`, then `--summary`; Apple M6, 2026-12-26 (UTC); 0.55 GB fetched from the Hub (548,214,013 bytes of range reads).
+
+FineWeb-2 is a source of the proxy tokenizer's corpus, so some of the control's text is probably in it, as B0's Indic text is (for a language of one file, E4's sample and this draw both read its start); how much is not measured.
+
 ## Arm pools
 
-**Setup.** All numbers are **measured**, from `results/pools.json` unless a line names another command. Data: a new sample of each arm's source (revisions and sha256s per pack in `pools.json`), screened and written as `bda-shard-v1` shards under `data/E6/shards` beside copies of B0's 16 train and 18 eval shards (never committed). Tokenizer: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3` (research use only). Seed 1234 (the Indian-English draw used seed 4321). Hardware: Apple M6, 32 GB. Date: 2026-12-26 (UTC). Reproduce with `experiments/E6/run_pools.sh`; in this build some arms ran as separate `arm_pools --arm` processes, up to three at a time, with the same commands. Four arms built twice from the same samples gave the same token and screen counts.
+**Setup.** All numbers are **measured**, from `results/pools.json` unless a line names another command. Data: a new sample of each arm's source (revisions and sha256s per pack in `pools.json`), screened and written as `bda-shard-v1` shards under `data/E6/shards` beside copies of B0's 16 train and 18 eval shards (never committed). Tokenizer: the E4b proxy tokenizer, sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3` (research use only). Seed 1234 (the Indian-English draw used seed 4321, the control's 2345). Hardware: Apple M6, 32 GB. Date: 2026-12-26 (UTC). Reproduce with `experiments/E6/run_pools.sh`; in this build some arms ran as separate `arm_pools --arm` processes, up to three at a time, with the same commands. Four arms built twice from the same samples gave the same token and screen counts.
 
-Each arm is B0's mix with every lane x 0.9 and a lane `e6.<source>` at 0.10 (`arms/`). A run of 99,991,552 tokens draws 9,999,155 from that lane, and a pool holds at least 1.1 times that: **1.1 x, 10,999,071 tokens**. All 14 arms are built; none is `supply_limited`; 121 arm packs, 308,659,866 bytes of `.bin`. `bda.proxy.capacity --margin 1.1` on every arm mix: no pool wraps or is short, the fullest at 0.909. Train and eval share no document (intersection 0); the eval set is B0's, sha256 `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`; the train set is `5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012`.
+Each arm is B0's mix with every lane x 0.9 and a lane `e6.<source>` at 0.10 (`arms/`; the control's is `e6.control-fineweb2`). A run of 99,991,552 tokens draws 9,999,155 from that lane, and a pool holds at least 1.1 times that: **1.1 x, 10,999,071 tokens**. All 14 arms and the control are built; none is `supply_limited`; 133 arm packs, 330,684,998 bytes of `.bin`. `bda.proxy.capacity --margin 1.1` on every arm mix: no pool wraps or is short, the fullest at 0.909. Train and eval share no document (intersection 0); the eval set is B0's, sha256 `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`; the train set is `14e4c7186b7c43e75f12498e5ab1e96d07d3f3644ceb15d3c632d6e7ccb7a1b1` (`5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012` without the control's 12 packs: the set E6-1 ran on).
 
 **Supreme Court: readable Latin-script judgments only (rulings R-M4-14 and R-M4-16).** The arm is declared English, but the mirror mixes other text into the judgments, and the source has no language column. In the first build of this arm (commit `1496bcf`), 718 of its 1,081 documents were under half Latin, mostly translated judgments. After the script filter, the build review still found 76 garbled documents in the pack (commit `e60908a`), 11.5% of its tokens: 60 whose PDF font had no text map (Private Use and unassigned code points) and 16 of legacy-font Indic text that reads as Latin letters. Before any screening or counting, the arm now drops
 - `wrong_script`: under 95% Latin letters (of the characters that belong to a script): 3,976 of 6,006 sampled documents;
@@ -32,6 +38,7 @@ Rebuilt from the same sample (same seed and shuffle buffer): 1,329 documents, 11
 | pmindia | the Indic scripts of its languages and Latin (aligned pairs) | 1.0000 | 0 of 5,885 | 0.0001% |
 | wikisource-indic | the Indic scripts of its languages | 0.9938 | 255 of 5,246 | 0.0011% |
 | indian-english-slice | Latin | 0.9995 | 52 of 15,107 | 0.0000% |
+| control-fineweb2 | the Indic scripts of its languages | 0.9766 | 1,523 of 14,425 | 0.0000% |
 
 **Nemotron-Indic** is kept unfiltered at 0.8524 under R-M4-15 (its Latin letters are English terms inside Indic text; a 95% per-document rule would drop 5,460 of 7,097 documents); disclosed.
 
@@ -55,6 +62,7 @@ Words are whitespace-separated words of the documents in the pool.
 | pmindia | CC-BY-4.0 | green, built | 12: hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as | 11,013,135 | 5,885 | 6,493,546 | 0.590 |
 | wikisource-indic | CC-BY-SA-4.0 | amber, built | 9: ta, te, kn, ml, mr, or, as, pa, gu | 11,162,720 | 5,246 | 4,039,847 | 0.362 |
 | indian-english-slice | ODC-By-1.0 | green, built | 1: en | 10,999,521 | 15,107 | 7,345,579 | 0.668 |
+| control-fineweb2 | ODC-By-1.0 | green, built | 12: hi, bn, mr, te, ta, gu, ur, kn, or, ml, pa, as | 11,012,566 | 14,425 | 5,888,436 | 0.535 |
 
 The proxy tokenizer was trained on E4's corpus (FineWeb-2, among others), so arms differ in words a token; an arm swaps tokens, not words, and the words-delivered column of the results discloses it.
 
@@ -78,6 +86,7 @@ Counted over the documents sampled, not only those the pools took. `wrong_script
 | pmindia | 12,966 | not filtered | not filtered | 0 | 0 | 0 | not screened | 0 | ur | 24,620,498 |
 | wikisource-indic | 8,676 | not filtered | not filtered | 0 | 1 | 0 | not screened | 13 | pa, gu | 18,998,610 |
 | indian-english-slice | 22,638 | not filtered | not filtered | 0 | 32 | 39 | not screened | 0 | none | 16,467,425 |
+| control-fineweb2 (after B0's and E5's documents) | 21,759 | not filtered | not filtered | 0 | 1 | 3 | not screened | 0 | none | 15,932,330 |
 
 **Short languages (ruling R-M4-5, clarified before any pool was built).** A language that cannot supply its share keeps all it has, and only the remainder goes to the others. PMIndia's Urdu keeps 655,561 tokens (0.060 of the lane, alpha 0.3 share 0.101). Wikisource's Gujarati keeps 358,611 (0.033, share 0.118) and its Punjabi 1,135,388 (0.103, share 0.100): Punjabi could supply its own share but not the larger one it had once Gujarati's remainder was spread.
 
@@ -105,6 +114,8 @@ About 30.8 GB were received over the first two runs, by the network interface's 
 | indiccorp-v2 | 0.25 GB | `estimate` |
 | wikipedia, wikisource-indic | 0.2 GB each | `estimate` |
 | hplt-3, lok-sabha-qa | 0.05 GB each | `estimate` |
+
+The control's draw, later the same day, was 0.55 GB (**measured**: range reads from the Hub) and is not in the 12.8 GB.
 
 ### Limits
 

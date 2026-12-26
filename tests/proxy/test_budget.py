@@ -1,9 +1,11 @@
 """The Kaggle session-hour budget (bda.proxy.budget) and the committed plan file. All hours are estimates at 12,985
-tok/s; 14 E6 arms (the owner's set, 25 Dec 2026), so E6 is 28 runs, not the spec's 32."""
+tok/s; 14 E6 arms (the owner's set, 25 Dec 2026) and the dilution control (26 Dec 2026), so E6 is 30 runs, not the
+spec's 32."""
 import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from bda.proxy import budget
 from bda.proxy.budget import Study, load_approved_cuts, load_plan, program_hours, study_hours, walk_cut_order
@@ -31,10 +33,11 @@ def test_run_hours_at_measured_rate():
 
 def test_pair_sessions_for_long_runs(studies):
     e6, third = studies["E6 sources"], studies["E6 third seeds"]
-    assert e6.runs == (100_000_000,) * 28  # 14 arms x 2 seeds
-    assert study_hours(e6, TOK_S) == near(33.31, 33.31)  # 14 sessions of 2.379 h
-    assert len(third.runs) == 5
-    assert study_hours(third, TOK_S) == near(7.14, 7.14)  # 3 sessions: the last has one run
+    arms = yaml.safe_load((REPO / "experiments" / "E6" / "arms.yaml").read_text(encoding="utf-8"))
+    assert e6.runs == (100_000_000,) * 2 * sum(arm["included"] for arm in arms) == (100_000_000,) * 30
+    assert study_hours(e6, TOK_S) == near(35.69, 35.69)  # 15 sessions of 2.379 h
+    assert len(third.runs) == 6  # the top five and the control
+    assert study_hours(third, TOK_S) == near(7.14, 7.14)  # 3 sessions
 
 
 def test_short_runs_packed(studies):
@@ -55,23 +58,23 @@ def test_short_runs_open_a_new_session_at_the_cap():
 
 def test_program_totals(studies):
     hours = program_hours(studies.values(), TOK_S)
-    assert hours["tiers"][1] == near(124.33, 124.33)
+    assert hours["tiers"][1] == near(126.71, 126.71)
     assert hours["tiers"][2] == near(27.67, 39.67)
     assert hours["tiers"][3] == near(9.60, 10.60)
-    assert hours["total"] == near(161.60, 174.60)
+    assert hours["total"] == near(163.98, 176.98)
 
 
 def test_walk_stops_at_first_fit(studies):
     walk = walk_cut_order(studies.values(), TOK_S, usable_h=162.0)
     assert walk["applied"] == [1, 2]
-    assert walk["before"] == near(161.60, 174.60)
-    assert walk["after"] == near(147.16, 154.16)
-    assert walk["slack"] == near(7.84, 14.84)  # (usable - high, usable - low)
+    assert walk["before"] == near(163.98, 176.98)
+    assert walk["after"] == near(149.54, 156.54)
+    assert walk["slack"] == near(5.46, 12.46)  # (usable - high, usable - low)
     assert {cut: saving[0] for cut, saving in walk["held"].items()} == pytest.approx({3: 6.42, 4: 7.14, 5: 9.36},
                                                                                     abs=0.01)
     tighter = walk_cut_order(studies.values(), TOK_S, usable_h=153.0)
     assert tighter["applied"] == [1, 2, 3]
-    assert tighter["after"][1] == pytest.approx(147.74, abs=0.01)
+    assert tighter["after"][1] == pytest.approx(150.12, abs=0.01)
 
 
 def test_walk_reports_a_shortfall_after_every_cut(studies):
@@ -90,15 +93,15 @@ def test_walk_with_used_hours(studies):
 
 
 def test_walk_with_a_partly_run_study(studies):
-    # after the pilot and E6-2, 14 of E6's 28 runs exist: only the other 14 are priced, not all 28 again
-    walk = walk_cut_order(studies.values(), TOK_S, usable_h=162.0 - 16.8, done=("E6 sources=14",))
+    # after the pilot and E6-2, 16 of E6's 30 runs exist: only the other 14 are priced, not all 30 again
+    walk = walk_cut_order(studies.values(), TOK_S, usable_h=162.0 - 16.8, done=("E6 sources=16",))
     row = next(row for row in walk["rows"] if row["name"] == "E6 sources")
     assert row["runs"] == 14
     assert row["hours"] == near(16.65, 16.65)
     assert walk["applied"] == [1, 2]
 
 
-@pytest.mark.parametrize("done", [("E6 source",), ("E6 sources=29",), ("E6 sources=x",)])
+@pytest.mark.parametrize("done", [("E6 source",), ("E6 sources=31",), ("E6 sources=x",)])
 def test_walk_refuses_a_wrong_done_entry(studies, done):
     with pytest.raises(ValueError, match="E6 source"):
         walk_cut_order(studies.values(), TOK_S, usable_h=162.0, done=done)
@@ -107,11 +110,11 @@ def test_walk_refuses_a_wrong_done_entry(studies, done):
 def test_cli_prints_the_table_and_the_walk(capsys):
     budget.main(["--plan", str(PLAN), "--tok-s", "12985", "--weekly", "30", "--weeks", "6", "--reserve", "0.10"])
     out = capsys.readouterr().out
-    assert "| E6 sources | 1 | 28 × 100M | 33.31 |" in out
-    assert "| all |  |  | 161.60–174.60 |" in out
+    assert "| E6 sources | 1 | 30 × 100M | 35.69 |" in out
+    assert "| all |  |  | 163.98–176.98 |" in out
     assert "usable 162.00 session-h" in out
     assert "applied: 1, 2" in out
-    assert "147.16–154.16" in out
+    assert "149.54–156.54" in out
     assert "cut 3" in out and "6.42" in out
     budget.main(["--plan", str(PLAN), "--tok-s", "12985", "--weekly", "30", "--weeks", "6", "--reserve", "0.10",
                  "--used", "40", "--done", "E6 sources"])
@@ -129,15 +132,16 @@ def test_plan_file_records_the_approved_cuts():
 def test_approved_cuts_are_applied_even_when_the_program_fits_without_them(studies):
     walk = walk_cut_order(studies.values(), TOK_S, usable_h=1000.0, approved=(1, 2))
     assert walk["applied"] == [1, 2]
-    assert walk["after"] == near(147.16, 154.16)
+    assert walk["after"] == near(149.54, 156.54)
     assert set(walk["held"]) == {3, 4, 5}
     tighter = walk_cut_order(studies.values(), TOK_S, usable_h=153.0, approved=(1, 2))
     assert tighter["applied"] == [1, 2, 3]  # the walk goes on from the approved cuts
 
 
 def test_rewalk_keeps_the_approved_cuts(capsys):
-    # pilot in week 1, then E6-2 (14.3 h): without the approval the walk would stop after cut 1 (147.35 <= 147.70)
-    budget.main([*BASE_ARGS, "--used", "14.3", "--done", "E6 sources=14"])
+    # the pilot (week 1, in --done only), then E6-2 at 14.3 h: without the approval the walk would stop after cut 1
+    # (147.35 <= 147.70)
+    budget.main([*BASE_ARGS, "--used", "14.3", "--done", "E6 sources=16"])
     out = capsys.readouterr().out
     assert "usable 147.70 session-h" in out
     assert "| E6 sources | 1 | 14 × 100M | 16.65 |" in out
