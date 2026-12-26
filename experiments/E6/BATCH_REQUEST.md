@@ -1,6 +1,6 @@
-# Batch request: E6 source ablations on Kaggle T4 (prepared, not run)
+# Batch request: E6 source ablations on Kaggle T4
 
-**Nothing here has been run, pushed or uploaded.** Each batch below needs the owner's own written yes, with its expected session-hours and its ceiling, and is logged in [../BUDGET.md](../BUDGET.md) before anything is pushed. Cost in money: $0 (Kaggle's free T4 × 2).
+**E6-0 and E6-1 have run (26 Dec 2026); no later batch has.** Each batch below needs the owner's own written yes, with its expected session-hours and its ceiling, and is logged in [../BUDGET.md](../BUDGET.md) before anything is pushed. Cost in money: $0 (Kaggle's free T4 × 2).
 
 ## Setup of the hours
 
@@ -195,6 +195,18 @@ kaggle kernels output <your username>/bda-e6-session -p data/kaggle/out-e6-E6-1-
 ```
 
 **Then check:** `session_report.json` has no `failed`, `refused`, `stopped` or `deferred` job; `environment.json` says torch `2.11.0+cu130`; copy the run manifests into `experiments/E6/runs/` (username replaced by `KAGGLE_USERNAME`; B0's three from `experiments/M4/runs/` once, as the study's baseline) and run `check_study`; gather the run folders under `data/runs/E6/<arm>/s<seed>`, with B0's three under `data/runs/E6/B0/`. Fill the actual hours in `BUDGET.md` from the quota page.
+
+### E6-1: run and checked (26 December 2026)
+
+Setup: one session, Tesla T4 × 2, torch 2.11.0+cu130, code `a19688b88f5f776b6e42118838a43171fee8164c` (all `measured`, from the session's output). The quota page was not read.
+
+- [x] `session_report.json`: `ok`; all 5 jobs (2 training runs, B0's 3 scoring jobs) `done`; 2.22 h `elapsed_h` `measured`.
+- [x] `environment.json`: torch `2.11.0+cu130`, the image's own (nothing reinstalled).
+- [x] Output downloaded; each run's `model.pt` has the sha256 of its manifest, and every curve point (steps 4,272 and 5,188; `E6-sangraha-verified` seeds 1234 and 1235, B0 seeds 1234 to 1236) names its run's model.
+- [x] Manifests in `experiments/E6/runs/` (B0's three from `experiments/M4/runs/`); `check_study experiments`: 0 errors.
+- [x] Run folders gathered under `data/runs/E6/`.
+
+The other gates for E6-2: the `e6.sangraha-verified` lane share over the run is 0.10000 (seed 1234) and 0.10000 (seed 1235) `measured`; `pack_epochs` is 0 for every pack; `experiments/E6/run.sh` (with `analyze --delta`) runs end to end on these runs. Its tables are not committed: the results come after E6-3.
 
 **B0's curve** is in the pilot's output as `runs/B0/s<seed>/eval_curve/` (no manifest, no weights): copy each `eval_curve` folder into `data/runs/E6/B0/s<seed>/`. Its `eval.json` names the arm, the seed and the sha256 of that run's `model.pt`. B0 is scored once: a re-pushed pilot takes the points an attached output already has.
 

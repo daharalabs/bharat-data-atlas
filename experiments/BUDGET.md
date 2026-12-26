@@ -8,7 +8,7 @@ Kaggle GPU session-hours by week, and Modal spend. A batch is logged here with i
 | 1 (23–29 Dec 2026) | 1 | E0 probe | T4 × 2 | ≤ 0.75 `estimate` | 1.0 | 0.29 `measured` (Kaggle quota) | yes, 24 Dec 2026 (owner, in writing) | $0 |
 | 1 (23–29 Dec 2026) | 2 | B0, 3 seeds, 2 sessions + same-seed repeat of 1236 on session B's second GPU (no extra hours) | T4 × 2 | ≈ 4.5 `estimate` (12,985 tok/s `measured`) | 6.0 | 4.60 `measured` (A 2.36 + B 2.24, Kaggle quota) | yes, 24 Dec 2026 (owner, in writing) | $0 |
 | 1 (23–29 Dec 2026) | E6-0 | upload the private dataset `bda-e6-shards` (624 files, 563 MB) | none | 0 | 0 | | yes, 26 Dec 2026 (owner's written yes in chat) | $0 |
-| 1 (23–29 Dec 2026) | E6-1 | pilot: `E6-sangraha-verified`, seeds 1234 and 1235, and B0's curve points; 1 session, pinned at `a19688b88f5f776b6e42118838a43171fee8164c` | T4 × 2 | 2.5 `estimate` | 3.0 | | yes, 26 Dec 2026 (owner's written yes in chat) | $0 |
+| 1 (23–29 Dec 2026) | E6-1 | pilot: `E6-sangraha-verified`, seeds 1234 and 1235, and B0's curve points; 1 session, pinned at `a19688b88f5f776b6e42118838a43171fee8164c` | T4 × 2 | 2.5 `estimate` | 3.0 | 2.22 `measured` (`session_report.json` `elapsed_h`; the Kaggle quota page was not read) | yes, 26 Dec 2026 (owner's written yes in chat) | $0 |
 
 The requests are in [B0/BATCH_REQUEST.md](B0/BATCH_REQUEST.md) and [E6/BATCH_REQUEST.md](E6/BATCH_REQUEST.md).
 
