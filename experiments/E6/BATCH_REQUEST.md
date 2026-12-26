@@ -18,7 +18,7 @@ Every hour is an `estimate`. What: proxy LM, 58,466,816 parameters, 100M tokens 
 
 | Batch | What | Sessions | Expected session-h | Ceiling to approve | Week |
 |---|---|---:|---:|---:|---|
-| E6-0 | upload the private dataset `bda-e6-shards` (about 0.55 GB: B0's 0.24 GB and the arms) | – | 0 | 0 | 1 (23–29 Dec) |
+| E6-0 | upload the private dataset `bda-e6-shards` (563,200,457 bytes `measured`, 624 files: B0's shards and the arms') | – | 0 | 0 | 1 (23–29 Dec) |
 | E6-1 pilot | `E6-sangraha-verified`, seeds 1234 and 1235; B0's curve points | 1 | 2.5 | 3.0 | 1 |
 | E6-2 | the other six Indic-web arms × seeds 1234, 1235 | 6 | 14.3 | 18.0 | 2 (30 Dec–5 Jan) |
 | E6-3 | the other seven arms × seeds 1234, 1235 | 7 | 16.7 | 21.0 | 3 (6–12 Jan) |
@@ -44,14 +44,14 @@ If the pool build marks an arm `supply_limited` it has no mix: take it out of `A
 
 ## Before E6-1
 
-- [ ] The pools are built (`experiments/E6/run_pools.sh`); `arms/*.yaml` and `results/pools.json` are committed.
-- [ ] The frozen E6 text ([frozen.md](frozen.md): arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7.
-- [ ] The kernel is pinned (below).
-- [ ] The dry runs below pass; their output is recorded here.
+- [x] The pools are built (`experiments/E6/run_pools.sh`); `arms/*.yaml` and `results/pools.json` are committed. All 14 arms built; none is `supply_limited`.
+- [x] The frozen E6 text ([frozen.md](frozen.md): arms, target slices, mix arithmetic, seeds, δ, the rule) is posted on issue #7 (https://github.com/daharalabs/bharat-data-atlas/issues/7#issuecomment-8088723142, 26 Dec 2026).
+- [x] The kernel is pinned (below).
+- [x] The dry runs below pass; their output is recorded here (26 December 2026).
 
 ### The pin
 
-`e6_session.py` ships with `COMMIT` as 40 zeros, a placeholder it refuses to run on. At PR time set it to the commit that holds the E6 driver, the arm mixes and `results/pools.json` (commit those, then commit the pin), and merge the PR with a **merge commit** so that the pin is on `main`. After any later change to `src/` or to a mix, move the pin. Before every push:
+`e6_session.py` pins `COMMIT` to the merge of PR #62 on `main`, which holds the E6 driver, the arm mixes and `results/pools.json`. The kernel refuses to run on the placeholder of 40 zeros. After any later change to the proxy code, a mix or `pools.json`, move the pin to a commit on `main` that holds it. Before every push:
 
 ```bash
 set -euo pipefail
@@ -61,11 +61,17 @@ git merge-base --is-ancestor "$PIN" origin/main
 BDA_RELEASE=1 .venv/bin/pytest -q tests/proxy/test_kaggle.py -k e6_pin
 ```
 
-The last line fails on the placeholder, on a pin that is not in the history, and on a pinned commit without the driver's E6 flags, the mixes or `pools.json`.
+The last line fails on each of these:
 
-### Dry runs on the Mac (not run yet: they need `data/E6`)
+- the placeholder;
+- a pin that is not in the history (or a shallow clone, which does not have the history);
+- a pinned commit that lacks the driver's E6 flags, `train.py`'s record of the parent's mix, the arm mixes or `pools.json`;
+- proxy code (`src/bda/proxy/{kaggle,train,eval_bpb,mixture,model,muon,shards,capacity,bench}.py`), a mix or `pools.json` changed since the pin;
+- an `ARMS` entry of `e6_session.py` with no mix in the pinned tree.
 
-Nothing is written and nothing uploaded. Expected: one pair of runs a session, every session ≤ 2.7 h, no `REFUSED` line (the command exits 1 if a mix would wrap a pack).
+### Dry runs on the Mac (run 26 December 2026)
+
+Nothing is written by these and nothing uploaded. To repeat them, run with `bash` (the lists must split into words) from the main checkout, which holds `data/`. The run recorded below used the same code from a worktree without `data/`, so it gave the inputs as absolute paths and added `--tokenizer`.
 
 ```bash
 dry() {
@@ -73,10 +79,54 @@ dry() {
     --tok-s 12985 --max-hours 2.7 --curve-steps 4272,5188 --prune-after-score --jobs "$@"
 }
 pairs() { for arm in "$@"; do printf 'E6-%s:1234,E6-%s:1235,' "$arm" "$arm"; done | sed 's/,$//'; }
-dry "$(pairs sangraha-verified)" --score-checkpoints data/runs/B0          # E6-1
-dry "$(pairs sangraha-synthetic indiccorp-v2 madlad-400 hplt-3 nemotron-indic-specialized wikipedia)"       # E6-2
-dry "$(pairs sansad-debates lok-sabha-qa supreme-court-judgments pralekha pmindia wikisource-indic indian-english-slice)"  # E6-3
+third() { for arm in "$@"; do printf 'E6-%s:1236,' "$arm"; done | sed 's/,$//'; }
+A2="sangraha-synthetic indiccorp-v2 madlad-400 hplt-3 nemotron-indic-specialized wikipedia"
+A3="sansad-debates lok-sabha-qa supreme-court-judgments pralekha pmindia wikisource-indic indian-english-slice"
+dry "$(pairs sangraha-verified)" --score-checkpoints data/runs/B0     # E6-1
+dry "$(pairs $A2)"                                                    # E6-2
+dry "$(pairs $A3)"                                                    # E6-3
+dry "$(third sangraha-verified $A2 $A3)"                              # E6-4: any five of these
 ```
+
+**Setup of this record.** What: the driver's dry run of every batch, which reads every shard whole against `pools.json`. Data: `data/E6`, 137 train and 18 eval shards; train shard set sha256 `5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012`, eval `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`. Tokenizer sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Code: the pinned commit. Hardware: Apple M6 (the plan assumes 2 T4s). Date: 2026-12-26. Hours are `estimate`s at 12,985 tok/s.
+
+**Every batch planned with no `REFUSED` job and exit status 0.** The sessions are the kernel's `JOBS`, one for one.
+
+| Batch | Jobs | Sessions | Driver hours a GPU | Session-h (+ 0.1 setup) | Batch session-h |
+|---|---|---:|---|---:|---:|
+| E6-1 | `E6-sangraha-verified` 1234 and 1235; 3 B0 scoring jobs (seeds 1234, 1235, 1236; 2 points each) | 1 | 2.36 (seed 1234, B0 1234 and 1236) and 2.32 (seed 1235, B0 1235) | 2.46 | 2.5 |
+| E6-2 | 12: six arms × 1234, 1235 | 6 | 2.28 and 2.28 | 2.38 | 14.3 |
+| E6-3 | 14: seven arms × 1234, 1235 | 7 | 2.28 and 2.28 | 2.38 | 16.7 |
+| E6-4 | 5: the top five × 1236 | 3 | 2.28 and 2.28; the third session has one run | 2.38 | 7.1 |
+
+The top five are not known yet, so E6-4 was checked with all 14 arms at seed 1236 (7 sessions, none refused) and with five stand-ins (3 sessions).
+
+**Draws against pools** (no pack wraps). A run trains 99,991,552 tokens (6,103 steps), and an arm's lane draws 9,999,155 of them `estimate`. Pool tokens are `measured`; the fill is the expected draw over the pool, for the fullest pack of the arm's lane. Reproduce with `python -m bda.proxy.capacity --mix experiments/E6/arms/<arm>.yaml --pools experiments/E6/results/pools.json --tokens 99991552`.
+
+| Arm (`E6-…`) | Arm packs | Arm pool tokens | Fullest arm pack's fill |
+|---|---:|---:|---:|
+| sangraha-verified | 12 | 11,011,106 | 0.909 |
+| sangraha-synthetic | 12 | 11,046,150 | 0.909 |
+| indiccorp-v2 | 12 | 10,999,929 | 0.909 |
+| madlad-400 | 12 | 11,025,119 | 0.909 |
+| hplt-3 | 12 | 11,017,544 | 0.909 |
+| nemotron-indic-specialized | 12 | 11,017,687 | 0.909 |
+| wikipedia | 12 | 11,014,290 | 0.909 |
+| sansad-debates | 2 | 11,014,551 | 0.909 |
+| lok-sabha-qa | 1 | 11,001,766 | 0.909 |
+| supreme-court-judgments | 1 | 11,000,699 | 0.909 |
+| pralekha | 11 | 11,005,716 | 0.909 |
+| pmindia | 12 | 11,013,135 | 0.909 |
+| wikisource-indic | 9 | 11,162,720 | 0.909 |
+| indian-english-slice | 1 | 10,999,521 | 0.909 |
+
+The fullest of B0's packs in any arm's mix is `finemath`, at 0.818. The driver checks wrapping with the nominal 100,000,000 tokens (10,000,000 for the arm lane), and nothing wraps there either.
+
+**E6-0 staging, checked.** The stage command below, written to a temporary folder (then deleted; nothing uploaded):
+
+- 624 files = 4 × 155 shards of `pools.json` (34 of B0's, 121 of the arms') + 4; 563,200,457 bytes `measured`.
+- `pools.json` identical to the committed one; `dataset-metadata.json` has `isPrivate: true`, licence `other`.
+- `README.md` is titled `bda-e6-shards` and lists all 155 shards with their licences; its CC BY-SA notices name `eval/india_knowledge`, the 12 Wikipedia shards and the 9 Wikisource shards, and its amber notes the 12 HPLT and the 12 Nemotron shards.
 
 ## E6-0: the private dataset
 
@@ -87,7 +137,7 @@ kaggle datasets create -p data/kaggle/bda-e6-shards --dir-mode zip              
 kaggle datasets files <your username>/bda-e6-shards                                    # expect shards/ unpacked
 ```
 
-The first command copies locally only. It reads every shard whole, and writes four files a shard of `pools.json` (34 of B0's and the arms') plus `tokenizer.json`, `pools.json`, `README.md` and `dataset-metadata.json`; it raises on any other count. Expected: under 0.6 GB `estimate`.
+The first command copies locally only. It reads every shard whole, and writes four files a shard of `pools.json` (34 of B0's and the arms') plus `tokenizer.json`, `pools.json`, `README.md` and `dataset-metadata.json`; it raises on any other count. Staged on 26 December 2026: 624 files, 563,200,457 bytes `measured` (above).
 
 - **Privacy: private.** Never pass `-u`/`--public`, and keep `isPrivate` (see [../B0/BATCH_REQUEST.md](../B0/BATCH_REQUEST.md)).
 - **Licences**, per shard in the staged `README.md`, with CC BY-SA notices for the Wikipedia and Wikisource shards and amber notes for HPLT and Nemotron. `tokenizer.json` is research use only. The text is in this private dataset only, never in the public repo.
