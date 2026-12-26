@@ -6,7 +6,7 @@ We do not train a 40B. We audit India-relevant data sources, measure tokenizers 
 cleaning choices with small proxy models. The recipe for the large model is then written from that evidence. Numbers
 are marked measured, published or estimate, and the runs behind them are in this repository.
 
-Status: M0–M2 done (E4b decided), M3: E5 first pass done, M4: B0 baseline run on Kaggle T4 (three seeds) and δ fixed; no arm compared yet.
+Status (interim, 26 December 2026): M0–M2 done (E4b decided), M3: E5 first pass done, M4: [plan](docs/superpowers/plans/2026-12-25-m4-studies-e6-sources.md) in progress. B0 baseline run on Kaggle T4 (three seeds) and δ fixed; [cut decision](docs/decisions/2026-12-25-kaggle-cut-order.md) made: all of Tier 3 and A5's 31B leg are cut, and what is left needs 147.16–154.16 of 162 usable session-hours (`estimate`). E6 code is merged ([#58](https://github.com/daharalabs/bharat-data-atlas/pull/58), [#59](https://github.com/daharalabs/bharat-data-atlas/pull/59), [#60](https://github.com/daharalabs/bharat-data-atlas/pull/60)) and its data pools are being built; E6 has not run, so no arm is compared yet.
 [Public project board](https://github.com/orgs/daharalabs/projects/2) ·
 [Design spec](docs/specs/2026-12-22-bharat-data-atlas-design.md) ·
 [Data licence policy](DATA_LICENSES.md) · [Origins and credits](CREDITS.md)
@@ -121,6 +121,9 @@ FineWeb's or FineWeb-2's own filters.
 The script-aware rates on web text are partly circular, because those documents had passed language-tuned filters. On
 raw government text (Pralekha) script-aware Gopher quality keeps 44.2% of Malayalam documents against 89.6% of their
 English versions. [E5 notes](experiments/E5/NOTES.md) · [retention table](experiments/E5/results/retention.csv)
+
+A later fix to how stop-word tokens treat zero-width characters ([#57](https://github.com/daharalabs/bharat-data-atlas/pull/57)) changes none of these figures: E5, run
+again on 25 December 2026 from the saved slices, gave identical tables, figures and per-document scores.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/e5_filter_bias_dark.svg">
