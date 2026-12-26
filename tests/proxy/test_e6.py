@@ -545,8 +545,10 @@ def test_main_keeps_the_top_five_to_two_seeds(study, tmp_path):
     assert json.loads((results / "top5.json").read_text())["arms"] == before
 
 
-def test_a_third_seed_on_a_dataset_with_one_more_pack_is_still_that_arm(study, tmp_path):
-    """Seeds 1234 and 1235 ran before the dataset gained a pack, 1236 after; no mix here reads it (R-M4-19)."""
+@pytest.mark.parametrize("later", [1235, 1236], ids=["the second seed, of the top five's two", "the third seed"])
+def test_a_seed_on_a_dataset_with_one_more_pack_is_still_that_arm(study, tmp_path, later):
+    """A seed run after the dataset gained a pack that no mix here reads is of the arm that ran before (R-M4-19):
+    for the labels, and for the top five, which compare two seeds only."""
     runs, results = copied(study, tmp_path), copied(study, tmp_path, "results")
     more = copied(study, tmp_path, "train_e6")
     info = write_shard(_docs("z.hi", 50, random.Random(2), (3, 40)), study / "tokenizer.json", more / "z.hi",
@@ -556,14 +558,16 @@ def test_a_third_seed_on_a_dataset_with_one_more_pack_is_still_that_arm(study, t
                             "manifest_sha256": info.manifest_sha256})
     (results / "pools.json").write_text(json.dumps(pools))
     for arm in (ARM, CONTROL):
-        train_and_score(study, f"{arm}.yaml", more, 1236, runs / arm / "s1236")
+        shutil.rmtree(runs / arm / f"s{later}", ignore_errors=True)
+        train_and_score(study, f"{arm}.yaml", more, later, runs / arm / f"s{later}")
     command = ["--runs-dir", str(runs), "--delta", str(study / "delta.json"), "--out", str(results / "compare.csv"),
                "--n-boot", "1000"]
     with pytest.raises(ValueError, match="train_shard_set_sha256"):
         analyze.main(command)
     analyze.main([*command, "--pools", str(results / "pools.json")])
     run_main(study, runs, results)
-    assert pd.read_csv(results / "labels.csv")["seeds"].tolist() == [3]
+    assert pd.read_csv(results / "labels.csv")["seeds"].tolist() == [3 if later == 1236 else 2]
+    assert json.loads((results / "top5.json").read_text())["top5"] == [ARM]
 
 
 def test_main_ranks_the_arms_that_ran_and_lists_the_built_ones_that_did_not(study, tmp_path, capsys):

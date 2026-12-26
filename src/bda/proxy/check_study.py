@@ -15,7 +15,8 @@ A study is one folder of committed run summaries, ``<root>/<study>/runs/*.json``
   lane, what the seeds have to share is the sha256 of each pack their mix reads: every pack of a lane with weight above
   0 (``read_packs``). The sampler draws from no other. Where that cannot be told, the whole shard set is compared.
   ``train_shard_set_sha256`` stays in every summary either way.
-* **A train shard name** that two runs both read has the same hash in both.
+* **A train shard name** that two summaries both list has the same hash in both. A summary lists every train shard of
+  the dataset its run was given, read or not.
 * **The branched runs** of a study, of every arm, share the step they branched at, the last step and the step where the
   decay starts.
 * **Repeated data** (``max_epochs`` above 1, from the run's mix; a summary that does not say has 1) is for a study that
@@ -100,7 +101,7 @@ def _shards_that_differ(manifests: list[dict]) -> list[str]:
     for manifest in manifests:
         for name, sha256 in (manifest.get(SHARDS) or {}).items():
             seen.setdefault(name, {}).setdefault(sha256, []).append(_run(manifest))
-    return [f"train shard {name!r} is not the same in every run that reads it: "
+    return [f"train shard {name!r} is not the same in every run that lists it: "
             + "; ".join(f"{sha256} ({', '.join(found)})" for sha256, found in hashes.items())
             for name, hashes in sorted(seen.items()) if len(hashes) > 1]
 

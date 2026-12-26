@@ -94,7 +94,7 @@ The last line fails on each of these:
 - proxy code (`src/bda/proxy/{kaggle,train,eval_bpb,mixture,model,muon,shards,capacity,bench}.py`), a mix or `pools.json` changed since the pin;
 - an `ARMS` entry of `e6_session.py` with no mix in the pinned tree.
 
-### Dry runs on the Mac (run 26 December 2026)
+### Dry runs on the Mac (26 December 2026)
 
 Nothing is written by these and nothing uploaded. To repeat them, run with `bash` (the lists must split into words) from the main checkout, which holds `data/`. The run recorded below used the same code from a worktree without `data/`, so it gave the inputs as absolute paths and added `--tokenizer`.
 
@@ -110,26 +110,27 @@ A3="sansad-debates lok-sabha-qa supreme-court-judgments pralekha pmindia wikisou
 dry "$(pairs sangraha-verified)" --score-checkpoints data/runs/B0     # E6-1
 dry "$(pairs $A2)"                                                    # E6-2
 dry "$(pairs $A3)"                                                    # E6-3
-dry "$(third sangraha-verified $A2 $A3)"                              # E6-4: any five of these
+dry "$(third <the five of results/top5.json> control-fineweb2)"       # E6-4
 ```
 
-**Setup of this record.** What: the driver's dry run of every batch, which reads every shard whole against `pools.json`. Data: `data/E6`, 137 train and 18 eval shards; train shard set sha256 `5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012`, eval `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`. Tokenizer sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Code: the pinned commit. Hardware: Apple M6 (the plan assumes 2 T4s). Date: 2026-12-26. Hours are `estimate`s at 12,985 tok/s.
+**Setup of this record.** What: the driver's dry run of every batch, which reads every shard whole against `results/pools.json`. Data: `data/E6` and 18 eval shards, sha256 `82537fc3c9069f8c94e51010f05720c7537d7fed9848be9c325da62694697d95`; tokenizer sha256 `bdb8b507e5603865a8f03a7410d28418469ad7e187f57dbf50c1d1d0598cd7d3`. Hardware: Apple M6 (the plan assumes 2 T4s). Date: 2026-12-26. Hours are `estimate`s at 12,985 tok/s. The E6-1 and E6-3 rows ran before the control was added, on 137 train shards (set sha256 `5904a6dc2632ddf18498c650c18f3c0ce49e6b1fc8a59be9f63ad1467d19c012`) with the pinned commit's code; the E6-2 and E6-4 rows ran with it, on 149 (`14e4c7186b7c43e75f12498e5ab1e96d07d3f3644ceb15d3c632d6e7ccb7a1b1`) with this change's code. No arm of E6-1 or E6-3 reads the 12 new packs.
 
 **Every batch planned with no `REFUSED` job and exit status 0.** The sessions are the kernel's `JOBS`, one for one.
 
 | Batch | Jobs | Sessions | Driver hours a GPU | Session-h (+ 0.1 setup) | Batch session-h |
 |---|---|---:|---|---:|---:|
 | E6-1 | `E6-sangraha-verified` 1234 and 1235; 3 B0 scoring jobs (seeds 1234, 1235, 1236; 2 points each) | 1 | 2.36 (seed 1234, B0 1234 and 1236) and 2.32 (seed 1235, B0 1235) | 2.46 | 2.5 |
-| E6-2 | 12: six arms × 1234, 1235 | 6 | 2.28 and 2.28 | 2.38 | 14.3 |
+| E6-2 | 14: the control and six arms × 1234, 1235 | 7 | 2.28 and 2.28 | 2.38 | 16.7 |
 | E6-3 | 14: seven arms × 1234, 1235 | 7 | 2.28 and 2.28 | 2.38 | 16.7 |
-| E6-4 | 5: the top five × 1236 | 3 | 2.28 and 2.28; the third session has one run | 2.38 | 7.1 |
+| E6-4 | 6: the top five and the control × 1236 | 3 | 2.28 and 2.28 | 2.38 | 7.1 |
 
-The top five are not known yet, so E6-4 was checked with all 14 arms at seed 1236 (7 sessions, none refused) and with five stand-ins (3 sessions).
+The top five are not known yet, so E6-4 was checked with five stand-ins and the control. The batch table above plans E6-2 at 15.5 h, from the pilot's measured session; 16.7 h is the same seven sessions at the E0 rate.
 
 **Draws against pools** (no pack wraps). A run trains 99,991,552 tokens (6,103 steps), and an arm's lane draws 9,999,155 of them `estimate`. Pool tokens are `measured`; the fill is the expected draw over the pool, for the fullest pack of the arm's lane. Reproduce with `python -m bda.proxy.capacity --mix experiments/E6/arms/<arm>.yaml --pools experiments/E6/results/pools.json --tokens 99991552`.
 
 | Arm (`E6-…`) | Arm packs | Arm pool tokens | Fullest arm pack's fill |
 |---|---:|---:|---:|
+| control-fineweb2 | 12 | 11,012,566 | 0.909 |
 | sangraha-verified | 12 | 11,011,106 | 0.909 |
 | sangraha-synthetic | 12 | 11,046,150 | 0.909 |
 | indiccorp-v2 | 12 | 10,999,929 | 0.909 |
@@ -147,7 +148,7 @@ The top five are not known yet, so E6-4 was checked with all 14 arms at seed 123
 
 The fullest of B0's packs in any arm's mix is `finemath`, at 0.818. The driver checks wrapping with the nominal 100,000,000 tokens (10,000,000 for the arm lane), and nothing wraps there either.
 
-**E6-0 staging, checked.** The stage command below, written to a temporary folder (then deleted; nothing uploaded):
+**E6-0 staging, checked** (the dataset as E6-0 uploaded it, without the control; E6-0b below adds it). The stage command below, written to a temporary folder (then deleted; nothing uploaded):
 
 - 624 files = 4 × 155 shards of `pools.json` (34 of B0's, 121 of the arms') + 4; 563,200,457 bytes `measured`.
 - `pools.json` identical to the committed one; `dataset-metadata.json` has `isPrivate: true`, licence `other`.
@@ -180,6 +181,21 @@ sed -i '' 's/KAGGLE_USERNAME/<your username>/' data/kaggle/bda-e6-shards-v2/data
 kaggle datasets version -p data/kaggle/bda-e6-shards-v2 --dir-mode zip -m "E6 control arm packs"  # AFTER the yes
 kaggle datasets files <your username>/bda-e6-shards                                                # expect shards/ unpacked
 ```
+
+**The packs already uploaded must stay byte-identical in the new version**: E6-1's runs were trained on them, and `analyze` and `check_study` refuse a pack name with two hashes. After staging and before uploading, check the staged `pools.json` against the one E6-1 ran on (the kernel checks each shard against `pools.json`):
+
+```bash
+python - <<'PY'
+import json, subprocess
+old = json.loads(subprocess.check_output(["git", "show", "a19688b88f5f776b6e42118838a43171fee8164c:experiments/E6/results/pools.json"]))
+new = json.load(open("data/kaggle/bda-e6-shards-v2/pools.json"))
+rows = lambda pools: {(s["split"], s["name"]): s["manifest_sha256"] for s in pools["shards"]}
+assert all(rows(new).get(pack) == sha for pack, sha in rows(old).items()), "a pack of E6-0 changed: do not upload"
+print(f"{len(rows(old))} packs of E6-0 unchanged, {len(rows(new)) - len(rows(old))} new")
+PY
+```
+
+It must print `155 packs of E6-0 unchanged, 12 new`.
 
 672 files = 4 × 167 shards of `pools.json` (34 of B0's, 133 of the arms') + 4; 585,789,291 bytes `measured`, staged on 26 December 2026 to a temporary folder, then deleted; nothing was uploaded. The dataset stays private.
 

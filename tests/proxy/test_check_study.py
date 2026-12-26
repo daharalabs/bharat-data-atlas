@@ -290,3 +290,12 @@ def test_cli_takes_the_lanes_from_the_study_pools_json(tmp_path, capsys):
     pools.write_text("{")
     assert check_study.main([str(tmp_path)]) == 1
     assert "pools.json: cannot be read" in capsys.readouterr().out
+
+
+def test_a_lane_the_mix_reads_without_a_pack_is_not_taken_for_read():
+    # both summaries lack the pack of the indic lane, so what they list as read agrees; it cannot be what they read
+    without = [{k: v for k, v in shards.items() if k != "hi"} for shards in (EARLIER, LATER)]
+    runs = [seed_of_pib(1234, without[0], set_sha="a" * 64), seed_of_pib(1236, without[1], set_sha="b" * 64)]
+    assert check_study.read_packs(runs[0], LANES) is None
+    [error] = check_study.check_study(runs, lanes=LANES)
+    assert error.startswith("arm e6.pib mixes train_shard_set_sha256")

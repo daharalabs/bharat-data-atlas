@@ -57,7 +57,8 @@ def draw(curves_csv: Path, labels_csv: Path, out_dir: Path) -> list[Path]:
     """Write e6_curves_light.svg and e6_curves_dark.svg to ``out_dir`` and return their paths."""
     curves = pd.read_csv(curves_csv)
     with Path(labels_csv).open(encoding="utf-8") as handle:
-        arms = sorted(csv.DictReader(handle), key=lambda r: (float(r["target_delta"]), r["arm"]))
+        # ordered by what the panels plot, the delta against B0 (target_delta is against the control)
+        arms = sorted(csv.DictReader(handle), key=lambda r: (float(r["b0_target_delta"]), r["arm"]))
     if not arms:
         raise ValueError(f"{labels_csv}: no arm")
     panels = []
