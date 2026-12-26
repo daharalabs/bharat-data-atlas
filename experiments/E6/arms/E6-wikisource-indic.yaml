@@ -1,0 +1,37 @@
+# E6 arm E6-wikisource-indic: B0's mix with every lane x 0.9 and 10% wikisource-indic. Written by
+# bda.proxy.arm_pools (experiments/E6/run_pools.sh); not edited by hand.
+name: E6-wikisource-indic
+lanes:
+  english: 0.495
+  code: 0.135
+  math_stem: 0.135
+  indic: 0.135
+  e6.wikisource-indic: 0.1
+exact_lane: indic
+packs:
+  math_stem:
+    finemath: 0.5
+    pes2o: 0.5
+  indic:
+    fineweb-2.hi: 0.15374737253548448
+    fineweb-2.bn: 0.12855593091857354
+    fineweb-2.mr: 0.08486122233304903
+    fineweb-2.te: 0.07199738480446305
+    fineweb-2.ta: 0.09087931568370627
+    fineweb-2.gu: 0.07302569063066787
+    fineweb-2.ur: 0.10077028686480398
+    fineweb-2.kn: 0.06833814331222639
+    fineweb-2.or: 0.05362560381633832
+    fineweb-2.ml: 0.07572189397147037
+    fineweb-2.pa: 0.061354300388532096
+    fineweb-2.as: 0.03712285474068461
+  e6.wikisource-indic:
+    wikisource-indic.ta: 0.16275163312328456
+    wikisource-indic.te: 0.1289368418916558
+    wikisource-indic.kn: 0.1223836727312857
+    wikisource-indic.ml: 0.13560689596229586
+    wikisource-indic.mr: 0.1519741034539733
+    wikisource-indic.or: 0.09603565489760921
+    wikisource-indic.as: 0.06648163214908669
+    wikisource-indic.pa: 0.10322581142564012
+    wikisource-indic.gu: 0.03260375436516876

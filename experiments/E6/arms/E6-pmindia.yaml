@@ -1,0 +1,40 @@
+# E6 arm E6-pmindia: B0's mix with every lane x 0.9 and 10% pmindia. Written by
+# bda.proxy.arm_pools (experiments/E6/run_pools.sh); not edited by hand.
+name: E6-pmindia
+lanes:
+  english: 0.495
+  code: 0.135
+  math_stem: 0.135
+  indic: 0.135
+  e6.pmindia: 0.1
+exact_lane: indic
+packs:
+  math_stem:
+    finemath: 0.5
+    pes2o: 0.5
+  indic:
+    fineweb-2.hi: 0.15374737253548448
+    fineweb-2.bn: 0.12855593091857354
+    fineweb-2.mr: 0.08486122233304903
+    fineweb-2.te: 0.07199738480446305
+    fineweb-2.ta: 0.09087931568370627
+    fineweb-2.gu: 0.07302569063066787
+    fineweb-2.ur: 0.10077028686480398
+    fineweb-2.kn: 0.06833814331222639
+    fineweb-2.or: 0.05362560381633832
+    fineweb-2.ml: 0.07572189397147037
+    fineweb-2.pa: 0.061354300388532096
+    fineweb-2.as: 0.03712285474068461
+  e6.pmindia:
+    pmindia.hi: 0.16078627961924702
+    pmindia.bn: 0.13444151606958862
+    pmindia.mr: 0.08874636358239937
+    pmindia.te: 0.07529359008950327
+    pmindia.ta: 0.09503997903934112
+    pmindia.gu: 0.07636897411317567
+    pmindia.ur: 0.05960148967930264
+    pmindia.kn: 0.07146682013524389
+    pmindia.or: 0.05608070686199686
+    pmindia.ml: 0.07918861582226937
+    pmindia.pa: 0.06416324087643838
+    pmindia.as: 0.03882242411149375

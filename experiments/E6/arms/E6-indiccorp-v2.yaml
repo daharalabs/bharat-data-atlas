@@ -1,0 +1,40 @@
+# E6 arm E6-indiccorp-v2: B0's mix with every lane x 0.9 and 10% indiccorp-v2. Written by
+# bda.proxy.arm_pools (experiments/E6/run_pools.sh); not edited by hand.
+name: E6-indiccorp-v2
+lanes:
+  english: 0.495
+  code: 0.135
+  math_stem: 0.135
+  indic: 0.135
+  e6.indiccorp-v2: 0.1
+exact_lane: indic
+packs:
+  math_stem:
+    finemath: 0.5
+    pes2o: 0.5
+  indic:
+    fineweb-2.hi: 0.15374737253548448
+    fineweb-2.bn: 0.12855593091857354
+    fineweb-2.mr: 0.08486122233304903
+    fineweb-2.te: 0.07199738480446305
+    fineweb-2.ta: 0.09087931568370627
+    fineweb-2.gu: 0.07302569063066787
+    fineweb-2.ur: 0.10077028686480398
+    fineweb-2.kn: 0.06833814331222639
+    fineweb-2.or: 0.05362560381633832
+    fineweb-2.ml: 0.07572189397147037
+    fineweb-2.pa: 0.061354300388532096
+    fineweb-2.as: 0.03712285474068461
+  e6.indiccorp-v2:
+    indiccorp-v2.hi: 0.15374737253548448
+    indiccorp-v2.bn: 0.12855593091857354
+    indiccorp-v2.mr: 0.08486122233304903
+    indiccorp-v2.te: 0.07199738480446305
+    indiccorp-v2.ta: 0.09087931568370627
+    indiccorp-v2.gu: 0.07302569063066787
+    indiccorp-v2.ur: 0.10077028686480398
+    indiccorp-v2.kn: 0.06833814331222639
+    indiccorp-v2.or: 0.05362560381633832
+    indiccorp-v2.ml: 0.07572189397147037
+    indiccorp-v2.pa: 0.0613543003885321
+    indiccorp-v2.as: 0.03712285474068461
